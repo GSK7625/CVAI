@@ -1,3 +1,5 @@
+using FutureCV.Application.Features.AiMatching.DTOs;
+
 namespace FutureCV.Application.Features.JobApplication.DTOs;
 
 // -----------------------------------------------------------------------------
@@ -241,4 +243,11 @@ public sealed record JobMatchPreviewResponse(
     IReadOnlyList<string> MissingSkills,
     string Explanation,
     bool LocationMatched,
-    bool SalaryMatched);
+    bool SalaryMatched,
+    string? ExperienceComparison = null,
+    string? EducationComparison = null,
+    string? ProjectDomainRelevance = null,
+    bool IsAiPreview = false,
+    string? MatchSource = null,
+    AiMatchExplanationDto? ExplanationDetails = null);
+
