@@ -316,6 +316,10 @@ class Reviewer:
     def __init__(self, artifact_dir, device="cpu", batch_size=8, threads=2):
         directory = Path(artifact_dir)
         self.manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+        if self.manifest.get("feature_version") == "cvai-hybrid-v3":
+            from hybrid_v3 import HybridV3Reviewer
+            self._v3 = HybridV3Reviewer(directory, device=device, batch_size=max(batch_size, 16), threads=threads)
+            return
         if self.manifest["feature_version"] not in (FEATURE_VERSION, "e5-evidence-mlp-r1", CONTEXT_VERSION) or self.manifest["mode"] != "full":
             raise ValueError("Chỉ dùng artifact full đúng phiên bản pipeline")
         classifier_path = directory / "classifier.npz"
@@ -334,10 +338,13 @@ class Reviewer:
                                  device=device, batch_size=batch_size, threads=threads)
 
     def predict_labels(self, samples, features, records):
-        if self.manifest["feature_version"] == CONTEXT_VERSION:
+        if hasattr(self, "_v3"):
+            labels, _, _, _ = self._v3.predict_batch(samples)
+            return labels
+        if getattr(self, "manifest", {}).get("feature_version") == CONTEXT_VERSION:
             from retrieved_context import model_inputs
             return self.head.predict(model_inputs(samples, features, records))
-        if self.manifest["feature_version"] == "e5-evidence-mlp-r1":
+        if getattr(self, "manifest", {}).get("feature_version") == "e5-evidence-mlp-r1":
             from evidence_features import combine_features, structured_features
             structured, analyses = structured_features(samples)
             for record, analysis in zip(records, analyses):
@@ -346,6 +353,8 @@ class Reviewer:
         return self.head.predict(features)
 
     def review(self, sample):
+        if hasattr(self, "_v3"):
+            return self._v3.review(sample)
         from jd_parser import resolve_input
 
         started = time.perf_counter()
