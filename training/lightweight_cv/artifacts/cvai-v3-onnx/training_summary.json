@@ -1,0 +1,410 @@
+{
+  "teacher": null,
+  "student": {
+    "best_mean_val_f1": 0.9474,
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.3388,
+        "mean_val_f1": 0.8669,
+        "seconds": 34.8,
+        "existing_val": {
+          "macro_f1": 0.8507,
+          "accuracy": 0.8825,
+          "score_mae": 6.484
+        },
+        "realistic_bilingual_val": {
+          "macro_f1": 0.9011,
+          "accuracy": 0.9107,
+          "score_mae": 5.369
+        },
+        "nuanced_freeform_val": {
+          "macro_f1": 0.8488,
+          "accuracy": 0.8778,
+          "score_mae": 8.333
+        }
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.0454,
+        "mean_val_f1": 0.906,
+        "seconds": 34.8,
+        "existing_val": {
+          "macro_f1": 0.942,
+          "accuracy": 0.9523,
+          "score_mae": 2.464
+        },
+        "realistic_bilingual_val": {
+          "macro_f1": 0.9551,
+          "accuracy": 0.9582,
+          "score_mae": 2.275
+        },
+        "nuanced_freeform_val": {
+          "macro_f1": 0.8208,
+          "accuracy": 0.8639,
+          "score_mae": 10.069
+        }
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.0229,
+        "mean_val_f1": 0.9288,
+        "seconds": 35.0,
+        "existing_val": {
+          "macro_f1": 0.9224,
+          "accuracy": 0.9353,
+          "score_mae": 2.491
+        },
+        "realistic_bilingual_val": {
+          "macro_f1": 0.9347,
+          "accuracy": 0.9366,
+          "score_mae": 2.584
+        },
+        "nuanced_freeform_val": {
+          "macro_f1": 0.9292,
+          "accuracy": 0.9389,
+          "score_mae": 4.306
+        }
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.0145,
+        "mean_val_f1": 0.9473,
+        "seconds": 34.7,
+        "existing_val": {
+          "macro_f1": 0.9483,
+          "accuracy": 0.9574,
+          "score_mae": 2.205
+        },
+        "realistic_bilingual_val": {
+          "macro_f1": 0.9694,
+          "accuracy": 0.9712,
+          "score_mae": 1.7
+        },
+        "nuanced_freeform_val": {
+          "macro_f1": 0.9242,
+          "accuracy": 0.9389,
+          "score_mae": 4.444
+        }
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.0097,
+        "mean_val_f1": 0.9474,
+        "seconds": 34.4,
+        "existing_val": {
+          "macro_f1": 0.9311,
+          "accuracy": 0.9438,
+          "score_mae": 2.989
+        },
+        "realistic_bilingual_val": {
+          "macro_f1": 0.9534,
+          "accuracy": 0.9568,
+          "score_mae": 2.657
+        },
+        "nuanced_freeform_val": {
+          "macro_f1": 0.9577,
+          "accuracy": 0.9667,
+          "score_mae": 2.361
+        }
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.0084,
+        "mean_val_f1": 0.9466,
+        "seconds": 34.7,
+        "existing_val": {
+          "macro_f1": 0.9333,
+          "accuracy": 0.9455,
+          "score_mae": 2.904
+        },
+        "realistic_bilingual_val": {
+          "macro_f1": 0.9599,
+          "accuracy": 0.9625,
+          "score_mae": 2.204
+        },
+        "nuanced_freeform_val": {
+          "macro_f1": 0.9465,
+          "accuracy": 0.9583,
+          "score_mae": 2.986
+        }
+      }
+    ]
+  },
+  "meta_fusion": {
+    "selected_meta_head": "mlp32-a0.5",
+    "neural_only_val_f1": 0.9538,
+    "meta_oof_val_f1": 0.988,
+    "candidates": [
+      {
+        "name": "logreg-C0.2",
+        "oof_val_f1": 0.9865
+      },
+      {
+        "name": "logreg-C1.0",
+        "oof_val_f1": 0.9877
+      },
+      {
+        "name": "mlp32-a0.5",
+        "oof_val_f1": 0.988
+      },
+      {
+        "name": "mlp32-a1.0",
+        "oof_val_f1": 0.9864
+      }
+    ]
+  },
+  "onnx": {
+    "mode": "fp32",
+    "val_f1": 0.9502,
+    "ms_per_req": 25.02,
+    "size_mb": 428.13
+  },
+  "test_results": {
+    "historical_test": {
+      "cpu_ms_per_cv": 47.13,
+      "neural_only": {
+        "n_samples": 150,
+        "n_requirements": 600,
+        "macro_f1": 1.0,
+        "accuracy": 1.0,
+        "score_mae": 0.0,
+        "per_class_f1": {
+          "met": 1.0,
+          "partial": 1.0,
+          "not_evidenced": 1.0
+        },
+        "confusion_matrix": [
+          [
+            156,
+            0,
+            0
+          ],
+          [
+            0,
+            97,
+            0
+          ],
+          [
+            0,
+            0,
+            347
+          ]
+        ]
+      },
+      "hybrid_fusion": {
+        "n_samples": 150,
+        "n_requirements": 600,
+        "macro_f1": 1.0,
+        "accuracy": 1.0,
+        "score_mae": 0.0,
+        "per_class_f1": {
+          "met": 1.0,
+          "partial": 1.0,
+          "not_evidenced": 1.0
+        },
+        "confusion_matrix": [
+          [
+            156,
+            0,
+            0
+          ],
+          [
+            0,
+            97,
+            0
+          ],
+          [
+            0,
+            0,
+            347
+          ]
+        ]
+      }
+    },
+    "realistic_bilingual_test_known": {
+      "cpu_ms_per_cv": 95.83,
+      "neural_only": {
+        "n_samples": 180,
+        "n_requirements": 720,
+        "macro_f1": 0.9622609802062202,
+        "accuracy": 0.9625,
+        "score_mae": 0.9375,
+        "per_class_f1": {
+          "met": 0.9604,
+          "partial": 0.9264,
+          "not_evidenced": 1.0
+        },
+        "confusion_matrix": [
+          [
+            327,
+            27,
+            0
+          ],
+          [
+            0,
+            170,
+            0
+          ],
+          [
+            0,
+            0,
+            196
+          ]
+        ]
+      },
+      "hybrid_fusion": {
+        "n_samples": 180,
+        "n_requirements": 720,
+        "macro_f1": 0.9787004857427393,
+        "accuracy": 0.9791666666666666,
+        "score_mae": 0.5208333333333334,
+        "per_class_f1": {
+          "met": 0.9784,
+          "partial": 0.9577,
+          "not_evidenced": 1.0
+        },
+        "confusion_matrix": [
+          [
+            339,
+            15,
+            0
+          ],
+          [
+            0,
+            170,
+            0
+          ],
+          [
+            0,
+            0,
+            196
+          ]
+        ]
+      }
+    },
+    "realistic_bilingual_test_unseen": {
+      "cpu_ms_per_cv": 99.4,
+      "neural_only": {
+        "n_samples": 180,
+        "n_requirements": 780,
+        "macro_f1": 0.9416135298927788,
+        "accuracy": 0.9461538461538461,
+        "score_mae": 1.9821127946127948,
+        "per_class_f1": {
+          "met": 0.9493,
+          "partial": 0.9032,
+          "not_evidenced": 0.9723
+        },
+        "confusion_matrix": [
+          [
+            356,
+            26,
+            9
+          ],
+          [
+            3,
+            154,
+            4
+          ],
+          [
+            0,
+            0,
+            228
+          ]
+        ]
+      },
+      "hybrid_fusion": {
+        "n_samples": 180,
+        "n_requirements": 780,
+        "macro_f1": 0.9632908998370774,
+        "accuracy": 0.9666666666666667,
+        "score_mae": 1.3465207631874299,
+        "per_class_f1": {
+          "met": 0.9713,
+          "partial": 0.9422,
+          "not_evidenced": 0.9763
+        },
+        "confusion_matrix": [
+          [
+            372,
+            13,
+            6
+          ],
+          [
+            2,
+            155,
+            4
+          ],
+          [
+            1,
+            0,
+            227
+          ]
+        ]
+      }
+    },
+    "nuanced_freeform_test": {
+      "cpu_ms_per_cv": 45.83,
+      "neural_only": {
+        "n_samples": 180,
+        "n_requirements": 540,
+        "macro_f1": 1.0,
+        "accuracy": 1.0,
+        "score_mae": 0.0,
+        "per_class_f1": {
+          "met": 1.0,
+          "partial": 1.0,
+          "not_evidenced": 1.0
+        },
+        "confusion_matrix": [
+          [
+            270,
+            0,
+            0
+          ],
+          [
+            0,
+            135,
+            0
+          ],
+          [
+            0,
+            0,
+            135
+          ]
+        ]
+      },
+      "hybrid_fusion": {
+        "n_samples": 180,
+        "n_requirements": 540,
+        "macro_f1": 1.0,
+        "accuracy": 1.0,
+        "score_mae": 0.0,
+        "per_class_f1": {
+          "met": 1.0,
+          "partial": 1.0,
+          "not_evidenced": 1.0
+        },
+        "confusion_matrix": [
+          [
+            270,
+            0,
+            0
+          ],
+          [
+            0,
+            135,
+            0
+          ],
+          [
+            0,
+            0,
+            135
+          ]
+        ]
+      }
+    }
+  },
+  "total_seconds": 452.8
+}
