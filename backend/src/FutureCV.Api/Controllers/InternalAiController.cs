@@ -24,8 +24,8 @@ public class InternalAiController : ApiControllerBase
     }
 
     /// <summary>
-    /// Webhook called by the Python AI microservice when CV parsing and evaluation are complete.
-    /// Updates CVParsers and CVEvaluations in PostgreSQL.
+    /// Webhook called by the Python AI microservice when CV parsing is complete.
+    /// Updates CVParsers in PostgreSQL.
     /// </summary>
     [HttpPost("{cvId:guid}/ai-callback")]
     [ProducesResponseType(StatusCodes.Status200OK)]

@@ -10,18 +10,15 @@
  */
 
 import { useState } from "react";
+import { Link } from "react-router";
 import {
   IconFileTypePdf,
   IconStar,
   IconTrash,
   IconPencil,
-  IconChartBar,
   IconCloudDownload,
-  IconChevronDown,
-  IconChevronUp,
+  IconSearch,
 } from "@tabler/icons-react";
-import { useSelectPrimaryCv } from "../../hooks/useCandidateCvs";
-import { CvAnalysisPanel } from "./CvAnalysisPanel";
 import { CvPreviewButton } from "./CvPreviewButton";
 import { RenameInput } from "./RenameInput";
 import { DeleteConfirmBanner } from "./DeleteConfirmBanner";
@@ -102,9 +99,6 @@ export function CvCard({
   onCancelDelete,
 }: CvCardProps) {
   const [isRenaming, setIsRenaming] = useState(false);
-  const [showAnalysis, setShowAnalysis] = useState(false);
-
-  const selectPrimary = useSelectPrimaryCv();
 
   const fileSizeKb = cv.fileSizeBytes ? Math.round(cv.fileSizeBytes / 1024) : null;
   const displayTitle = cv.title || "CV chưa đặt tên";
@@ -214,41 +208,15 @@ export function CvCard({
         {/* Action Button Bar */}
         <div className="pt-3 border-t border-border-subtle flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowAnalysis((v) => !v)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-all active:scale-[0.98] ${
-                showAnalysis
-                  ? "border-navy bg-navy/5 text-navy font-bold"
-                  : "border-border-strong bg-surface-low text-ink-variant hover:border-navy/30 hover:text-navy hover:bg-surface"
-              }`}
+            <Link
+              to="/jobs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-border-strong bg-surface-low text-xs font-semibold text-navy hover:border-navy/30 hover:bg-surface transition-all active:scale-[0.98]"
             >
-              <IconChartBar size={14} className={showAnalysis ? "text-navy" : "text-gold"} />
-              <span>Xem điểm đánh giá</span>
-              {showAnalysis ? <IconChevronUp size={14} /> : <IconChevronDown size={14} />}
-            </button>
+              <IconSearch size={14} className="text-gold" />
+              <span>So khớp với việc làm</span>
+            </Link>
           </div>
-
-          {/* Set as Primary Button */}
-          {!cv.isPrimary && (
-            <button
-              type="button"
-              onClick={() => selectPrimary.mutate(cv.id)}
-              disabled={selectPrimary.isPending}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gold/30 bg-gold/10 text-xs font-bold text-gold hover:bg-gold/20 transition-all active:scale-[0.98] disabled:opacity-50"
-            >
-              <IconStar size={14} />
-              <span>{selectPrimary.isPending ? "Đang xử lý..." : "Đặt làm CV chính"}</span>
-            </button>
-          )}
         </div>
-
-        {/* Analysis Drawer Panel */}
-        {showAnalysis && (
-          <div className="pt-4 border-t border-border-subtle">
-            <CvAnalysisPanel cvId={cv.id} />
-          </div>
-        )}
       </div>
     </article>
   );

@@ -66,12 +66,12 @@ function EmptyStateNoCV({ onUploadClick }: { onUploadClick: () => void }) {
             Kho hồ sơ của bạn đang trống
           </h2>
           <p className="text-xs sm:text-sm text-ink-variant leading-relaxed">
-            Tải lên bản CV cá nhân dạng PDF hoặc tạo bản CV chuyên nghiệp trực tuyến với công cụ CV Builder.
+            Tải lên bản CV cá nhân dạng PDF (tối đa 5MB) để hệ thống trích xuất dữ liệu và đối chiếu với các vị trí tuyển dụng.
           </p>
         </div>
 
-        {/* 2 Pathway Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mx-auto text-left">
+        {/* Pathway Cards */}
+        <div className="grid grid-cols-1 gap-4 mx-auto text-left max-w-md">
           {/* Pathway 1: Upload */}
           <div className="rounded-2xl border border-border-strong bg-surface-low p-5 flex flex-col justify-between space-y-4 hover:border-gold/50 transition-colors">
             <div className="space-y-2">
@@ -80,7 +80,7 @@ function EmptyStateNoCV({ onUploadClick }: { onUploadClick: () => void }) {
               </div>
               <h3 className="text-sm font-bold text-navy">Tải lên file PDF có sẵn</h3>
               <p className="text-xs text-ink-muted leading-relaxed">
-                Tải lên bản CV cá nhân dạng PDF (dung lượng tối đa 5MB). Hệ thống sẽ tự động phân tích điểm chất lượng hồ sơ.
+                Tải lên bản CV cá nhân dạng PDF (dung lượng tối đa 5MB). Sau khi tải lên, bạn có thể chọn việc làm để xem mức độ phù hợp và kỹ năng còn thiếu.
               </p>
             </div>
             <button
@@ -91,26 +91,6 @@ function EmptyStateNoCV({ onUploadClick }: { onUploadClick: () => void }) {
               <IconCloudUpload size={15} />
               <span>Tải file PDF lên</span>
             </button>
-          </div>
-
-          {/* Pathway 2: Builder */}
-          <div className="rounded-2xl border border-gold/30 bg-gradient-to-b from-gold/10 to-surface-low p-5 flex flex-col justify-between space-y-4 hover:border-gold/60 transition-colors">
-            <div className="space-y-2">
-              <div className="w-10 h-10 rounded-xl bg-gold text-white flex items-center justify-center">
-                <IconSparkles size={20} />
-              </div>
-              <h3 className="text-sm font-bold text-navy">Tạo CV từ mẫu chuyên nghiệp</h3>
-              <p className="text-xs text-ink-muted leading-relaxed">
-                Lựa chọn các mẫu thiết kế đẹp mắt, chỉnh sửa trực quan theo thời gian thực và đồng bộ 1-chạm vào kho hồ sơ.
-              </p>
-            </div>
-            <Link
-              to="/cv/templates"
-              className="inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-gold text-white text-xs font-bold hover:bg-gold-light transition-all active:scale-[0.98]"
-            >
-              <IconTemplate size={15} />
-              <span>Khám phá kho mẫu CV</span>
-            </Link>
           </div>
         </div>
 
@@ -189,10 +169,10 @@ export function CvManagementView() {
             <span className="font-semibold text-navy">Hồ sơ ứng tuyển</span>
           </nav>
           <h1 className="text-2xl sm:text-3xl font-bold text-navy tracking-tight">
-            Kho CV của tôi
+            CV của tôi
           </h1>
           <p className="text-sm text-ink-variant max-w-2xl leading-relaxed">
-            Quản lý các bản CV ứng tuyển và đặt hồ sơ mặc định để hệ thống tự động tính điểm phù hợp khi tìm việc.
+            Quản lý một CV PDF duy nhất để hệ thống trích xuất dữ liệu và đối chiếu với các vị trí tuyển dụng. Tải lên PDF mới sẽ thay thế CV hiện tại.
           </p>
         </div>
 
@@ -208,21 +188,13 @@ export function CvManagementView() {
             <IconRefresh size={18} className={isFetching ? "animate-spin" : ""} />
           </button>
 
-          <Link
-            to="/cv/templates"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-navy/20 bg-surface text-xs font-bold text-navy hover:bg-navy/5 transition-all active:scale-[0.98] shadow-xs"
-          >
-            <IconTemplate size={16} />
-            <span>Tạo CV mới</span>
-          </Link>
-
           <button
             type="button"
             onClick={() => setShowUpload((v) => !v)}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-secondary transition-all active:scale-[0.98] shadow-xs"
           >
             <IconPlus size={16} />
-            <span>Tải lên CV PDF</span>
+            <span>{cvs.length === 0 ? "Tải lên CV PDF" : "Thay thế CV PDF"}</span>
           </button>
         </div>
       </div>
@@ -258,57 +230,6 @@ export function CvManagementView() {
               />
             </section>
           )}
-
-          {/* Filter & Search Toolbar */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-2 rounded-2xl border border-border-subtle bg-surface shadow-xs">
-            {/* Search Input */}
-            <div className="relative flex-1 min-w-[200px]">
-              <IconSearch
-                size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
-              />
-              <input
-                type="text"
-                placeholder="Tìm kiếm theo tên CV..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-8 py-2 rounded-xl bg-surface-low border border-transparent text-xs font-medium text-ink placeholder:text-ink-muted focus:outline-none focus:border-navy/20 focus:bg-surface transition-all"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-navy"
-                >
-                  <IconX size={14} />
-                </button>
-              )}
-            </div>
-
-            {/* Filter Tabs */}
-            <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                onClick={() => setActiveTab("all")}
-                className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${activeTab === "all"
-                    ? "bg-navy text-white shadow-xs"
-                    : "text-ink-variant hover:bg-surface-low"
-                  }`}
-              >
-                Tất cả ({cvs.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("primary")}
-                className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${activeTab === "primary"
-                    ? "bg-navy text-white shadow-xs"
-                    : "text-ink-variant hover:bg-surface-low"
-                  }`}
-              >
-                CV chính
-              </button>
-            </div>
-          </div>
 
           {/* CV Items List (Lifted delete state) */}
           {isError ? (

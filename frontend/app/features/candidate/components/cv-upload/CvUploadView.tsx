@@ -55,19 +55,12 @@ export function CvUploadView() {
             Tải CV lên hệ thống FutureCV
           </h1>
           <p className="text-sm text-ink-variant max-w-2xl leading-relaxed">
-            Tải lên bản CV cá nhân dạng PDF (tối đa 5MB). Hệ thống sẽ tự động lưu trữ an toàn vào Kho hồ sơ, phân tích chất lượng và đồng bộ 1-chạm khi ứng tuyển.
+            Tải lên bản CV cá nhân dạng PDF (tối đa 5MB). Khi tải lên tệp mới, CV hiện tại sẽ được thay thế để đảm bảo dùng một CV thống nhất khi đối chiếu việc làm.
           </p>
         </div>
 
         {/* Action Buttons Deck */}
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <Link
-            to="/cv/templates"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-navy/20 bg-surface text-xs font-bold text-navy hover:bg-navy/5 transition-all active:scale-[0.98] shadow-xs"
-          >
-            <IconTemplate size={16} />
-            <span>Mẫu CV chuyên nghiệp</span>
-          </Link>
 
           {isAuthenticatedCandidate && (
             <Link
@@ -240,24 +233,6 @@ export function CvUploadView() {
             </div>
           </section>
 
-          {/* Alternative Pathway: CV Builder promotion banner */}
-          <div className="rounded-2xl border border-gold/30 bg-gradient-to-r from-gold/15 via-white to-surface-low p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <h3 className="text-sm font-bold text-navy">
-                Bạn chưa có sẵn file CV hoàn chỉnh?
-              </h3>
-              <p className="text-xs text-ink-variant leading-relaxed max-w-xl">
-                Sử dụng công cụ CV Builder trực tuyến của FutureCV để tạo CV chuẩn Harvard, ATS và chuyên nghiệp hoàn toàn miễn phí chỉ trong 5 phút.
-              </p>
-            </div>
-            <Link
-              to="/cv/templates"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gold text-white text-xs font-bold hover:bg-gold-light transition-all active:scale-[0.98] shrink-0 shadow-xs"
-            >
-              <IconTemplate size={16} />
-              <span>Khám phá mẫu CV</span>
-            </Link>
-          </div>
         </div>
 
         {/* ── Right Column: Reused Insights & Tips Sidebar (4 cols) ─ */}
