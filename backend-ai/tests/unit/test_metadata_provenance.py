@@ -4,7 +4,6 @@ from pydantic import BaseModel
 
 from app.application.matching_service import MatchingService
 from app.application.ranking_service import RankingService
-from app.contracts.career import CareerAssistantResponse
 from app.contracts.common import ResponseMeta
 from app.contracts.cv import StructuredCv
 from app.contracts.cv_analysis import CvAnalysisResponse
@@ -93,11 +92,11 @@ def test_response_meta_legacy_consumer_compatibility():
 
 def test_generic_shared_response_meta_does_not_falsely_claim_llm_false():
     """
-    Verify shared services (like CvAnalyzerService or CareerAssistantService) that instantiate
+    Verify shared services (like CvAnalyzerService) that instantiate
     ResponseMeta without explicitly declaring llm_invoked emit None rather than False.
     """
     generic_meta = ResponseMeta(
-        algorithm_version="career-v0",
+        algorithm_version="cv-v0",
         prompt_version="v1",
         provider="mock",
         model="mock-deterministic",
@@ -109,13 +108,10 @@ def test_generic_shared_response_meta_does_not_falsely_claim_llm_false():
 
 
 def test_non_matching_services_metadata_contract_version_is_none():
-    """Verify generic/CV/Career responses do NOT leak match-result-v1 contract version."""
+    """Verify generic/CV responses do NOT leak match-result-v1 contract version."""
     cv_meta = ResponseMeta(algorithm_version="cv-v0", prompt_version="v1")
-    career_meta = ResponseMeta(algorithm_version="career-v0", prompt_version="v1")
     assert cv_meta.contract_version is None
-    assert career_meta.contract_version is None
 
-    # Also check CvAnalysisResponse and CareerAssistantResponse default metadata
     cv_response = CvAnalysisResponse(
         structured_cv=StructuredCv(),
         cv_score=80,
@@ -124,12 +120,6 @@ def test_non_matching_services_metadata_contract_version_is_none():
         improvement_suggestions=[],
     )
     assert cv_response.meta.contract_version is None
-
-    career_response = CareerAssistantResponse(
-        reply="Test reply",
-        suggested_followups=[],
-    )
-    assert career_response.meta.contract_version is None
 
 
 def test_match_result_and_candidate_rank_response_default_contract_version():

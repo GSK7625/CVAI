@@ -3,10 +3,9 @@ Prompt-capture privacy tests at the provider boundary.
 
 Verifies that raw contact PII (emails and phone numbers) NEVER reaches fake/mock
 providers in:
-1. Career Assistant
-2. Match Explanation
-3. Qualitative CV Analysis
-4. Semantic Embedding representations
+1. Match Explanation
+2. Qualitative CV Analysis
+3. Semantic Embedding representations
 """
 
 from typing import Any, TypeVar
@@ -14,12 +13,10 @@ from typing import Any, TypeVar
 from pydantic import BaseModel
 import pytest
 
-from app.application.career_assistant import CareerAssistantService
 from app.application.cv_analyzer import CvAnalyzerService, CvQualitativeFeedback
 from app.application.matching_service import MatchingService
 from app.application.ranking_service import RankingService
 from app.application.text_sanitization import EMAIL_REDACTED_TOKEN, PHONE_REDACTED_TOKEN
-from app.contracts.career import CareerAssistantContext, CareerAssistantRequest, ChatMessage
 from app.contracts.cv import EducationItem, ProjectItem, StructuredCv, WorkExperienceItem
 from app.contracts.job import StructuredJob
 from app.contracts.matching import CandidateItem, CandidateRankRequest, MatchResult
@@ -104,99 +101,6 @@ class DummyDocumentParser(DocumentParserPort):
 
     async def parse_pdf(self, file_bytes: bytes) -> str:
         return "Dummy PDF Text"
-
-
-# ---------------------------------------------------------------------------
-# Test 1: Career Assistant Prompt Capture
-# ---------------------------------------------------------------------------
-@pytest.mark.asyncio
-async def test_career_assistant_captures_zero_raw_contact_pii() -> None:
-    """Verify Career Assistant sanitizes user message, history, and free-text context before LLM call."""
-    spy_llm = CapturingLlmProvider()
-    service = CareerAssistantService(llm=spy_llm)
-
-    raw_user_email = "candidate.career@futurecv.vn"
-    raw_user_phone = "+84 988 123 456"
-    raw_history_email = "old.account@recruitment.com"
-    raw_history_phone = "0988123456"
-    raw_job_email = "hr.contact@enterprise.com"
-    raw_job_phone = "0912 345 678"
-
-    req = CareerAssistantRequest(
-        message=f"My email is {raw_user_email} and my phone is {raw_user_phone}. Should I apply?",
-        history=[
-            ChatMessage(
-                role="user",
-                content=f"Previous email was {raw_history_email} and phone {raw_history_phone}.",
-            ),
-            ChatMessage(
-                role="assistant",
-                content="Understood. Let's look at your target job.",
-            ),
-        ],
-        context=CareerAssistantContext(
-            candidate_id="cand-hidden-id-999",
-            cv=StructuredCv(
-                full_name="Nguyen Van A",
-                email="hidden.cv.email@example.com",
-                phone="0999888777",
-                career_summary="Looking for backend roles. Email me at personal@work.io or call 0907777888.",
-                skills=["Python", "FastAPI", "Call: 0906666777"],
-                work_experience=[
-                    WorkExperienceItem(
-                        company="FinTech Ltd",
-                        job_title="Engineer",
-                        years_of_experience=3.0,
-                    )
-                ],
-            ),
-            job=StructuredJob(
-                title=f"Backend Lead - Reach {raw_job_email}",
-                description=f"Send resume to {raw_job_email} or contact {raw_job_phone}.",
-                required_skills=["Python", "Docker"],
-                preferred_skills=["Kubernetes"],
-            ),
-            match_result=MatchResult(
-                match_score=85,
-                matched_skills=["Python"],
-                missing_skills=["Docker"],
-                experience_comparison="Has 3.0 years vs 3.0 required. Note: call 0912-345-678.",
-                education_comparison="Bachelor degree matches.",
-                project_domain_relevance="Relevant e-commerce projects.",
-                match_explanation="Overall good match.",
-            ),
-        ),
-    )
-
-    response = await service.chat(req)
-    assert response.reply != ""
-    assert len(spy_llm.captured_text_calls) == 1
-
-    captured_prompt = spy_llm.captured_text_calls[0]["prompt"]
-
-    # Assert NO raw contact PII reaches provider
-    for leaked_item in [
-        raw_user_email,
-        raw_user_phone,
-        raw_history_email,
-        raw_history_phone,
-        raw_job_email,
-        raw_job_phone,
-        "hidden.cv.email@example.com",
-        "personal@work.io",
-        "0999888777",
-        "0907777888",
-        "0906666777",
-        "0912-345-678",
-        # Candidate identity fields must never be in prompt
-        "Nguyen Van A",
-        "cand-hidden-id-999",
-    ]:
-        assert leaked_item not in captured_prompt
-
-    # Assert redacted tokens are present in prompt
-    assert EMAIL_REDACTED_TOKEN in captured_prompt
-    assert PHONE_REDACTED_TOKEN in captured_prompt
 
 
 # ---------------------------------------------------------------------------
