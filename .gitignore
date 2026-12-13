@@ -109,3 +109,6 @@ htmlcov/
 
 # Downloaded CPU inference models
 /models/
+
+# Local frontend design assets / notes
+/frontend/Docs/
