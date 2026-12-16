@@ -4,7 +4,16 @@
  * @architecture Thin Route Pattern: Ủy quyền toàn bộ UI cho CvUploadView.
  */
 
+import type { ClientLoaderFunctionArgs } from "react-router";
+import { requireRole } from "~/guards/requireRole";
 import { CvUploadView } from "~/features/candidate/components/cv-upload/CvUploadView";
+
+export const clientLoader = ({ request }: ClientLoaderFunctionArgs) => {
+  const url = new URL(request.url);
+  const returnTo = `${url.pathname}${url.search}`;
+  const { user } = requireRole(["candidate"], returnTo);
+  return { user };
+};
 
 export function meta() {
   return [
