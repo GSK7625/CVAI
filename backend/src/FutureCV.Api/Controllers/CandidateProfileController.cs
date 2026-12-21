@@ -157,6 +157,17 @@ public class CandidateProfileController : ApiControllerBase
         return ToHttpResult(result);
     }
 
+    [HttpPost("cvs/{id:guid}/analyze")]
+    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(CvResponse))]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> AnalyzeCv(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _candidateService.AnalyzeCvAsync(GetCurrentUserId(), id, cancellationToken);
+        return ToHttpResult(result);
+    }
+
     // -------------------------------------------------------------------------
     // Education
     // -------------------------------------------------------------------------

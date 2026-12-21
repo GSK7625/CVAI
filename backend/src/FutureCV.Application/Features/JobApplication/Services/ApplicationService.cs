@@ -77,8 +77,8 @@ public class ApplicationService : IApplicationService
         if (job is null)
             return ServiceResult.NotFound<ApplyJobResponse>("Job not found.");
 
-        if (!job.IsActive || job.ApprovalStatus != JobApprovalStatus.Approved || (job.Deadline.HasValue && job.Deadline.Value < DateTime.UtcNow))
-            return ServiceResult.Failure<ApplyJobResponse>("Job is closed, expired, or not approved for applications.");
+        if (job.IsBanned || !job.IsActive || job.ApprovalStatus != JobApprovalStatus.Approved || (job.Deadline.HasValue && job.Deadline.Value < DateTime.UtcNow))
+            return ServiceResult.Failure<ApplyJobResponse>("Job is closed, expired, banned, or not approved for applications.");
 
         // Check self-application (dual-role user cannot apply to own job or own company)
         if (job.PostedById == userId)
@@ -90,16 +90,19 @@ public class ApplicationService : IApplicationService
         if (employerProfile is not null && employerProfile.CompanyId == job.CompanyId)
             return ServiceResult.Failure<ApplyJobResponse>("You cannot apply to a job posted by your own company.");
 
-        // 4. Check for existing application (P3-UC05 E2)
-        // Unique index on (CandidateId, JobId) allows only one row per pair, so a withdrawn
-        // (or soft-deleted) application is reactivated while preserving full status history.
+        // 4. Check for existing application (BR-APP-01 & BR-APP-03)
+        // Unique index on (CandidateId, JobId) prevents duplicates; re-applying after withdrawal is disallowed in MVP.
         var existingApplication = await _context.Applications
             .FirstOrDefaultAsync(a => a.CandidateId == candidate.Id && a.JobId == jobId, cancellationToken);
 
-        if (existingApplication is not null &&
-            !existingApplication.IsDeleted &&
-            existingApplication.Status != ApplicationStatus.Withdrawn)
+        if (existingApplication is not null && !existingApplication.IsDeleted)
         {
+            if (existingApplication.Status == ApplicationStatus.Withdrawn)
+            {
+                return ServiceResult.Conflict<ApplyJobResponse>(
+                    "You have already withdrawn your application for this position and cannot re-apply.");
+            }
+
             return ServiceResult.Conflict<ApplyJobResponse>("You have already applied for this position.");
         }
 
@@ -316,8 +319,8 @@ public class ApplicationService : IApplicationService
         if (application is null)
             return ServiceResult.NotFound<bool>("Application not found.");
 
-        // P3-UC07 E1: Cannot withdraw if already finalized (Offer, Hired, Rejected) or past Interview
-        if (application.Status is ApplicationStatus.Offer or ApplicationStatus.Hired or ApplicationStatus.Rejected or ApplicationStatus.Interview)
+        // BR-APP-02 / BR-APP-03: Candidate may withdraw while application is not in a terminal status.
+        if (application.Status is ApplicationStatus.Hired or ApplicationStatus.Rejected)
             return ServiceResult.Failure<bool>($"Cannot withdraw an application currently in '{application.Status}' status.");
 
         if (application.Status == ApplicationStatus.Withdrawn)
@@ -1043,7 +1046,9 @@ public class ApplicationService : IApplicationService
         var pageSize = filter.PageSize is < 1 or > 100 ? 10 : filter.PageSize;
 
         var items = await query
-            .OrderByDescending(a => a.AppliedAt)
+            .OrderByDescending(a => a.MatchScore.HasValue)
+            .ThenByDescending(a => a.MatchScore)
+            .ThenByDescending(a => a.AppliedAt)
             .Skip((pageIndex - 1) * pageSize)
             .Take(pageSize)
             .Select(a => new RecruiterApplicationListResponse(
@@ -1165,10 +1170,24 @@ public class ApplicationService : IApplicationService
         if (!Enum.TryParse<ApplicationStatus>(request.NewStatus, true, out var newStatusEnum))
             return ServiceResult.Failure<bool>($"Invalid application status: '{request.NewStatus}'.", ServiceErrorType.Validation);
 
-        if (application!.Status == ApplicationStatus.Withdrawn)
-            return ServiceResult.Failure<bool>("Cannot update status of a withdrawn application.");
+        if (newStatusEnum == ApplicationStatus.Withdrawn)
+            return ServiceResult.Failure<bool>("Employers cannot set application status to 'Withdrawn'.", ServiceErrorType.Validation);
 
-        var oldStatus = application.Status;
+        var oldStatus = application!.Status;
+        var isValidTransition = oldStatus switch
+        {
+            ApplicationStatus.Applied => newStatusEnum is ApplicationStatus.Screening or ApplicationStatus.Interview or ApplicationStatus.Rejected,
+            ApplicationStatus.Screening => newStatusEnum is ApplicationStatus.Interview or ApplicationStatus.Offer or ApplicationStatus.Rejected,
+            ApplicationStatus.Interview => newStatusEnum is ApplicationStatus.Offer or ApplicationStatus.Hired or ApplicationStatus.Rejected,
+            ApplicationStatus.Offer => newStatusEnum is ApplicationStatus.Hired or ApplicationStatus.Rejected,
+            _ => false,
+        };
+
+        if (!isValidTransition)
+            return ServiceResult.Failure<bool>(
+                $"Invalid application status transition from '{oldStatus}' to '{newStatusEnum}'.",
+                ServiceErrorType.Validation);
+
         application.Status = newStatusEnum;
 
         // Explicitly add via DbSet to ensure EF Core marks the entity as EntityState.Added.
