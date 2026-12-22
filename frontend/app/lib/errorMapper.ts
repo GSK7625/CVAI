@@ -57,6 +57,10 @@ const EXACT_ERROR_MAP: Record<string, string> = {
 
   // --- Job & Applications ---
   "job is closed, expired, or not approved for applications.": "Công việc này đã đóng, hết hạn hoặc chưa mở nhận hồ sơ ứng tuyển.",
+  "job is closed, expired, banned, or not approved for applications.": "Công việc này đã đóng, hết hạn, bị gỡ hoặc chưa mở nhận hồ sơ ứng tuyển.",
+  "you have already withdrawn your application for this position and cannot re-apply.": "Bạn đã rút đơn ứng tuyển vị trí này và không thể nộp lại trong phiên bản hiện tại.",
+  "account has been locked.": "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.",
+  "employers cannot set application status to 'withdrawn'.": "Nhà tuyển dụng không thể chuyển trạng thái đơn sang Đã rút.",
   "you cannot apply to your own job posting.": "Bạn không thể tự ứng tuyển vào tin tuyển dụng do chính mình đăng.",
   "you cannot apply to a job posted by your own company.": "Bạn không thể ứng tuyển vào công việc do công ty của mình đăng tải.",
   "no active cv found. please upload a cv first.": "Không tìm thấy CV hợp lệ. Vui lòng tải lên CV trước khi thực hiện.",
