@@ -1,3 +1,4 @@
+using FutureCV.Application.Common.Security;
 using FutureCV.Application.Features.Candidate.DTOs;
 using FutureCV.Application.Features.Candidate.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -7,7 +8,7 @@ namespace FutureCV.Api.Controllers;
 
 /// <summary>
 /// Internal endpoints for AI microservice webhooks and asynchronous callbacks.
-/// Does not require candidate JWT auth, but can be protected via internal network or API secret.
+/// Protected via mandatory X-Internal-Api-Key header using constant-time comparison.
 /// </summary>
 [ApiController]
 [Route("api/internal/cvs")]
@@ -36,15 +37,13 @@ public class InternalAiController : ApiControllerBase
         [FromBody] AiCvCallbackRequest request,
         CancellationToken cancellationToken)
     {
-        // Optional API key validation if configured in appsettings: "InternalAi:ApiKey"
+        // Fail-closed: always require configured "InternalAi:ApiKey" and constant-time match.
         var configuredApiKey = _configuration["InternalAi:ApiKey"];
-        if (!string.IsNullOrEmpty(configuredApiKey))
+        if (!Request.Headers.TryGetValue("X-Internal-Api-Key", out var providedKeyValues) ||
+            providedKeyValues.Count != 1 ||
+            !InternalApiKeyValidator.IsValid(configuredApiKey, providedKeyValues[0]))
         {
-            if (!Request.Headers.TryGetValue("X-Internal-Api-Key", out var providedKey) ||
-                providedKey != configuredApiKey)
-            {
-                return Unauthorized(new { message = "Invalid or missing internal API key." });
-            }
+            return Unauthorized(new { message = "Invalid or missing internal API key." });
         }
 
         var result = await _candidateService.ProcessAiCvCallbackAsync(cvId, request, cancellationToken);

@@ -392,8 +392,15 @@ public class CandidateService : ICandidateService
             IsPrimary = true,
         };
 
+        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            if (existingCvs.Count > 0)
+            {
+                // Persist deactivation first to release unique filtered index before inserting new active CV.
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+
             _context.CandidateCvs.Add(cv);
 
             if (normalizedRawText is not null)
@@ -410,9 +417,11 @@ public class CandidateService : ICandidateService
             }
 
             await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
         catch (Exception ex)
         {
+            await transaction.RollbackAsync(cancellationToken);
             // Rollback cloud upload on DB failure
             try { await _fileStorage.DeleteDocumentAsync(publicId, cancellationToken); } catch { }
             return ServiceResult.Failure<CvResponse>(
@@ -575,11 +584,86 @@ public class CandidateService : ICandidateService
             await _context.SaveChangesAsync(cancellationToken);
         }
 
-        // Best-effort cleanup on Cloudinary after DB is committed
-        if (!string.IsNullOrEmpty(oldPublicId))
+        var isReferencedByApplication = await _context.Applications
+            .AnyAsync(a => a.CvId == cvId && !a.IsDeleted, cancellationToken);
+
+        // Preserve Cloudinary PDF snapshot whenever any active application references this CV (BR-CV-02)
+        if (!isReferencedByApplication && !string.IsNullOrEmpty(oldPublicId))
             try { await _fileStorage.DeleteDocumentAsync(oldPublicId, cancellationToken); } catch { }
 
         return ServiceResult.Success(true);
+    }
+
+    public async Task<ServiceResult<CvResponse>> AnalyzeCvAsync(
+        Guid userId, Guid cvId, CancellationToken cancellationToken = default)
+    {
+        var (cv, error) = await FindCvWithOwnershipAsync(userId, cvId, cancellationToken);
+        if (error is not null)
+            return ServiceResult.Failure<CvResponse>(error.ErrorMessage!, error.ErrorType);
+
+        var parser = await _context.CvParsers
+            .FirstOrDefaultAsync(p => p.CvId == cv!.Id, cancellationToken);
+
+        if (_evidenceClient?.Enabled == true && !string.IsNullOrWhiteSpace(cv!.FileUrl))
+        {
+            var extracted = await _evidenceClient.ExtractPdfFromUrlAsync(cv.FileUrl, cancellationToken, cv.PublicId);
+            if (parser is null)
+            {
+                parser = new CvParser { CvId = cv.Id };
+                _context.CvParsers.Add(parser);
+            }
+
+            if (extracted.IsSuccess && !string.IsNullOrWhiteSpace(extracted.Data))
+            {
+                var now = DateTime.UtcNow;
+                parser.RawText = extracted.Data;
+                parser.ModelVersion = "pdf-text-v1";
+                parser.ParsedAt = now;
+                parser.ErrorMessage = null;
+                cv.ParseStatus = "TextExtracted";
+                cv.ParsedAt = now;
+
+                await _context.SaveChangesAsync(cancellationToken);
+                return ServiceResult.Success(MapToCvResponse(cv));
+            }
+
+            // BR-CV-04: preserve active CV on AI parse failure; record failure status and error message.
+            parser.ErrorMessage = extracted.ErrorMessage ?? "Không thể trích xuất văn bản từ tệp PDF.";
+            parser.ModelVersion = "pdf-text-v1";
+            parser.ParsedAt = DateTime.UtcNow;
+            cv.ParseStatus = "Failed";
+            await _context.SaveChangesAsync(cancellationToken);
+
+            return ServiceResult.InfrastructureError<CvResponse>(parser.ErrorMessage);
+        }
+
+        if (_aiCvClient is not null && parser is not null && !string.IsNullOrWhiteSpace(parser.RawText))
+        {
+            var aiResult = await _aiCvClient.AnalyzeTextAsync(parser.RawText, cancellationToken: cancellationToken);
+            if (aiResult.IsSuccess && aiResult.Data is not null)
+            {
+                var structuredData = FastApiCvMapper.ToStructuredCvDataDto(aiResult.Data.StructuredCv);
+                var now = DateTime.UtcNow;
+                parser.ParsedDataJson = JsonSerializer.Serialize(structuredData);
+                parser.ModelVersion = "AI-v1";
+                parser.ParsedAt = now;
+                parser.ErrorMessage = null;
+                cv!.ParseStatus = "Completed";
+                cv.ParsedAt = now;
+
+                await _context.SaveChangesAsync(cancellationToken);
+                return ServiceResult.Success(MapToCvResponse(cv));
+            }
+
+            parser.ErrorMessage = aiResult.ErrorMessage ?? "Không thể phân tích CV bằng dịch vụ AI.";
+            parser.ParsedAt = DateTime.UtcNow;
+            cv!.ParseStatus = "Failed";
+            await _context.SaveChangesAsync(cancellationToken);
+
+            return ServiceResult.InfrastructureError<CvResponse>(parser.ErrorMessage);
+        }
+
+        return ServiceResult.InfrastructureError<CvResponse>("Dịch vụ AI phân tích CV tạm thời không khả dụng.");
     }
 
     // -------------------------------------------------------------------------

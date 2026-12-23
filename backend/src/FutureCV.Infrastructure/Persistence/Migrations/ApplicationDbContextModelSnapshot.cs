@@ -874,6 +874,92 @@ namespace FutureCV.Infrastructure.Persistence.Migrations
                     b.ToTable("JobLevels", (string)null);
                 });
 
+            modelBuilder.Entity("FutureCV.Domain.Entities.JobMatchCache", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ComputedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CriteriaEvidenceJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("CvContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("CvId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EngineVersion")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Explanation")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ImprovementSuggestionsJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("JdContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("JobId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("MatchScore")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("MatchSource")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("MatchedSkillsJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("MissingSkillsJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("ReviewPolicyVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ScoreScope")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobId");
+
+                    b.HasIndex("CvId", "JobId", "ComputedAt")
+                        .HasDatabaseName("ix_job_match_cache_cv_job_computed");
+
+                    b.HasIndex("CvId", "CvContentHash", "JobId", "JdContentHash", "EngineVersion")
+                        .IsUnique()
+                        .HasDatabaseName("ux_job_match_cache_versioned");
+
+                    b.ToTable("JobMatchCaches", (string)null);
+                });
+
             modelBuilder.Entity("FutureCV.Domain.Entities.JobReport", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1525,6 +1611,25 @@ namespace FutureCV.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Parent");
+                });
+
+            modelBuilder.Entity("FutureCV.Domain.Entities.JobMatchCache", b =>
+                {
+                    b.HasOne("FutureCV.Domain.Entities.CandidateCv", "Cv")
+                        .WithMany()
+                        .HasForeignKey("CvId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FutureCV.Domain.Entities.Job", "Job")
+                        .WithMany()
+                        .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Cv");
+
+                    b.Navigation("Job");
                 });
 
             modelBuilder.Entity("FutureCV.Domain.Entities.JobReport", b =>
