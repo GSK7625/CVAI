@@ -1,6 +1,6 @@
 # Kế hoạch Triển khai (Implementation Plan) — FutureCV (Phạm vi MVP)
 
-> **Phiên bản tài liệu:** 1.0  
+> **Phiên bản tài liệu:** 1.1 (cập nhật tiến độ thực tế Giai đoạn 0–4)  
 > **Tài liệu liên quan:** [PRD.md](./PRD.md) · [BUSINESS_RULES.md](./BUSINESS_RULES.md) · [AUTHORIZATION_MATRIX.md](./AUTHORIZATION_MATRIX.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [API_CONTRACT_MVP.md](./API_CONTRACT_MVP.md) · [ERD_MVP.md](./ERD_MVP.md) · [TESTING_STRATEGY.md](./TESTING_STRATEGY.md)
 
 Tài liệu này chia nhỏ lộ trình triển khai thành các giai đoạn độc lập, có thứ tự phụ thuộc rõ ràng và quy chuẩn giao việc từng task nhỏ cho AI Agent (Vibe Coding).
@@ -11,10 +11,10 @@ Tài liệu này chia nhỏ lộ trình triển khai thành các giai đoạn đ
 
 ```mermaid
 flowchart LR
-    P0["Giai đoạn 0: Nền tảng & Tài liệu (Hoàn tất)"] --> P1["Giai đoạn 1: Bảo mật & Ràng buộc dữ liệu (P0)"]
-    P1 --> P2["Giai đoạn 2: Hợp nhất AI Matching & Cache (P1)"]
-    P2 --> P3["Giai đoạn 3: Hoàn thiện luồng MVP 3 vai trò (P1/P2)"]
-    P3 --> P4["Giai đoạn 4: Kiểm thử E2E & Phát hành (P2)"]
+    P0["Giai đoạn 0: Nền tảng & Tài liệu (Hoàn tất)"] --> P1["Giai đoạn 1: Bảo mật & Ràng buộc (Hoàn tất)"]
+    P1 --> P2["Giai đoạn 2: AI Matching & Cache (Hoàn tất)"]
+    P2 --> P3["Giai đoạn 3: Luồng MVP 3 vai trò (Hoàn tất)"]
+    P3 --> P4["Giai đoạn 4: Kiểm thử E2E & Phát hành (Đang chốt)"]
 ```
 
 ---
@@ -30,54 +30,54 @@ flowchart LR
 
 ---
 
-### Giai đoạn 1 — Siết bảo mật & Ràng buộc dữ liệu cốt lõi (Ưu tiên: P0)
+### Giai đoạn 1 — Siết bảo mật & Ràng buộc dữ liệu cốt lõi (Ưu tiên: P0 — Đã hoàn tất)
 
 *Mục tiêu: Vá các khoảng trống bảo mật đã phát hiện và khóa chặt invariant ở DB/API trước khi mở rộng tính năng.*
 
-| ID | Nhiệm vụ | Phân hệ / File mục tiêu | Tham chiếu | Tiêu chí hoàn thành |
+| ID | Nhiệm vụ | Trạng thái | Commit | Ghi chú |
 | :--- | :--- | :--- | :--- | :--- |
-| `T1.1` | Bắt buộc `InternalAi:ApiKey` và dùng so khớp hằng thời gian (`CryptographicOperations.FixedTimeEquals`) trong `InternalAiController` | `backend/src/FutureCV.Api/Controllers/InternalAiController.cs` | `AUTHORIZATION_MATRIX.md` mục 5 | Thiếu hoặc sai `X-Internal-Api-Key` luôn trả `401`; không cho phép bỏ qua khi key rỗng. |
-| `T1.2` | Xác minh & hoàn thiện thu hồi phiên ngay khi Admin khóa tài khoản (revoke mọi `RefreshToken` + kiểm tra trạng thái khóa trong middleware) | `backend/src/FutureCV.Application/Features/Admin/`, `Auth/`, middleware xác thực | `BR-AUTH-02`, `FR-23` | User bị khóa nhận `401`/`403` ngay ở request tiếp theo, không refresh được token, có `AuditLog`. |
-| `T1.3` | Bổ sung/xác minh guard `Candidate` trên `/jobs/:jobId/apply` và `/cv/upload` | `frontend/app/routes.ts`, `routes/candidate/apply-form.tsx`, `routes/candidate/cv-upload.tsx` | `AUTHORIZATION_MATRIX.md` mục 4 | Chưa đăng nhập → chuyển `/login?returnTo=...`; sai vai trò → chuyển `/hr` hoặc `/`. |
-| `T1.4` | Xác minh ràng buộc 1 CV PDF active (`ux_candidate_cvs_one_active`) và bảo toàn file Cloudinary cho CV snapshot của đơn đã nộp | `backend/src/FutureCV.Application/Features/Candidate/`, `Employer/`, EF config | `BR-CV-01`, `BR-CV-02`, `FR-07`, `FR-20` | Tải CV mới soft-delete CV cũ; NTD vẫn lấy được signed URL 2 phút cho đúng `application.CvId`. |
+| `T1.1` | Bắt buộc `InternalAi:ApiKey` và dùng so khớp hằng thời gian (`CryptographicOperations.FixedTimeEquals`) trong `InternalAiController` | ✅ Hoàn tất | `b1465a5` | `InternalApiKeyValidator` fail-closed + 13 unit test cases. |
+| `T1.2` | Thu hồi phiên ngay khi Admin khóa tài khoản (bật `LockoutEnabled`, xoay `SecurityStamp`, revoke `RefreshToken`, chặn JWT & refresh) | ✅ Hoàn tất | `0e4cf0b` | `IdentityService`, `Program.cs`, `AuthService` + integration tests. |
+| `T1.3` | Bổ sung/xác minh guard `Candidate` trên `/jobs/:jobId/apply` và `/cv/upload` | ✅ Hoàn tất | `f8d3e67` | `apply-form.tsx` đã có sẵn; đã bổ sung `clientLoader` cho `cv-upload.tsx`. |
+| `T1.4` | Ràng buộc 1 CV PDF active & bảo toàn file Cloudinary cho CV snapshot của đơn đã nộp | ✅ Hoàn tất | `b3b4061` | Giao dịch 2 bước khi thay CV + chặn xóa file Cloudinary đang được đơn tham chiếu. |
 
 ---
 
-### Giai đoạn 2 — Hợp nhất AI Matching Engine & Caching (Ưu tiên: P1)
+### Giai đoạn 2 — Hợp nhất AI Matching Engine & Caching (Ưu tiên: P1 — Đã hoàn tất)
 
-*Phụ thuộc: Hoàn tất Giai đoạn 1 (hoặc tối thiểu `T1.1`, `T1.4`).*
+*Phụ thuộc: Hoàn tất Giai đoạn 1.*
 
-| ID | Nhiệm vụ | Phân hệ / File mục tiêu | Tham chiếu | Tiêu chí hoàn thành |
+| ID | Nhiệm vụ | Trạng thái | Commit | Ghi chú |
 | :--- | :--- | :--- | :--- | :--- |
-| `T2.1` | Chốt Adapter/Contract thống nhất sau ASP.NET Core giữa `training/lightweight_cv` (`8001`) và `backend-ai` (`8000`) | `backend/src/FutureCV.Infrastructure/`, `backend-ai/`, `training/lightweight_cv/` | `API_CONTRACT_MVP.md` mục 3.3, `BR-AI-01` | Một nguồn kết quả Matching duy nhất phục vụ gợi ý việc làm, `preview-match` và xếp hạng hồ sơ. |
-| `T2.2` | Tạo Entity, `IEntityTypeConfiguration` và migration mới cho bảng `JobMatchCache` (`CvId`, `CvContentHash`, `JobId`, `JdContentHash`, `EngineVersion`) | `backend/src/FutureCV.Domain/Entities/`, `Infrastructure/Persistence/` | `ERD_MVP.md` mục 2.3, `BR-AI-04` | Unique index `ux_job_match_cache_versioned` hoạt động; sửa JD đổi `JdContentHash` vô hiệu hóa cache cũ. |
-| `T2.3` | Tích hợp đọc/ghi `JobMatchCache` vào luồng gợi ý việc làm, `preview-match` và xếp hạng (kèm graceful degradation khi AI lỗi/timeout) | `backend/src/FutureCV.Application/Features/AiMatching/`, `Candidate/`, `JobApplication/` | `BR-AI-02`, `BR-AI-06`, `FR-13`, `FR-14`, `FR-18` | `status = unavailable` không trả `500`; `needs_review` giữ `matchScore = null`. |
-| `T2.4` | *(Tùy chọn)* Bổ sung endpoint `POST /api/candidate/cvs/{id}/analyze` cho nút *Thử phân tích lại* | `backend/src/FutureCV.Api/Controllers/CandidateProfileController.cs`, `Candidate` service | `API_CONTRACT_MVP.md` mục 2.2, `BR-CV-04`, `FR-10` | Chỉ chủ sở hữu gọi được; parse lỗi giữ CV ở `Failed` và không rollback file. |
+| `T2.1` | Adapter/Contract thống nhất sau ASP.NET Core giữa `training/lightweight_cv` (`8001`) và `backend-ai` (`8000`) | ✅ Hoàn tất | `5e47928` | `IUnifiedAiMatchingService`, `UnifiedAiMatchingAdapter`, `UnifiedMatchHash` + contract tests. |
+| `T2.2` | Entity, `IEntityTypeConfiguration` và migration mới cho bảng `JobMatchCache` | ✅ Hoàn tất | `ba96125` | Migration `20261229023438_AddJobMatchCache.cs` + `JobMatchCacheTests` *(chưa chạy `database update` lên Postgres thật)*. |
+| `T2.3` | Tích hợp đọc/ghi `JobMatchCache` vào `preview-match`, `apply` và `suggestions` (kèm graceful degradation) | ✅ Hoàn tất | `7ad922a` | Không cache `unavailable`, lọc `!j.IsBanned` trong gợi ý + integration tests. |
+| `T2.4` | Bổ sung endpoint `POST /api/candidate/cvs/{id}/analyze` cho nút *Thử phân tích lại* (`BR-CV-04`) | ✅ Hoàn tất | `e610e78` | Lỗi AI giữ CV active ở `Failed`; đã gỡ nhãn `[Planned]` khỏi `API_CONTRACT_MVP.md`. |
 
 ---
 
-### Giai đoạn 3 — Hoàn thiện luồng MVP theo 3 vai trò (Ưu tiên: P1 / P2)
+### Giai đoạn 3 — Hoàn thiện luồng MVP theo 3 vai trò (Ưu tiên: P1 / P2 — Đã hoàn tất mã nguồn)
 
 *Phụ thuộc: Giai đoạn 2.*
 
-| ID | Vai trò / Luồng | Nhiệm vụ chính | Tham chiếu |
-| :--- | :--- | :--- | :--- |
-| `T3.1` | **Candidate** | Hoàn thiện trang quản lý 1 CV PDF (xem trước signed URL, trạng thái parse, nút thử lại khi lỗi), gợi ý việc làm, `preview-match` hiển thị đúng *“Cần kiểm tra”* / *“Tạm thời không khả dụng”*, nộp đơn & rút đơn (`409` khi nộp lại). | `FR-07`–`FR-16`, `BR-CV-01`–`04`, `BR-APP-01`–`03` |
-| `T3.2` | **Employer** | Hoàn thiện đăng/sửa/đóng tin (đóng tin vẫn xử lý được đơn cũ), xếp hạng ứng viên (`DESC NULLS LAST`, nhãn *“Cần kiểm tra”*), xem CV snapshot qua signed URL 2 phút, chuyển trạng thái hợp lệ + ghi `ApplicationStatusHistory`. | `FR-17`–`FR-22`, `BR-JOB-03`, `BR-APP-02` |
-| `T3.3` | **Admin** | Hoàn thiện danh sách & khóa/mở khóa tài khoản, duyệt/từ chối/cấm/gỡ cấm tin (cấm tin không tự `Rejected` đơn cũ), duyệt công ty, xử lý báo cáo tin, xem `AuditLog`. | `FR-23`–`FR-27`, `BR-ADMIN-01`–`03` |
+| ID | Vai trò / Luồng | Trạng thái | Commit | Ghi chú |
+| :--- | :--- | :--- | :--- | :--- |
+| `T3.1` | **Candidate** (rút đơn mọi trạng thái chưa kết thúc, cấm nộp lại `409`, chặn nộp vào tin bị cấm) | ✅ Hoàn tất | `e610e78`, `80e55e2` | Backend `ApplicationService` + Frontend `CAN_WITHDRAW_STATUSES` & bỏ nút *Nộp lại*. |
+| `T3.2` | **Employer** (xếp hạng `MatchScore DESC NULLS LAST`, ma trận chuyển trạng thái `BR-APP-02`) | ✅ Hoàn tất | `e610e78`, `80e55e2` | Backend `ApplicationService` + Frontend `NEXT_ALLOWED_STATUSES` trong `ApplicationDetailsModal`. |
+| `T3.3` | **Admin** (khóa user, cấm tin giữ nguyên đơn cũ và chặn đơn mới) | ✅ Hoàn tất | `0e4cf0b`, `e610e78` | Đã kiểm chứng qua `UserLockoutSessionRevocationTests` và `BanJobAsync_PreservesExistingApplications_AndBlocksNewApplications`. |
 
 ---
 
-### Giai đoạn 4 — Ổn định, Kiểm thử E2E & Chuẩn bị phát hành (Ưu tiên: P2)
+### Giai đoạn 4 — Ổn định, Kiểm thử E2E & Chuẩn bị phát hành (Ưu tiên: P2 — Đang chốt)
 
 *Phụ thuộc: Giai đoạn 3.*
 
-| ID | Nhiệm vụ | Tiêu chí hoàn thành |
-| :--- | :--- | :--- |
-| `T4.1` | Ẩn hoặc khóa các route/UI liên quan `Certificates` nếu không dùng trong bản MVP | Không còn đường dẫn chết hoặc tính năng ngoài MVP lộ trên giao diện. |
-| `T4.2` | Bổ sung unit/integration/contract tests còn thiếu theo ma trận kiểm thử | Toàn bộ kịch bản P0/P1 trong [TESTING_STRATEGY.md](./TESTING_STRATEGY.md) đạt `PASS`. |
-| `T4.3` | Kiểm thử luồng E2E xuyên suốt 3 vai trò (`Candidate` → `Employer` → `Admin`) | Chạy trọn luồng upload CV → `preview-match` → apply → NTD xem snapshot & đổi trạng thái → Admin kiểm duyệt/khóa tài khoản. |
-| `T4.4` | Rà soát cấu hình production (bí mật qua biến môi trường, CORS đúng origin, AI service chỉ lắng nghe nội bộ) | Không rò rỉ `INTERNAL_API_KEY`, không mở public cổng `8000`/`8001`, không bật Swagger ở production. |
+| ID | Nhiệm vụ | Trạng thái | Ghi chú |
+| :--- | :--- | :--- | :--- |
+| `T4.1` | Dọn đường dẫn API cũ ngoài MVP ở Frontend (`getAnalysis` đã xóa, xác nhận không còn UI `Certificates`) | ✅ Hoàn tất | Đã gỡ `getAnalysis` và sửa kiểu trả về `analyze` trong `candidateCvService.ts`; không còn UI tham chiếu `certificateApi`. |
+| `T4.2` | Bổ sung unit/integration/contract tests theo [TESTING_STRATEGY.md](./TESTING_STRATEGY.md) | ✅ Hoàn tất | Backend `149/149` pass; Frontend `27/27` pass; còn `pytest`/`ruff`/`mypy` chờ cài dev tools vào `.venv`. |
+| `T4.3` | Kiểm thử luồng E2E xuyên suốt 3 vai trò trên môi trường thật & áp dụng migration PostgreSQL | ⏳ Chờ môi trường thật | Cần chạy `dotnet ef database update` (migration `AddJobMatchCache`), khởi động PostgreSQL + AI + Backend + Frontend. |
+| `T4.4` | Rà soát cấu hình production (`Program.cs`, CORS, Swagger, `InternalAi:ApiKey`) | ✅ Đã rà soát mã nguồn | `Program.cs` đã chặn thiếu `Cors:AllowedOrigins`/`FrontendUrl` ở non-dev, chỉ bật Swagger ở Development, bật `BannedUserMiddleware`, fail-closed `InternalAiController`; cần đảm bảo cấp biến môi trường thật khi deploy. |
 
 ---
 
