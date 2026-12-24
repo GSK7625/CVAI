@@ -60,11 +60,12 @@ cd backend
    ```
    > ⚠️ **Lưu ý quan trọng**: File `appsettings.Development.json` đã được cấu hình trong `.gitignore` để **không bao giờ bị push lên GitHub**, tránh lộ mật khẩu cá nhân.
 
-### **Bước 3: Restore & Build dự án**
+### **Bước 3: Restore, Build & Test dự án**
 Mở terminal tại thư mục `backend/` và chạy:
 ```bash
 dotnet restore
 dotnet build
+dotnet test
 ```
 
 ### **Bước 4: Chạy ứng dụng API**
