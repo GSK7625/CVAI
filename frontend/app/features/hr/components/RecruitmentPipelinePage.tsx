@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
+import { useAuthStore } from "~/stores/useAuthStore";
+import { resolvePipelineSelection, type PipelineViewMode } from "../contracts/hrContracts";
 import { IconColumns, IconGripVertical, IconList, IconSearch, IconUsers } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Avatar, Button, Card, CardContent, EmptyState, Input, Skeleton } from "~/components/ui";
@@ -19,35 +22,59 @@ import type {
   UpdatableApplicationStatus,
 } from "../types";
 import { ApplicationDetailsModal } from "./ApplicationDetailsModal";
-import { ApplicationStatusBadge, applicationStatusLabels, updatableApplicationStatuses } from "./ApplicationStatusBadge";
-
-type ViewMode = "pipeline" | "list";
+import { ApplicationStatusBadge, applicationStatusLabels, statusThemeConfig, updatableApplicationStatuses } from "./ApplicationStatusBadge";
 
 export function RecruitmentPipelinePage() {
   const jobsQuery = useEmployerJobs({ pageIndex: 1, pageSize: 100 });
-  const [jobId, setJobId] = useState("");
-  const [view, setView] = useState<ViewMode>("pipeline");
+  const jobs = jobsQuery.data?.items ?? [];
+  const [params, setParams] = useSearchParams();
+  const userId = useAuthStore((state) => state.user?.id);
+  const storageKey = userId ? `futurecv:hr:pipeline:${userId}` : null;
+  const saved = useMemo(() => {
+    if (!storageKey) return;
+    try {
+      return new URLSearchParams(localStorage.getItem(storageKey) ?? "");
+    } catch {
+      return undefined;
+    }
+  }, [storageKey]);
+  const { jobId, view } = resolvePipelineSelection(jobs, params, saved);
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 300);
   const [filters, setFilters] = useState<RecruiterApplicationFilters>({ pageIndex: 1, pageSize: 10 });
   const [applicationId, setApplicationId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!jobId && jobsQuery.data?.items[0]) setJobId(jobsQuery.data.items[0].id);
-  }, [jobId, jobsQuery.data]);
+    if (!storageKey || !jobId) return;
+    try {
+      localStorage.setItem(storageKey, new URLSearchParams({ jobId, view }).toString());
+    } catch {
+      // The URL still preserves the selection when storage is disabled.
+    }
+  }, [storageKey, jobId, view]);
+
+  function select(nextJobId: string, nextView: PipelineViewMode) {
+    const next = new URLSearchParams(params);
+    if (nextJobId) next.set("jobId", nextJobId);
+    next.set("view", nextView);
+    setParams(next, { replace: true });
+    if (nextJobId !== jobId) {
+      setFilters((current) => ({ ...current, pageIndex: 1 }));
+      setApplicationId(null);
+    }
+  }
 
   const effectiveFilters = useMemo(() => ({ ...filters, keyword: debouncedSearch }), [filters, debouncedSearch]);
   const pipelineQuery = useRecruitmentPipeline(view === "pipeline" ? jobId : "");
   const applicationsQuery = useRecruiterApplications(view === "list" ? jobId : "", effectiveFilters);
-  const jobs = jobsQuery.data?.items ?? [];
 
   return (
     <section aria-labelledby="pipeline-title">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-label font-semibold text-gold">ỨNG VIÊN</p><h1 id="pipeline-title" className="mt-1 text-headline text-navy">Quy trình tuyển dụng</h1><p className="mt-2 text-ink-variant">Theo dõi và cập nhật ứng viên theo từng tin tuyển dụng.</p></div><div className="flex rounded-default border border-border-strong bg-surface p-1"><ViewButton active={view === "pipeline"} onClick={() => setView("pipeline")} icon={<IconColumns size={18} aria-hidden="true" />}>Quy trình</ViewButton><ViewButton active={view === "list"} onClick={() => setView("list")} icon={<IconList size={18} aria-hidden="true" />}>Danh sách</ViewButton></div></div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-label font-semibold text-gold">ỨNG VIÊN</p><h1 id="pipeline-title" className="mt-1 text-headline text-navy">Quy trình tuyển dụng</h1><p className="mt-2 text-ink-variant">Theo dõi và cập nhật ứng viên theo từng tin tuyển dụng.</p></div><div className="flex rounded-default border border-border-strong bg-surface p-1"><ViewButton active={view === "pipeline"} onClick={() => select(jobId, "pipeline")} icon={<IconColumns size={18} aria-hidden="true" />}>Quy trình</ViewButton><ViewButton active={view === "list"} onClick={() => select(jobId, "list")} icon={<IconList size={18} aria-hidden="true" />}>Danh sách</ViewButton></div></div>
 
       <QueryBoundary isLoading={jobsQuery.isLoading} error={jobsQuery.error} onRetry={() => jobsQuery.refetch()} skeleton={<Skeleton className="mt-6 h-20" />}>
         {jobs.length === 0 ? <EmptyState className="mt-6" icon={<IconUsers size={42} aria-hidden="true" />} title="Chưa có tin tuyển dụng" description="Tạo tin tuyển dụng trước khi quản lý ứng viên." /> : <>
-          <div className="mt-6 rounded-default border border-border-subtle bg-surface p-4 shadow-surface"><label htmlFor="pipeline-job" className="mb-2 block text-label font-semibold text-ink">Tin tuyển dụng</label><select id="pipeline-job" value={jobId} onChange={(event) => { setJobId(event.target.value); setFilters((current) => ({ ...current, pageIndex: 1 })); }} className="h-11 w-full rounded-default border border-border-strong bg-white px-3.5 text-ink focus:border-gold">{jobs.map((job) => <option key={job.id} value={job.id}>{job.title}</option>)}</select></div>
+          <div className="mt-6 rounded-default border border-border-subtle bg-surface p-4 shadow-surface"><label htmlFor="pipeline-job" className="mb-2 block text-label font-semibold text-ink">Tin tuyển dụng</label><select id="pipeline-job" value={jobId} onChange={(event) => select(event.target.value, view)} className="h-11 w-full rounded-default border border-border-strong bg-white px-3.5 text-ink focus:border-gold">{jobs.map((job) => <option key={job.id} value={job.id}>{job.title}</option>)}</select></div>
           {view === "pipeline" ? <PipelineView jobId={jobId} query={pipelineQuery} onOpen={setApplicationId} /> : <ApplicationListView search={search} setSearch={(value) => { setSearch(value); setFilters((current) => ({ ...current, pageIndex: 1 })); }} filters={filters} setFilters={setFilters} query={applicationsQuery} onOpen={setApplicationId} />}
         </>}
       </QueryBoundary>
@@ -199,6 +226,7 @@ function PipelineView({
           </p>
           <div className="mt-3 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
             {query.data.stages.map((stage) => {
+              const theme = statusThemeConfig[stage.stage];
               const isDropTarget =
                 activeDropStage === stage.stage && draggedItem?.fromStage !== stage.stage;
               const isCurrentSource = draggedItem?.fromStage === stage.stage;
@@ -224,7 +252,7 @@ function PipelineView({
                     }
                   }}
                   onDrop={(e) => handleDrop(e, stage.stage)}
-                  className={`transition-all duration-200 ${
+                  className={`border-t-4 ${theme.border} transition-all duration-200 ${
                     isDropTarget
                       ? "border-gold ring-2 ring-gold/40 bg-gold/[0.04] shadow-md"
                       : isCurrentSource
@@ -234,14 +262,15 @@ function PipelineView({
                 >
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between">
-                      <h2 className="font-semibold text-navy">
+                      <h2 className="flex items-center gap-2 font-semibold text-navy">
+                        <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${theme.dot}`} />
                         {applicationStatusLabels[stage.stage]}
                       </h2>
                       <span
                         className={`rounded-full px-2.5 py-1 text-label-sm font-semibold transition-colors ${
                           isDropTarget
                             ? "bg-gold text-white"
-                            : "bg-navy/10 text-navy"
+                            : theme.badge
                         }`}
                       >
                         {stage.count}
