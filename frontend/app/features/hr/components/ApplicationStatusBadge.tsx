@@ -1,3 +1,4 @@
+import { formatMatchScore } from "../contracts/hrContracts";
 import { Badge } from "~/components/ui";
 import type { ApplicationStatus, UpdatableApplicationStatus } from "../types";
 
@@ -36,6 +37,15 @@ export function ApplicationStatusBadge({ status }: { status: ApplicationStatus }
     <Badge shape="pill" className={theme.badge}>
       <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${theme.dot}`} />
       {applicationStatusLabels[status]}
+    </Badge>
+  );
+}
+
+export function MatchScoreBadge({ score }: { score: number | null }) {
+  const label = formatMatchScore(score);
+  return (
+    <Badge className={label === "Cần kiểm tra" ? "bg-warning/10 text-warning" : "bg-navy/10 text-navy"}>
+      {label}
     </Badge>
   );
 }

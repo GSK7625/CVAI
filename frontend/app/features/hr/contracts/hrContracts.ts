@@ -165,3 +165,9 @@ export function resolvePipelineSelection(
     .find((value): value is PipelineViewMode => value === "pipeline" || value === "list") ?? "pipeline";
   return { jobId, view };
 }
+
+export function formatMatchScore(score: number | null | undefined): string {
+  return score == null || !Number.isFinite(score) || score < 0 || score > 100
+    ? "Cần kiểm tra"
+    : `${score}% phù hợp`;
+}

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  formatMatchScore,
   resolvePipelineSelection,
   buildEmployerJobsQuery,
   buildRecruiterApplicationsQuery,
@@ -168,4 +169,13 @@ test("pipeline ignores unknown jobs and unsupported views", () => {
   assert.deepEqual(resolvePipelineSelection(jobs, params, saved), { jobId: "mine", view: "list" });
   assert.deepEqual(resolvePipelineSelection(jobs, params), { jobId: "first", view: "pipeline" });
   assert.deepEqual(resolvePipelineSelection([], params, saved), { jobId: "", view: "list" });
+});
+
+test("match score distinguishes a real zero from an unavailable assessment", () => {
+  assert.equal(formatMatchScore(0), "0% phù hợp");
+  assert.equal(formatMatchScore(86), "86% phù hợp");
+  assert.equal(formatMatchScore(100), "100% phù hợp");
+  for (const score of [null, undefined, NaN, -1, 101]) {
+    assert.equal(formatMatchScore(score), "Cần kiểm tra");
+  }
 });
