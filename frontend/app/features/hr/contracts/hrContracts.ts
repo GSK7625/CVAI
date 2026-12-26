@@ -151,3 +151,23 @@ export function validateCompanyProfile(
   }
   return errors;
 }
+
+export type PipelineViewMode = "pipeline" | "list";
+
+export function resolvePipelineSelection(
+  jobs: readonly { id: string }[],
+  params: URLSearchParams,
+  saved = new URLSearchParams(),
+) {
+  const jobId = [params.get("jobId"), saved.get("jobId")]
+    .find((id) => id && jobs.some((job) => job.id === id)) ?? jobs[0]?.id ?? "";
+  const view = [params.get("view"), saved.get("view")]
+    .find((value): value is PipelineViewMode => value === "pipeline" || value === "list") ?? "pipeline";
+  return { jobId, view };
+}
+
+export function formatMatchScore(score: number | null | undefined): string {
+  return score == null || !Number.isFinite(score) || score < 0 || score > 100
+    ? "Cần kiểm tra"
+    : `${score}% phù hợp`;
+}
