@@ -276,7 +276,7 @@ erDiagram
     APP_USER ||--o{ AUDIT_LOG : "ghi nhan thao tac"
 ```
 
-> **Ghi chú:** `JOB_MATCH_CACHE` là bảng **đề xuất bổ sung cho MVP — chưa có entity/migration trong mã nguồn hiện tại** (`ApplicationDbContext`). Bảng này sẽ lưu kết quả `AI Matching Engine` cho các cặp `(CV, JD)` chưa ứng tuyển (phục vụ gợi ý việc làm & xem trước điểm khớp nhất quán).
+> **Ghi chú:** `JOB_MATCH_CACHE` đã được triển khai entity, configuration và áp dụng lên PostgreSQL qua migration `20261229023438_AddJobMatchCache` (cùng 3 chỉ mục hiệu năng ở migration `20261229082329_AddMvpPerformanceIndexes`). Bảng này lưu kết quả `AI Matching Engine` cho các cặp `(CV, JD)` chưa ứng tuyển (phục vụ gợi ý việc làm & xem trước điểm khớp nhất quán).
 
 ---
 
@@ -374,7 +374,7 @@ erDiagram
 - **`JOB`:** `Id (PK)`, `CompanyId (FK)`, `PostedById`, `Title`, `Description`, `Requirements`, `Benefits`, `CategoryId (FK)`, `LevelId (FK)`, `EmploymentTypeId (FK)`, `LocationId (FK)`, `SalaryMin`, `SalaryMax`, `SalaryCurrency (DEFAULT 'VND')`, `ExperienceYearsMin`, `ExperienceYearsMax`, `Deadline`, `PositionsCount`, `ApprovalStatus (JobApprovalStatus)`, `ApprovedByAdminId`, `ApprovedAt`, `RejectionReason`, `IsActive`, `IsExpired`, `IsBanned`, `BannedAt`, `BannedByAdminId`, `BannedReason`, `ViewCount`, `IsDeleted`.
 - **`JOB_SKILL`:** Khóa chính tổ hợp `(JobId, SkillId)`, `IsRequired (boolean)`.
 
-#### `JOB_MATCH_CACHE` *(Đề xuất bổ sung — chưa có entity/migration trong mã nguồn hiện tại)*
+#### `JOB_MATCH_CACHE` *(Đã triển khai — migration `20261229023438_AddJobMatchCache`)*
 | Cột | Kiểu PostgreSQL | Ràng buộc | Mô tả |
 | :--- | :--- | :--- | :--- |
 | `Id` | `uuid` | `PK` | Định danh bản ghi cache so khớp. |
@@ -455,6 +455,6 @@ ON "AuditLogs" ("CreatedAt" DESC);
 | Nhóm bảng | Danh sách bảng | Hướng xử lý trong MVP |
 | :--- | :--- | :--- |
 | **Giữ nguyên & sử dụng cốt lõi** | `APP_USER`, `REFRESH_TOKEN`, `CANDIDATE`, `EMPLOYER`, `COMPANY`, `CANDIDATE_CV`, `CV_PARSER`, `EXPERIENCE`, `EDUCATION`, `PROJECT`, `SKILL`, `CANDIDATE_SKILL`, `JOB`, `JOB_SKILL`, `JOB_CATEGORY`, `JOB_LEVEL`, `EMPLOYMENT_TYPE`, `LOCATION`, `JOB_APPLICATION`, `APPLICATION_STATUS_HISTORY`, `JOB_REPORT`, `AUDIT_LOG` | Triển khai đầy đủ theo 5 nhóm chức năng MVP. |
-| **Đề xuất bổ sung (migration mới)** | `JOB_MATCH_CACHE` | **Chưa có entity/migration trong mã nguồn hiện tại.** Đề xuất bổ sung để lưu kết quả so khớp cặp `(CV, JD)` trước khi ứng tuyển nhằm đảm bảo điểm gợi ý việc làm nhất quán với xếp hạng hồ sơ và tránh gọi lại AI thừa. |
+| **Đã bổ sung & áp dụng migration** | `JOB_MATCH_CACHE` | Đã triển khai entity/configuration và áp dụng migration `20261229023438_AddJobMatchCache` (+ `20261229082329_AddMvpPerformanceIndexes` cho 3 index hiệu năng) lên PostgreSQL. |
 | **Đã loại bỏ khỏi DB & Domain** | `CVEvaluations`, `SavedJobs` | Đã được xóa khỏi cơ sở dữ liệu và mã nguồn Domain bởi migration `20261228144408_DropNonMvpTables.cs` (không còn trong `ApplicationDbContext.cs` và `FutureCV.Domain/Entities/`). |
-| **Còn trong DB nhưng ngoài MVP lõi** | `Certificates` (`DbSet<Certificate>`) | Vẫn tồn tại trong schema DB hiện tại nhưng nằm ngoài phạm vi MVP lõi; khuyến nghị ẩn/tắt ở tầng UI/API cho đến khi có yêu cầu mở rộng. |
+| **Còn trong DB nhưng ngoài MVP lõi** | `Certificates` (`DbSet<Certificate>`) | Đã gỡ khỏi Controller API (`CandidateProfileController`) và không có UI; chỉ giữ bảng DB để tương thích ngược cho đến khi có yêu cầu mở rộng hoặc xóa hẳn. |
