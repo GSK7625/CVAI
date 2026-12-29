@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  resolvePipelineSelection,
   buildEmployerJobsQuery,
   buildRecruiterApplicationsQuery,
   toSafeDocumentUrl,
@@ -151,4 +152,20 @@ test("deadline is UTC for PostgreSQL and round-trips to the local calendar date"
   assert.equal(wire, new Date("2026-11-10T23:59:59").toISOString());
   assert.equal(deadlineToDateInput(wire), "2026-11-10");
   assert.equal(deadlineToDateInput(null), "");
+});
+
+test("pipeline prefers a valid job and view from a shared URL", () => {
+  const jobs = [{ id: "first" }, { id: "second" }];
+  const params = new URLSearchParams("jobId=second&view=list");
+  const saved = new URLSearchParams("jobId=first&view=pipeline");
+  assert.deepEqual(resolvePipelineSelection(jobs, params, saved), { jobId: "second", view: "list" });
+});
+
+test("pipeline ignores unknown jobs and unsupported views", () => {
+  const params = new URLSearchParams("jobId=other&view=ranking");
+  const saved = new URLSearchParams("jobId=mine&view=list");
+  const jobs = [{ id: "first" }, { id: "mine" }];
+  assert.deepEqual(resolvePipelineSelection(jobs, params, saved), { jobId: "mine", view: "list" });
+  assert.deepEqual(resolvePipelineSelection(jobs, params), { jobId: "first", view: "pipeline" });
+  assert.deepEqual(resolvePipelineSelection([], params, saved), { jobId: "", view: "list" });
 });
