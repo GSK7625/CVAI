@@ -341,7 +341,7 @@ export function CandidateProfileDropdown({
                                   <IconArrowRight
                                     size={12}
                                     stroke={2}
-                                    className="text-ink-muted/0 transition-colors group-hover/link:translate-x-0.5 group-hover/link:text-ink-muted"
+                                    className="text-ink-muted/0 transition-[transform,color] duration-200 ease-[var(--ease-out-soft)] group-hover/link:translate-x-0.5 group-hover/link:text-ink-muted"
                                   />
                                 )}
                               </Link>
