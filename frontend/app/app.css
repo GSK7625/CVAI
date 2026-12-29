@@ -100,6 +100,7 @@
 
   /* ── Motion ─────────────────────────────────────────────── */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @utility container-page {
@@ -122,10 +123,17 @@ body {
   @apply bg-gold/25;
 }
 
-/* Focus ring rõ ràng cho mọi phần tử tương tác và ô nhập liệu */
-:where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-gold);
-  outline-offset: 2px;
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+@layer base {
+  /* Focus ring rõ ràng cho mọi phần tử tương tác và ô nhập liệu */
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -134,7 +142,7 @@ body {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 100ms !important;
+    transition-duration: 120ms !important;
     scroll-behavior: auto !important;
   }
 }
