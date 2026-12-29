@@ -5,10 +5,9 @@ POST /api/candidate/jobs/{jobId}/preview-match → kiểm tra quyền sở hữu
 CvParser.RawText + Job.Requirements (hoặc Description khi thiếu Requirements) →
 dịch vụ CPU /review → evidenceReview → bảng từng yêu cầu, weight và đoạn CV.
 
-Đây là đánh giá thử nghiệm, không tự quyết định tuyển dụng. Score null là cần
-kiểm tra, không phải 0 điểm. Điểm legacy trong response cũ được giữ để tương thích;
-khi matchSource=evidence, frontend chỉ dùng evidenceReview.score/status.
-Luồng apply/ranking và CV quality analysis cũ không bị thay bằng điểm này.
+**Hiện trạng triển khai vs. định hướng MVP thống nhất:**
+- *Hiện trạng:* Dịch vụ model CPU `retrieval-mlp-r2` (qua `/extract-pdf` và `/review`, bật bằng cờ `EvidenceAi:Enabled`) đang phục vụ riêng luồng `preview-match`. Đây là đánh giá hỗ trợ, không tự quyết định tuyển dụng; `score = null` mang nghĩa *"Cần kiểm tra"*, không phải `0` điểm. Các trường điểm legacy trong response cũ chỉ giữ để tương thích; khi `matchSource = evidence`, frontend chỉ dùng `evidenceReview.score/status`. Luồng `apply/ranking` hiện chưa dùng điểm từ dịch vụ CPU này. *(Tính năng chấm điểm chất lượng CV tổng quát cũ đã được gỡ bỏ khỏi phạm vi MVP.)*
+- *Định hướng MVP thống nhất:* Theo [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), kết quả từ `AI Matching Engine` sẽ được hợp nhất để dùng chung cho gợi ý việc làm, `preview-match` và xếp hạng hồ sơ ứng tuyển.
 
 ## Chạy dịch vụ model
 
@@ -106,9 +105,7 @@ Ba terminal tại thư mục repo:
 
 Hai dịch vụ đọc cùng khóa từ file local; không in khóa hoặc đưa vào frontend.
 Nếu đang chạy các lệnh cũ, dừng bằng Ctrl+C rồi dùng script tương ứng.
-Điểm chất lượng CV ở trang quản lý CV là luồng cũ, tách biệt với E5/MLP so khớp
-JD. Khi PDF chỉ có text, chưa có dữ liệu cấu trúc được xác minh, luồng quality
-sẽ báo chưa đủ dữ liệu thay vì chấm thiếu kỹ năng/học vấn trên hồ sơ trống.
+*(Tính năng chấm điểm chất lượng CV tổng quát đã bị gỡ bỏ khỏi phạm vi MVP; hệ thống tập trung vào đối chiếu CV với JD.)*
 
 ## Xem CV PDF và đọc JD
 
