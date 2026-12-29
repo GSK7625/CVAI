@@ -7,10 +7,7 @@
 
 import { fetcher } from "~/lib/fetcher";
 import type { CvResponse } from "../types";
-import type {
-  CvAnalysisResponse,
-  UpdateCvTitleRequest,
-} from "../types/cv.types";
+import type { UpdateCvTitleRequest } from "../types/cv.types";
 
 export const candidateCvService = {
   // ── List & Detail ───────────────────────────────────────────────────────────
@@ -98,23 +95,11 @@ export const candidateCvService = {
   // ── Analysis ────────────────────────────────────────────────────────────────
 
   /**
-   * GET /api/candidate/cvs/{id}/analysis — Lấy điểm đánh giá CV.
-   * BE tự chấm lần đầu nếu chưa có evaluation (rule-based, không cần polling).
+   * POST /api/candidate/cvs/{id}/analyze — Kích hoạt lại AI CV Parser (BR-CV-04).
+   * Dùng khi CV đang ở trạng thái Failed/Pending để trích xuất lại mà không thay thế tệp PDF.
    */
-  async getAnalysis(id: string, signal?: AbortSignal): Promise<CvAnalysisResponse> {
-    return fetcher<CvAnalysisResponse>(`/api/candidate/cvs/${id}/analysis`, {
-      method: "GET",
-      auth: true,
-      signal,
-    });
-  },
-
-  /**
-   * POST /api/candidate/cvs/{id}/analyze — Chấm lại điểm CV (re-compute).
-   * Gọi khi người dùng bấm nút "Chấm lại" sau khi cập nhật thông tin.
-   */
-  async analyze(id: string): Promise<CvAnalysisResponse> {
-    return fetcher<CvAnalysisResponse>(`/api/candidate/cvs/${id}/analyze`, {
+  async analyze(id: string): Promise<CvResponse> {
+    return fetcher<CvResponse>(`/api/candidate/cvs/${id}/analyze`, {
       method: "POST",
       auth: true,
     });
