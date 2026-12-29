@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-29T07:06:00.000Z",
+  "title": "Design System: FutureCV",
+  "extensions": {
+    "colorMeta": {
+      "navy": {
+        "role": "primary",
+        "displayName": "Midnight Navy",
+        "canonical": "oklch(19.5% 0.056 266)",
+        "tonalRamp": ["#060b18", "#0b132b", "#152040", "#1c2541", "#2f3b61", "#505d85", "#949db8", "#e8ebf2"]
+      },
+      "navy-secondary": {
+        "role": "primary",
+        "displayName": "Deep Navy Secondary",
+        "canonical": "oklch(26.8% 0.062 266)",
+        "tonalRamp": ["#0d1324", "#151d33", "#1c2541", "#2a3558", "#3f4c75", "#65729a", "#a3acc4", "#eceff5"]
+      },
+      "gold": {
+        "role": "secondary",
+        "displayName": "Antique Gold",
+        "canonical": "oklch(69.2% 0.123 76)",
+        "tonalRamp": ["#3c2a0a", "#5d4212", "#8a5d14", "#b08233", "#c8963e", "#d8b16a", "#e8d2a5", "#f8f1e2"]
+      },
+      "background": {
+        "role": "neutral",
+        "displayName": "Cool Canvas",
+        "canonical": "oklch(98.1% 0.002 248)",
+        "tonalRamp": ["#191c1d", "#45464d", "#6c757d", "#adb5bd", "#dee2e6", "#e9ecef", "#f3f4f5", "#f8f9fa"]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Pure Surface",
+        "canonical": "oklch(100% 0 0)",
+        "tonalRamp": ["#212529", "#495057", "#868e96", "#ced4da", "#dee2e6", "#e9ecef", "#f8f9fa", "#ffffff"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Charcoal Ink",
+        "canonical": "oklch(22.4% 0.005 229)",
+        "tonalRamp": ["#0f1112", "#191c1d", "#2c3033", "#45464d", "#6c757d", "#9aa0a6", "#cfd4d8", "#f1f3f4"]
+      },
+      "success": {
+        "role": "semantic",
+        "displayName": "Muted Emerald",
+        "canonical": "oklch(53.4% 0.088 171)",
+        "tonalRamp": ["#143830", "#1d5044", "#266758", "#2e7d6b", "#499986", "#73b6a6", "#a8d4c9", "#e5f3ef"]
+      },
+      "warning": {
+        "role": "semantic",
+        "displayName": "Warm Ochre",
+        "canonical": "oklch(60.7% 0.114 78)",
+        "tonalRamp": ["#3c2909", "#5c4011", "#855d1d", "#b07d2b", "#c99a4a", "#dab778", "#ebd5ac", "#f9f1e2"]
+      },
+      "danger": {
+        "role": "semantic",
+        "displayName": "Signal Crimson",
+        "canonical": "oklch(48.8% 0.193 27)",
+        "tonalRamp": ["#410002", "#690005", "#93000a", "#ba1a1a", "#d6453d", "#e67c73", "#f4b4ae", "#fce8e6"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Public landing Hero headline only." },
+      "headline": { "displayName": "Headline", "purpose": "Top-level page titles and error states." },
+      "headline-md": { "displayName": "Headline MD", "purpose": "Section headings and modal titles." },
+      "body": { "displayName": "Body", "purpose": "Default reading text and form input values (65-75ch max width)." },
+      "label": { "displayName": "Label", "purpose": "Buttons, navigation links, form labels, card titles, and toasts." },
+      "label-sm": { "displayName": "Label SM", "purpose": "Uppercase table headers, badges, helper/error copy, and metadata (12px floor)." }
+    },
+    "shadows": [
+      {
+        "name": "surface",
+        "value": "0 4px 20px rgba(11, 19, 43, 0.04)",
+        "purpose": "Subtle navy-tinted ambient lift under resting cards and data tables."
+      },
+      {
+        "name": "overlay",
+        "value": "0 12px 32px rgba(11, 19, 43, 0.12)",
+        "purpose": "Elevated separation for modals, dropdown menus, toasts, and featured banners."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-soft",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Default soft deceleration curve for reveals and state transitions."
+      },
+      {
+        "name": "transition-base",
+        "value": "200ms",
+        "purpose": "Standard interactive hover, border, and color transition duration."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary action button in Midnight Navy for core workflows.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\">Ứng tuyển ngay</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 24px; border: none; border-radius: 8px; background: var(--color-navy, #0b132b); color: #ffffff; font-family: var(--font-sans, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background 200ms ease, transform 150ms ease, box-shadow 200ms ease; } .ds-btn-primary:hover { background: var(--color-navy-secondary, #1c2541); box-shadow: 0 4px 12px rgba(11, 19, 43, 0.16); } .ds-btn-primary:active { transform: scale(0.98); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-gold, #c8963e); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined Midnight Navy button that inverts on hover.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\">Xem chi tiết</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 24px; border: 1px solid var(--color-navy, #0b132b); border-radius: 8px; background: transparent; color: var(--color-navy, #0b132b); font-family: var(--font-sans, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background 200ms ease, color 200ms ease; } .ds-btn-secondary:hover { background: var(--color-navy, #0b132b); color: #ffffff; } .ds-btn-secondary:focus-visible { outline: 2px solid var(--color-gold, #c8963e); outline-offset: 2px; }"
+    },
+    {
+      "name": "Accent Button",
+      "kind": "button",
+      "refersTo": "button-accent",
+      "description": "High-emphasis Antique Gold CTA using Midnight Navy text for WCAG AA contrast.",
+      "html": "<button type=\"button\" class=\"ds-btn-accent\">Tải CV PDF</button>",
+      "css": ".ds-btn-accent { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 24px; border: none; border-radius: 8px; background: var(--color-gold, #c8963e); color: var(--color-navy, #0b132b); font-family: var(--font-sans, system-ui, sans-serif); font-size: 14px; font-weight: 600; cursor: pointer; transition: background 200ms ease, transform 150ms ease; } .ds-btn-accent:hover { background: #b08233; } .ds-btn-accent:active { transform: scale(0.98); } .ds-btn-accent:focus-visible { outline: 2px solid var(--color-navy, #0b132b); outline-offset: 2px; }"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labeled text input with gold focus ring and crisp strong border.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Email công việc</span><div class=\"ds-input-wrap\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"/><path d=\"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\"/></svg><input type=\"email\" class=\"ds-input\" placeholder=\"hr@congty.vn\" /></div></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 8px; font-family: var(--font-sans, system-ui, sans-serif); } .ds-field-label { font-size: 14px; font-weight: 500; color: var(--color-ink, #191c1d); } .ds-input-wrap { display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 14px; border: 1px solid var(--color-border-strong, #dee2e6); border-radius: 8px; background: var(--color-surface, #ffffff); color: var(--color-ink-muted, #6c757d); transition: border-color 200ms ease, box-shadow 200ms ease; } .ds-input-wrap:focus-within { border-color: var(--color-gold, #c8963e); box-shadow: 0 0 0 3px rgba(200, 150, 62, 0.2); color: var(--color-navy, #0b132b); } .ds-input { width: 100%; border: none; background: transparent; color: var(--color-ink, #191c1d); font-size: 16px; outline: none; }"
+    },
+    {
+      "name": "Surface Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Level 1 white container with subtle border and navy-tinted ambient shadow.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-head\"><strong>Backend .NET Developer</strong><span class=\"ds-card-badge\">86% phù hợp</span></div><p class=\"ds-card-meta\">Công ty Công nghệ FutureCV · TP. Hồ Chí Minh</p><div class=\"ds-card-tags\"><span>25–35 triệu</span><span>Remote linh hoạt</span></div></div>",
+      "css": ".ds-card { max-width: 380px; padding: 20px 24px; border: 1px solid var(--color-border-subtle, #e9ecef); border-radius: 8px; background: var(--color-surface, #ffffff); box-shadow: 0 4px 20px rgba(11, 19, 43, 0.04); font-family: var(--font-sans, system-ui, sans-serif); transition: border-color 200ms ease, box-shadow 200ms ease; } .ds-card:hover { border-color: rgba(200, 150, 62, 0.6); box-shadow: 0 8px 24px rgba(11, 19, 43, 0.08); } .ds-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--color-navy, #0b132b); font-size: 15px; } .ds-card-badge { padding: 4px 8px; border-radius: 4px; background: rgba(46, 125, 107, 0.12); color: var(--color-success, #2e7d6b); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; } .ds-card-meta { margin: 6px 0 14px; color: var(--color-ink-muted, #6c757d); font-size: 13px; } .ds-card-tags { display: flex; gap: 8px; flex-wrap: wrap; } .ds-card-tags span { padding: 4px 8px; border-radius: 4px; background: var(--color-surface-low, #f3f4f5); color: var(--color-ink, #191c1d); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "badge-navy",
+      "description": "Compact 4px-radius status chip enforcing 12px floor and AA contrast.",
+      "html": "<div class=\"ds-badge-row\"><span class=\"ds-badge ds-badge-navy\">Đang xử lý</span><span class=\"ds-badge ds-badge-gold\">Ưu tiên</span><span class=\"ds-badge ds-badge-success\">Phù hợp cao</span><span class=\"ds-badge ds-badge-warn\">Cần kiểm tra</span></div>",
+      "css": ".ds-badge-row { display: flex; flex-wrap: wrap; gap: 8px; font-family: var(--font-sans, system-ui, sans-serif); } .ds-badge { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; line-height: 16px; letter-spacing: 0.02em; } .ds-badge-navy { background: rgba(28, 37, 65, 0.1); color: var(--color-navy, #0b132b); } .ds-badge-gold { background: rgba(200, 150, 62, 0.16); color: #8a5d14; } .ds-badge-success { background: rgba(46, 125, 107, 0.12); color: var(--color-success, #2e7d6b); } .ds-badge-warn { background: rgba(176, 125, 43, 0.14); color: #7a5417; }"
+    },
+    {
+      "name": "Data Table",
+      "kind": "custom",
+      "description": "Enterprise HR candidate table with tabular numerals and horizontal overflow guard.",
+      "html": "<div class=\"ds-table-wrap\"><table class=\"ds-table\"><thead><tr><th>Ứng viên</th><th>Độ phù hợp</th><th>Trạng thái</th></tr></thead><tbody><tr><td>Nguyễn Minh Anh</td><td class=\"ds-num\">89%</td><td><span class=\"ds-table-pill\">Đang xét</span></td></tr><tr><td>Trần Gia Huy</td><td class=\"ds-num\">—</td><td><span class=\"ds-table-warn\">Cần kiểm tra</span></td></tr></tbody></table></div>",
+      "css": ".ds-table-wrap { overflow-x: auto; border: 1px solid var(--color-border-subtle, #e9ecef); border-radius: 8px; background: var(--color-surface, #ffffff); box-shadow: 0 4px 20px rgba(11, 19, 43, 0.04); font-family: var(--font-sans, system-ui, sans-serif); } .ds-table { width: 100%; border-collapse: collapse; text-align: left; } .ds-table thead { background: var(--color-surface-low, #f3f4f5); color: var(--color-ink-muted, #6c757d); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; } .ds-table th, .ds-table td { padding: 12px 16px; } .ds-table tbody tr { border-top: 1px solid var(--color-border-subtle, #e9ecef); transition: background 150ms ease; } .ds-table tbody tr:hover { background: var(--color-surface-low, #f3f4f5); } .ds-num { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--color-navy, #0b132b); } .ds-table-pill { padding: 4px 8px; border-radius: 4px; background: rgba(28, 37, 65, 0.1); color: var(--color-navy, #0b132b); font-size: 12px; font-weight: 600; } .ds-table-warn { padding: 4px 8px; border-radius: 4px; background: rgba(176, 125, 43, 0.14); color: #7a5417; font-size: 12px; font-weight: 600; }"
+    },
+    {
+      "name": "Sidebar Nav Item",
+      "kind": "nav",
+      "refersTo": "sidebar-item-active",
+      "description": "HR/Admin Midnight Navy rail navigation item with WCAG-compliant active gold state.",
+      "html": "<nav class=\"ds-rail\" aria-label=\"HR\"><a href=\"#\" class=\"ds-nav-item ds-nav-active\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/></svg>Tổng quan</a><a href=\"#\" class=\"ds-nav-item\">Tin tuyển dụng</a></nav>",
+      "css": ".ds-rail { display: flex; flex-direction: column; gap: 4px; width: 240px; padding: 16px; border-radius: 8px; background: var(--color-navy, #0b132b); font-family: var(--font-sans, system-ui, sans-serif); } .ds-nav-item { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 12px; border-radius: 8px; color: rgba(255, 255, 255, 0.78); font-size: 14px; font-weight: 600; text-decoration: none; transition: background 150ms ease, color 150ms ease; } .ds-nav-item:hover { background: rgba(255, 255, 255, 0.1); color: #ffffff; } .ds-nav-item:focus-visible { outline: 2px solid var(--color-gold, #c8963e); outline-offset: 2px; } .ds-nav-active, .ds-nav-active:hover { background: var(--color-gold, #c8963e); color: var(--color-navy, #0b132b); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Executive Dossier",
+    "overview": "FutureCV combines the authority of an executive briefing with the operational clarity of modern recruitment software. Its visual world — Midnight & Gold Professional — separates high-gravity brand anchors from calm, daylight workspaces: deep Midnight Navy grounds the public Hero and HR/Admin navigation sidebars, while a cool-neutral light canvas keeps long CV PDFs, candidate pipelines, and structured matching tables effortless to scan.\n\nRather than chasing flashy AI gradients or decorative glass panels, the system borrows operational discipline from enterprise workspace standards and restrained elevation from editorial fintech surfaces. Antique Gold serves as the single deliberate brand accent: sharp, scarce, and functional. Every color, radius, shadow, and type step exists in frontend/app/app.css as the single source of truth so screens generated in Open Design, Stitch, or code stay visually unified.",
+    "keyCharacteristics": [
+      "Dual-world contrast: full-bleed Midnight Navy anchors paired with cool, daylight neutral work surfaces (#f8f9fa / #ffffff).",
+      "Single restrained accent: Antique Gold (#c8963e) reserved for active states, focus rings, key borders, and priority signals.",
+      "Single sans-serif family (Hanken Grotesk Variable) tuned for crisp Vietnamese diacritics and dense HR data tables.",
+      "Flat-by-default containers framed by 1px subtle borders and whisper-light navy-tinted ambient shadows.",
+      "One unified corner-radius scale (4px / 8px / 12px / 16px) across marketing, candidate, HR, and admin surfaces."
+    ],
+    "rules": [
+      {
+        "name": "The One Voice Rule",
+        "body": "Antique Gold is reserved for active states, primary emphasis, and high-priority signals (<=10% viewport coverage); never use gold gradients or decorative gold fills across cards.",
+        "section": "colors"
+      },
+      {
+        "name": "The Contrast-First Gold Rule",
+        "body": "Antique Gold (#c8963e) fails WCAG AA with pure white text (~2.77:1); use Deep Navy (#0b132b) text on gold surfaces or darkened bronze (#8a5d14 or darker) for gold text on light surfaces, and preserve #c8963e for borders, focus rings, icons, and dark-surface highlights.",
+        "section": "colors"
+      },
+      {
+        "name": "The Token-Only Palette Rule",
+        "body": "Every surface, badge, and status indicator must reference semantic CSS tokens from app.css; never scatter ad-hoc Tailwind amber-*, emerald-*, rose-*, or hard-coded hex values across feature pages.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Data Rule",
+        "body": "Salary ranges, AI match percentages, and table metrics must use tabular numerals (font-variant-numeric: tabular-nums) and never drop below 12px.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Cards rely on 1px subtle borders and whisper-light navy shadows at rest; elevated overlay shadows appear only on modals, dropdowns, toasts, and interactive hover lift.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use semantic tokens from frontend/app/app.css (navy, gold, surface, surface-low, border-subtle, ink, ink-muted, success, warning, danger) for every new UI component.",
+      "Do keep Antique Gold (#c8963e) scarce (<=10% of any viewport) and pair gold fills with Midnight Navy (#0b132b) text — or darken gold text to #8a5d14 on white — to pass WCAG AA (4.5:1).",
+      "Do use font-variant-numeric: tabular-nums on salaries, AI match scores, counts, and table numbers, keeping minimum text size at 12px (text-label-sm).",
+      "Do preserve prefers-reduced-motion alternatives that simplify transforms/durations without killing state visibility or transition feedback.",
+      "Do use semantic <Link> / <button> elements, keyboard-accessible menus, focus-trapped modals, and >= 44x44px mobile touch targets (never < 24x24px).",
+      "Do display matchScore = null (status = needs_review) with warning neutral copy (\"Cần kiểm tra\"), never as 0 points or red failure."
+    ],
+    "donts": [
+      "Don't introduce purple, neon cyan, or rainbow AI gradients — FutureCV is Midnight & Gold, not a generic AI SaaS template.",
+      "Don't place white text directly on #c8963e buttons, badges, or active sidebar items (fails WCAG AA contrast at ~2.77:1).",
+      "Don't scatter raw Tailwind palette utilities (bg-amber-*, text-emerald-*, bg-rose-*, bg-slate-*) or hard-coded hex values (#f1f3f5, #b08233, #93000a) inside feature components.",
+      "Don't use micro-text below 12px (text-[10px], text-[11px]) or undefined utility classes (text-body-sm, py-0.2).",
+      "Don't put heavy blur/glassmorphism panels over data tables or CV documents, and don't fix card heights tightly (h-[116px]) where Vietnamese text can overflow or clip.",
+      "Don't remove input focus indicators with global outline: none !important without providing an unmistakable keyboard focus ring on every focusable field."
+    ]
+  }
+}
