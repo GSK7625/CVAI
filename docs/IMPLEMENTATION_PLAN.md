@@ -50,7 +50,7 @@ flowchart LR
 | ID | Nhiệm vụ | Trạng thái | Commit | Ghi chú |
 | :--- | :--- | :--- | :--- | :--- |
 | `T2.1` | Adapter/Contract thống nhất sau ASP.NET Core giữa `training/lightweight_cv` (`8001`) và `backend-ai` (`8000`) | ✅ Hoàn tất | `5e47928` | `IUnifiedAiMatchingService`, `UnifiedAiMatchingAdapter`, `UnifiedMatchHash` + contract tests. |
-| `T2.2` | Entity, `IEntityTypeConfiguration` và migration mới cho bảng `JobMatchCache` | ✅ Hoàn tất | `ba96125` | Migration `20261229023438_AddJobMatchCache.cs` + `JobMatchCacheTests` *(chưa chạy `database update` lên Postgres thật)*. |
+| `T2.2` | Entity, `IEntityTypeConfiguration` và migration mới cho bảng `JobMatchCache` | ✅ Hoàn tất | `ba96125` | Migration `20261229023438_AddJobMatchCache.cs` (+ `20261229082329_AddMvpPerformanceIndexes.cs`) đã áp dụng lên PostgreSQL cục bộ. |
 | `T2.3` | Tích hợp đọc/ghi `JobMatchCache` vào `preview-match`, `apply` và `suggestions` (kèm graceful degradation) | ✅ Hoàn tất | `7ad922a` | Không cache `unavailable`, lọc `!j.IsBanned` trong gợi ý + integration tests. |
 | `T2.4` | Bổ sung endpoint `POST /api/candidate/cvs/{id}/analyze` cho nút *Thử phân tích lại* (`BR-CV-04`) | ✅ Hoàn tất | `e610e78` | Lỗi AI giữ CV active ở `Failed`; đã gỡ nhãn `[Planned]` khỏi `API_CONTRACT_MVP.md`. |
 
@@ -75,8 +75,8 @@ flowchart LR
 | ID | Nhiệm vụ | Trạng thái | Ghi chú |
 | :--- | :--- | :--- | :--- |
 | `T4.1` | Dọn đường dẫn API cũ ngoài MVP ở Frontend (`getAnalysis` đã xóa, xác nhận không còn UI `Certificates`) | ✅ Hoàn tất | Đã gỡ `getAnalysis` và sửa kiểu trả về `analyze` trong `candidateCvService.ts`; không còn UI tham chiếu `certificateApi`. |
-| `T4.2` | Bổ sung unit/integration/contract tests theo [TESTING_STRATEGY.md](./TESTING_STRATEGY.md) | ✅ Hoàn tất | Backend `149/149` pass; Frontend `27/27` pass; còn `pytest`/`ruff`/`mypy` chờ cài dev tools vào `.venv`. |
-| `T4.3` | Kiểm thử luồng E2E xuyên suốt 3 vai trò trên môi trường thật & áp dụng migration PostgreSQL | ⏳ Chờ môi trường thật | Cần chạy `dotnet ef database update` (migration `AddJobMatchCache`), khởi động PostgreSQL + AI + Backend + Frontend. |
+| `T4.2` | Bổ sung unit/integration/contract tests theo [TESTING_STRATEGY.md](./TESTING_STRATEGY.md) | ✅ Hoàn tất | Backend `162/162` pass (đã bổ sung Expiry Alignment, Ownership, Admin/AuditLog, Auth Session tests); Frontend `27/27` pass; còn `pytest`/`ruff`/`mypy` chờ cài dev tools vào `.venv`. |
+| `T4.3` | Kiểm thử luồng E2E xuyên suốt 3 vai trò trên môi trường thật & áp dụng migration PostgreSQL | 🟡 Đang hoàn thiện | Đã áp dụng toàn bộ migration lên PostgreSQL cục bộ và smoke-test `GET /health` (`HTTP 200 healthy`); còn smoke-test E2E 3 vai trò đầy đủ khi chạy kèm AI + Frontend. |
 | `T4.4` | Rà soát cấu hình production (`Program.cs`, CORS, Swagger, `InternalAi:ApiKey`) | ✅ Đã rà soát mã nguồn | `Program.cs` đã chặn thiếu `Cors:AllowedOrigins`/`FrontendUrl` ở non-dev, chỉ bật Swagger ở Development, bật `BannedUserMiddleware`, fail-closed `InternalAiController`; cần đảm bảo cấp biến môi trường thật khi deploy. |
 
 ---
