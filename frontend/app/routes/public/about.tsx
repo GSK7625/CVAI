@@ -54,7 +54,7 @@ export default function AboutPage() {
         </p>
         <Link
           to="/register"
-          className="mt-6 inline-flex rounded-default bg-gold px-8 py-3 font-semibold text-white transition-colors hover:bg-[#b08233]"
+          className="mt-6 inline-flex rounded-default bg-gold px-8 py-3 font-semibold text-navy transition-colors hover:bg-gold-hover"
         >
           Đăng ký ngay
         </Link>
