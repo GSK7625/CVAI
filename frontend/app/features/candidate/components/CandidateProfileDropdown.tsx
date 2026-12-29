@@ -39,7 +39,6 @@ const SECTIONS = [
     title: "Quản lý tìm việc",
     icon: IconBriefcase,
     items: [
-      { label: "Việc làm đã lưu", href: "/candidate/saved-jobs" },
       { label: "Việc làm đã ứng tuyển", href: "/candidate/applications" },
     ],
   },

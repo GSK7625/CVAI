@@ -64,29 +64,6 @@ public class CandidateApplicationsController : ApiControllerBase
     }
 
     // -------------------------------------------------------------------------
-    // Saved Jobs (P3-UC04)
-    // -------------------------------------------------------------------------
-
-    [HttpPost("jobs/{jobId:guid}/save")]
-    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(bool))]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ToggleSaveJob(
-        Guid jobId, CancellationToken cancellationToken)
-    {
-        var result = await _applicationService.ToggleSaveJobAsync(GetCurrentUserId(), jobId, cancellationToken);
-        return ToHttpResult(result);
-    }
-
-    [HttpGet("saved-jobs")]
-    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(PagedResult<SavedJobResponse>))]
-    public async Task<IActionResult> GetSavedJobs(
-        [FromQuery] SavedJobFilterRequest filter, CancellationToken cancellationToken)
-    {
-        var result = await _applicationService.GetSavedJobsAsync(GetCurrentUserId(), filter, cancellationToken);
-        return ToHttpResult(result);
-    }
-
-    // -------------------------------------------------------------------------
     // Job Suggestions & Match Preview (P4-UC01, P4-UC02, P4-UC03)
     // -------------------------------------------------------------------------
 

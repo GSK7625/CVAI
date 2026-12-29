@@ -1,43 +1,22 @@
 import { memo } from "react";
 import { useNavigate } from "react-router";
-import { IconHeart, IconHeartFilled } from "@tabler/icons-react";
 import { formatSalary } from "~/utils";
 import type { Job } from "~/features/candidate/types";
-import { useSavedJobIds } from "~/features/candidate/hooks/useSavedJobIds";
-import { useToggleSaveJob } from "~/features/candidate/hooks/useToggleSaveJob";
 import { cn } from "~/lib/cn";
 
 export interface JobCardProps {
   job: Job;
   className?: string;
-  saved?: boolean;
-  onToggleSave?: () => void;
 }
 
 export const JobCard = memo(function JobCard({
   job,
   className,
-  saved,
-  onToggleSave,
 }: JobCardProps) {
   const navigate = useNavigate();
-  const { data: savedJobIds } = useSavedJobIds();
-  const { toggleSave, isPending } = useToggleSaveJob();
-
-  const isSaved = saved !== undefined ? saved : (savedJobIds ? savedJobIds.has(job.id) : false);
 
   const handleCardClick = () => {
     navigate(`/jobs/${job.id}`);
-  };
-
-  const handleToggle = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    e.preventDefault();
-    if (onToggleSave) {
-      onToggleSave();
-    } else {
-      toggleSave(job.id);
-    }
   };
 
   return (
@@ -61,7 +40,6 @@ export const JobCard = memo(function JobCard({
 
       {/* Content */}
       <div className="flex h-full min-w-0 flex-grow flex-col justify-between py-0.5">
-        {/* Top: Badges, Title & Company */}
         <div className="min-w-0">
           <div className="flex min-h-[16px] items-center gap-1.5 flex-wrap">
             {job.hot && (
@@ -85,30 +63,13 @@ export const JobCard = memo(function JobCard({
           </p>
         </div>
 
-        {/* Bottom: Tags & Save Button */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded bg-surface-low px-2 py-0.5 text-[11px] font-semibold text-ink">
-              {formatSalary(job.salaryMin, job.salaryMax)}
-            </span>
-            <span className="rounded bg-surface-low px-2 py-0.5 text-[11px] text-ink-muted">
-              {job.location}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            aria-label={isSaved ? "Bỏ lưu việc làm" : "Lưu việc làm"}
-            onClick={handleToggle}
-            disabled={isPending}
-            className="text-ink-muted transition-colors hover:text-danger p-0.5 disabled:opacity-50"
-          >
-            {isSaved ? (
-              <IconHeartFilled size={16} className="text-danger" />
-            ) : (
-              <IconHeart size={16} stroke={1.6} />
-            )}
-          </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="rounded bg-surface-low px-2 py-0.5 text-[11px] font-semibold text-ink">
+            {formatSalary(job.salaryMin, job.salaryMax)}
+          </span>
+          <span className="rounded bg-surface-low px-2 py-0.5 text-[11px] text-ink-muted">
+            {job.location}
+          </span>
         </div>
       </div>
     </article>

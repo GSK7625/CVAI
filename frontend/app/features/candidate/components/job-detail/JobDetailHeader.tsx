@@ -9,8 +9,6 @@ import {
   IconCalendar,
   IconBriefcase,
   IconCheck,
-  IconHeart,
-  IconHeartFilled,
   IconShare,
 } from "@tabler/icons-react";
 import { formatSalary } from "~/utils";
@@ -18,15 +16,11 @@ import type { Job } from "../../types";
 
 interface JobDetailHeaderProps {
   job: Job;
-  saved: boolean;
-  onToggleSave: () => void;
   onShare: () => void;
 }
 
 export function JobDetailHeader({
   job,
-  saved,
-  onToggleSave,
   onShare,
 }: JobDetailHeaderProps) {
   const companyInitial = job.company ? job.company.charAt(0).toUpperCase() : "J";
@@ -109,22 +103,6 @@ export function JobDetailHeader({
           >
             Ứng tuyển ngay
           </Link>
-          <button
-            type="button"
-            onClick={onToggleSave}
-            aria-label={saved ? "Bỏ lưu việc làm" : "Lưu việc làm"}
-            className={`flex h-11 w-11 items-center justify-center rounded-xl border transition-all ${
-              saved
-                ? "border-red-200 bg-red-50 text-red-500 shadow-sm"
-                : "border-border-subtle bg-surface text-ink-muted hover:border-navy hover:text-navy"
-            }`}
-          >
-            {saved ? (
-              <IconHeartFilled size={20} className="text-red-500" />
-            ) : (
-              <IconHeart size={20} stroke={1.8} />
-            )}
-          </button>
           <button
             type="button"
             onClick={onShare}

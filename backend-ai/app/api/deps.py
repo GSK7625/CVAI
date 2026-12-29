@@ -5,7 +5,6 @@ from collections.abc import AsyncIterator, Generator
 from fastapi import Depends, Request
 
 from app.api.middleware.internal_auth import verify_internal_api_key
-from app.application.career_assistant import CareerAssistantService
 from app.application.cv_analyzer import CvAnalyzerService
 from app.application.matching_service import MatchingService
 from app.application.ranking_service import RankingService
@@ -112,15 +111,7 @@ def get_ranking_service(
     return RankingService(matching_service=matching_service)
 
 
-def get_career_assistant_service(
-    llm: LlmPort = Depends(get_llm),
-) -> CareerAssistantService:
-    """Provide Career Assistant service instance."""
-    return CareerAssistantService(llm=llm)
-
-
 __all__ = [
-    "get_career_assistant_service",
     "get_correlation_id",
     "get_cv_analyzer_service",
     "get_document_parser",

@@ -25,16 +25,6 @@ export function useCandidateCvs() {
   });
 }
 
-/** Điểm phân tích chất lượng CV. Key: cvs.analysis(id) */
-export function useCvAnalysis(cvId: string | null) {
-  return useQuery({
-    queryKey: candidateQueryKeys.cvs.analysis(cvId ?? ""),
-    queryFn: ({ signal }) => candidateCvService.getAnalysis(cvId!, signal),
-    enabled: !!cvId,
-    staleTime: 5 * 60 * 1000,
-  });
-}
-
 // ── Mutations ─────────────────────────────────────────────────────────────────
 
 /** Tải lên CV mới (PDF ≤ 5MB). Invalidate cvs.all khi thành công. */
@@ -94,40 +84,6 @@ export function useDeleteCv() {
     },
     onError: (err: Error) => {
       showToast(`Xóa CV thất bại: ${err.message}`, "error");
-    },
-  });
-}
-
-/** Đặt CV làm CV chính (PUT). Invalidate cvs.all. */
-export function useSelectPrimaryCv() {
-  const queryClient = useQueryClient();
-  const showToast = useUIStore((s) => s.showToast);
-
-  return useMutation({
-    mutationFn: (id: string) => candidateCvService.selectPrimary(id),
-    onSuccess: (cv) => {
-      showToast(`Đã đặt "${cv.title || "CV"}" làm hồ sơ chính.`, "success");
-      queryClient.invalidateQueries({ queryKey: candidateQueryKeys.cvs.all });
-    },
-    onError: (err: Error) => {
-      showToast(`Cập nhật CV chính thất bại: ${err.message}`, "error");
-    },
-  });
-}
-
-/** Chấm lại điểm CV (POST /analyze). Invalidate cvs.analysis(id). */
-export function useAnalyzeCv(cvId: string) {
-  const queryClient = useQueryClient();
-  const showToast = useUIStore((s) => s.showToast);
-
-  return useMutation({
-    mutationFn: () => candidateCvService.analyze(cvId),
-    onSuccess: (result) => {
-      queryClient.setQueryData(candidateQueryKeys.cvs.analysis(cvId), result);
-      showToast("Đã chấm lại điểm CV thành công.", "success");
-    },
-    onError: (err: Error) => {
-      showToast(`Chấm lại điểm thất bại: ${err.message}`, "error");
     },
   });
 }
