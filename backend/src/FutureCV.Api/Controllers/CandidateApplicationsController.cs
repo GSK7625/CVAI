@@ -3,6 +3,7 @@ using FutureCV.Application.Features.JobApplication.DTOs;
 using FutureCV.Application.Features.JobApplication.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace FutureCV.Api.Controllers;
 
@@ -77,6 +78,7 @@ public class CandidateApplicationsController : ApiControllerBase
     }
 
     [HttpPost("jobs/{jobId:guid}/preview-match")]
+    [EnableRateLimiting("ai-heavy")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(JobMatchPreviewResponse))]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

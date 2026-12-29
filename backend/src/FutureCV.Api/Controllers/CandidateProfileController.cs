@@ -3,6 +3,7 @@ using FutureCV.Application.Features.Candidate.DTOs;
 using FutureCV.Application.Features.Candidate.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace FutureCV.Api.Controllers;
 
@@ -74,6 +75,7 @@ public class CandidateProfileController : ApiControllerBase
     // -------------------------------------------------------------------------
 
     [HttpPost("cvs")]
+    [EnableRateLimiting("ai-heavy")]
     [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(CvResponse))]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> UploadCv(

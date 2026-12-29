@@ -616,7 +616,7 @@ public class JobService : IJobService
     }
 
     public async Task<ServiceResult<bool>> ModerateJobAsync(
-        Guid adminUserId, Guid jobId, ApproveJobRequest request, CancellationToken cancellationToken = default)
+        Guid adminUserId, Guid jobId, ApproveJobRequest request, CancellationToken cancellationToken = default, string? ipAddress = null)
     {
         var job = await _context.Jobs
             .FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
@@ -624,10 +624,32 @@ public class JobService : IJobService
         if (job is null)
             return ServiceResult.NotFound<bool>("Job not found.");
 
+        var rejectionReason = string.IsNullOrWhiteSpace(request.RejectionReason)
+            ? request.Note
+            : request.RejectionReason;
+
+        if (!request.IsApproved && string.IsNullOrWhiteSpace(rejectionReason))
+            return ServiceResult.Failure<bool>("Rejection reason is required when rejecting a job.", ServiceErrorType.Validation);
+
         job.ApprovalStatus    = request.IsApproved ? JobApprovalStatus.Approved : JobApprovalStatus.Rejected;
         job.ApprovedByAdminId = adminUserId;
         job.ApprovedAt        = DateTimeOffset.UtcNow;
-        job.RejectionReason   = request.IsApproved ? null : (request.RejectionReason ?? request.Note);
+        job.RejectionReason   = request.IsApproved ? null : rejectionReason!.Trim();
+
+        _context.AuditLogs.Add(new AuditLog
+        {
+            UserId      = adminUserId,
+            Action      = request.IsApproved ? "Job.Approved" : "Job.Rejected",
+            EntityType  = "Job",
+            EntityId    = jobId.ToString(),
+            PayloadJson = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                JobTitle = job.Title,
+                request.IsApproved,
+                Reason = job.RejectionReason
+            }),
+            IpAddress   = ipAddress
+        });
 
         await _context.SaveChangesAsync(cancellationToken);
 
