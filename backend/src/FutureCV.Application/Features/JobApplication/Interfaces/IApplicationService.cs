@@ -21,12 +21,6 @@ public interface IApplicationService
     Task<ServiceResult<bool>> WithdrawApplicationAsync(
         Guid userId, Guid applicationId, WithdrawApplicationRequest request, CancellationToken cancellationToken = default);
 
-    Task<ServiceResult<bool>> ToggleSaveJobAsync(
-        Guid userId, Guid jobId, CancellationToken cancellationToken = default);
-
-    Task<ServiceResult<PagedResult<SavedJobResponse>>> GetSavedJobsAsync(
-        Guid userId, SavedJobFilterRequest filter, CancellationToken cancellationToken = default);
-
     Task<ServiceResult<PagedResult<JobSuggestionResponse>>> GetJobSuggestionsAsync(
         Guid userId, JobSuggestionFilterRequest filter, CancellationToken cancellationToken = default);
 
@@ -53,11 +47,5 @@ public interface IApplicationService
         Guid userId, Guid applicationId, UpdateApplicationStatusRequest request, CancellationToken cancellationToken = default);
 
     Task<ServiceResult<RecruitmentPipelineResponse>> GetRecruitmentPipelineAsync(
-        Guid userId, Guid jobId, CancellationToken cancellationToken = default);
-
-    Task<ServiceResult<PipelineAnalyticsResponse>> GetPipelineAnalyticsAsync(
-        Guid userId, Guid jobId, CancellationToken cancellationToken = default);
-
-    Task<ServiceResult<byte[]>> ExportPipelineCsvAsync(
         Guid userId, Guid jobId, CancellationToken cancellationToken = default);
 }

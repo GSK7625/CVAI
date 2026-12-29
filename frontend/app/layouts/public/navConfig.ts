@@ -13,7 +13,6 @@ export interface NavItem {
 
 export const JOB_MENU_ACTIONS: NavItem[] = [
   { label: "Tìm việc làm", href: "/jobs", iconName: "search" },
-  { label: "Việc làm đã lưu", href: "/candidate/saved-jobs", iconName: "bookmark" },
   { label: "Việc làm đã ứng tuyển", href: "/candidate/applications", iconName: "file-text" },
 ];
 
@@ -42,12 +41,7 @@ export const JOB_FIELD_LINKS: { label: string; href: string }[] = [
   { label: "Việc làm Giáo dục/Đào tạo", href: "/jobs?q=Giáo%20dục%2FĐào%20tạo" },
 ];
 
-export const CV_STYLE_LINKS: NavItem[] = [
-  { label: "Mẫu CV Đơn giản", href: "/cv/templates?category=simple", iconName: "box" },
-  { label: "Mẫu CV Ấn tượng", href: "/cv/templates?category=impressive", iconName: "compass" },
-  { label: "Mẫu CV Chuyên nghiệp", href: "/cv/templates?category=professional", iconName: "star" },
-  { label: "Mẫu CV Harvard", href: "/cv/templates?category=harvard", iconName: "writing" },
-];
+export const CV_STYLE_LINKS: NavItem[] = [];
 
 export const CV_TOOL_LINKS: NavItem[] = [
   { label: "Quản lý CV", href: "/candidate/cvs", iconName: "file-text" },
@@ -70,8 +64,8 @@ export const FOOTER_SECTIONS: FooterSection[] = [
     title: "Dành cho ứng viên",
     links: [
       { label: "Tìm việc làm mới nhất", href: "/jobs" },
-      { label: "Tạo CV chuyên nghiệp", href: "/cv/templates" },
-      { label: "Phân tích CV bằng AI", href: "/cv/upload" },
+      { label: "Quản lý CV PDF", href: "/candidate/cvs" },
+      { label: "Tải lên & phân tích CV", href: "/cv/upload" },
     ],
   },
   {

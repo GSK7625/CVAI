@@ -83,6 +83,100 @@ public class PreviewJobMatchAuthoritativeIntegrationTests
         Assert.Equal("Paid work: used Python to parse logs.", parser.RawText);
     }
 
+    private sealed class StubEvidenceClient(Func<string, string, string, ServiceResult<JsonElement>> handler) : IEvidenceReviewClient
+    {
+        public bool Enabled => true;
+        public int Calls { get; private set; }
+        public Task<ServiceResult<JsonElement>> ReviewAsync(string cvText, string jdText, string title, CancellationToken token)
+        {
+            Calls++;
+            return Task.FromResult(handler(cvText, jdText, title));
+        }
+    }
+
+    [Fact]
+    public async Task ApplyJob_UsesEvidenceAiScoreAndSkillsWhenReady()
+    {
+        using var db = CreateDbContext();
+        var (userId, jobId, cvId) = SeedStandardScenario(db);
+        var parser = await db.CvParsers.FirstAsync(p => p.CvId == cvId);
+        parser.RawText = "Backend dev with .NET 8 and PostgreSQL experience.";
+        await db.SaveChangesAsync();
+
+        var evidence = new StubEvidenceClient((_, _, _) =>
+            ServiceResult.Success(JsonSerializer.SerializeToElement(new
+            {
+                status = "ready",
+                score = 84.6m,
+                summary = "Đáp ứng tốt .NET 8 và PostgreSQL; thiếu Redis.",
+                assessments = new[]
+                {
+                    new { requirement_text = "Kinh nghiệm .NET 8", status = "met" },
+                    new { requirement_text = "Kinh nghiệm Redis", status = "not_evidenced" }
+                }
+            })));
+
+        var service = new ApplicationService(db, new TestIdentityService(), new TestAiMatchingClient(), evidenceClient: evidence);
+        var result = await service.ApplyJobAsync(userId, jobId, new ApplyJobRequest(cvId, "Interested"));
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(1, evidence.Calls);
+        Assert.Equal(85, result.Data!.MatchScore);
+
+        var app = await db.Applications.FirstAsync(a => a.Id == result.Data.ApplicationId);
+        Assert.Equal(85, app.MatchScore);
+        Assert.Equal("Đáp ứng tốt .NET 8 và PostgreSQL; thiếu Redis.", app.MatchExplanation);
+        Assert.Contains(".NET 8", app.MatchedSkillsJson);
+        Assert.Contains("Redis", app.MissingSkillsJson);
+    }
+
+    [Fact]
+    public async Task ApplyJob_StoresNullScoreAndSucceedsWhenEvidenceNeedsReviewOrUnavailable()
+    {
+        using var db = CreateDbContext();
+        var (userId, jobId, cvId) = SeedStandardScenario(db);
+        var parser = await db.CvParsers.FirstAsync(p => p.CvId == cvId);
+        parser.RawText = "Backend dev with .NET 8 experience.";
+        await db.SaveChangesAsync();
+
+        var needsReviewClient = new StubEvidenceClient((_, _, _) =>
+            ServiceResult.Success(JsonSerializer.SerializeToElement(new
+            {
+                status = "needs_review",
+                score = (decimal?)null,
+                summary = "Cần kiểm tra thêm yêu cầu kinh nghiệm.",
+                assessments = Array.Empty<object>()
+            })));
+
+        var service = new ApplicationService(db, new TestIdentityService(), new TestAiMatchingClient(), evidenceClient: needsReviewClient);
+        var result = await service.ApplyJobAsync(userId, jobId, new ApplyJobRequest(cvId, "Cover"));
+
+        Assert.True(result.IsSuccess);
+        Assert.Null(result.Data!.MatchScore);
+        var app = await db.Applications.FirstAsync(a => a.Id == result.Data.ApplicationId);
+        Assert.Null(app.MatchScore);
+        Assert.Equal("Cần kiểm tra thêm yêu cầu kinh nghiệm.", app.MatchExplanation);
+
+        // Unavailable scenario also allows applying with null score
+        using var db2 = CreateDbContext();
+        var (userId2, jobId2, cvId2) = SeedStandardScenario(db2);
+        var parser2 = await db2.CvParsers.FirstAsync(p => p.CvId == cvId2);
+        parser2.RawText = "Backend dev with .NET 8 experience.";
+        await db2.SaveChangesAsync();
+
+        var unavailableClient = new StubEvidenceClient((_, _, _) =>
+            ServiceResult.InfrastructureError<JsonElement>("Dịch vụ đánh giá đang bận."));
+
+        var service2 = new ApplicationService(db2, new TestIdentityService(), new TestAiMatchingClient(), evidenceClient: unavailableClient);
+        var result2 = await service2.ApplyJobAsync(userId2, jobId2, new ApplyJobRequest(cvId2, "Cover"));
+
+        Assert.True(result2.IsSuccess);
+        Assert.Null(result2.Data!.MatchScore);
+        var app2 = await db2.Applications.FirstAsync(a => a.Id == result2.Data.ApplicationId);
+        Assert.Null(app2.MatchScore);
+        Assert.Equal("Dịch vụ đánh giá đang bận.", app2.MatchExplanation);
+    }
+
     private sealed class TestAiMatchingClient : IAiMatchingClient
     {
         public int CallCount { get; private set; }
