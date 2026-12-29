@@ -5,7 +5,7 @@ import { cn } from "~/lib/cn";
 const buttonVariants = cva(
   cn(
     "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-default font-label font-semibold",
-    "transition-all duration-200 select-none",
+    "transition-[background-color,border-color,color,box-shadow,transform] duration-200 select-none",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy",
     "disabled:pointer-events-none disabled:opacity-50",
     "active:scale-[0.98]",
@@ -16,9 +16,9 @@ const buttonVariants = cva(
         primary: "bg-navy text-white hover:bg-navy-secondary shadow-sm hover:shadow-md",
         secondary:
           "bg-transparent border border-navy text-navy hover:bg-navy hover:text-white",
-        accent: "bg-gold text-white hover:bg-[#b08233] shadow-sm hover:shadow-md",
+        accent: "bg-gold text-navy hover:bg-gold-hover shadow-sm hover:shadow-md",
         ghost: "bg-transparent text-navy hover:bg-navy/5",
-        danger: "bg-danger text-white hover:bg-[#93000a]",
+        danger: "bg-danger text-white hover:bg-danger-hover",
       },
       size: {
         sm: "h-9 px-4 text-label-sm",

@@ -38,7 +38,7 @@ export function ToastViewport() {
             <button
               type="button"
               aria-label="Đóng thông báo"
-              className="text-ink-muted transition-colors hover:text-ink"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-default text-ink-muted transition-colors hover:bg-surface-low hover:text-ink"
               onClick={() => dismissToast(toast.id)}
             >
               <IconX size={16} stroke={2} />

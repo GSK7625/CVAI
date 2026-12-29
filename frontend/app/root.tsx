@@ -9,6 +9,7 @@ import {
   useLocation,
 } from "react-router";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { MotionConfig } from "motion/react";
 
 import type { Route } from "./+types/root";
 import { queryClient } from "~/lib/queryClient";
@@ -46,12 +47,14 @@ function HrWorkspaceBoundary({ children }: { children: React.ReactNode }) {
 
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <HrWorkspaceBoundary>
-        <Outlet />
-      </HrWorkspaceBoundary>
-      <ToastViewport />
-    </QueryClientProvider>
+    <MotionConfig reducedMotion="user">
+      <QueryClientProvider client={queryClient}>
+        <HrWorkspaceBoundary>
+          <Outlet />
+        </HrWorkspaceBoundary>
+        <ToastViewport />
+      </QueryClientProvider>
+    </MotionConfig>
   );
 }
 
