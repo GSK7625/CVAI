@@ -65,7 +65,7 @@ export default function HRLayout() {
           className={({ isActive }) =>
             cn(
               "flex min-h-11 items-center gap-3 rounded-default px-3 py-2.5 text-label font-semibold transition-colors",
-              isActive ? "bg-gold text-white" : "text-white/75 hover:bg-white/10 hover:text-white",
+              isActive ? "bg-gold text-navy" : "text-white/75 hover:bg-white/10 hover:text-white",
             )
           }
         >

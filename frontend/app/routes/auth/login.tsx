@@ -42,7 +42,7 @@ export default function LoginPage() {
         <button
           type="button"
           onClick={() => showToast("Đăng nhập Google sẽ ra mắt sớm.", "info")}
-          className="flex h-10 items-center justify-center gap-2 rounded-default bg-navy px-3 text-label-sm font-semibold text-white shadow-sm transition-all hover:bg-navy-secondary active:scale-[0.98]"
+          className="flex h-10 items-center justify-center gap-2 rounded-default bg-navy px-3 text-label-sm font-semibold text-white shadow-sm transition-colors hover:bg-navy-secondary active:scale-[0.98]"
         >
           <IconBrandGoogle size={18} />
           Google
@@ -50,7 +50,7 @@ export default function LoginPage() {
         <button
           type="button"
           onClick={() => showToast("Đăng nhập Facebook sẽ ra mắt sớm.", "info")}
-          className="flex h-10 items-center justify-center gap-2 rounded-default bg-[#1877F2] px-3 text-label-sm font-semibold text-white shadow-sm transition-all hover:bg-[#166fe5] active:scale-[0.98]"
+          className="flex h-10 items-center justify-center gap-2 rounded-default bg-[#1877F2] px-3 text-label-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#166fe5] active:scale-[0.98]"
         >
           <IconBrandFacebook size={18} />
           Facebook
@@ -59,7 +59,7 @@ export default function LoginPage() {
 
       <div className="mb-4 flex items-center gap-3" aria-hidden>
         <div className="h-px flex-1 bg-border-strong" />
-        <span className="text-[11px] uppercase tracking-wider text-ink-muted">Hoặc</span>
+        <span className="text-label-sm uppercase tracking-wider text-ink-muted">Hoặc</span>
         <div className="h-px flex-1 bg-border-strong" />
       </div>
 
@@ -108,7 +108,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={login.isPending}
-          className="mt-1 flex h-10 w-full items-center justify-center rounded-default bg-navy px-4 font-bold !text-white shadow-sm transition-all hover:bg-navy-secondary active:scale-[0.98] disabled:opacity-50"
+          className="mt-1 flex h-10 w-full items-center justify-center rounded-default bg-navy px-4 font-bold !text-white shadow-sm transition-colors hover:bg-navy-secondary active:scale-[0.98] disabled:opacity-50"
         >
           <span className="font-bold !text-white">{login.isPending ? "Đang đăng nhập..." : "Đăng nhập"}</span>
         </button>

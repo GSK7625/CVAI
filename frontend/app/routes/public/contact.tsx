@@ -67,7 +67,7 @@ export default function ContactPage() {
               rows={6}
               required
               placeholder="Mô tả câu hỏi hoặc vấn đề của bạn..."
-              className="rounded-default border border-border-strong bg-white px-4 py-3 text-body text-ink outline-none transition-all placeholder:text-ink-muted/70 focus:border-navy focus:ring-2 focus:ring-navy/20"
+              className="rounded-default border border-border-strong bg-white px-4 py-3 text-body text-ink outline-none transition-colors placeholder:text-ink-muted/70 focus:border-navy focus:ring-2 focus:ring-navy/20"
             />
           </Field>
           <div>

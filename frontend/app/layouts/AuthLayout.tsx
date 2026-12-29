@@ -46,13 +46,13 @@ export default function AuthLayout() {
           aria-hidden
           className="absolute inset-0 opacity-10"
           style={{
-            backgroundImage: "radial-gradient(#C8963E 1px, transparent 1px)",
+            backgroundImage: "radial-gradient(var(--color-gold) 1px, transparent 1px)",
             backgroundSize: "32px 32px",
           }}
         />
         <div className="relative z-10 max-w-md px-12 text-white">
-          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-xl bg-gold">
-            <IconSparkles size={28} stroke={1.6} className="text-white" />
+          <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-lg bg-gold">
+            <IconSparkles size={28} stroke={1.6} className="text-navy" />
           </div>
           <h2 className="text-headline leading-snug">
             Chào mừng đến với tương lai sự nghiệp của bạn
