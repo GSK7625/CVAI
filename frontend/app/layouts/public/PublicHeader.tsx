@@ -5,6 +5,7 @@
  */
 
 import { useState, useRef, useEffect, memo } from "react";
+import { AnimatePresence } from "motion/react";
 
 import { Link, useNavigate } from "react-router";
 import {
@@ -122,13 +123,15 @@ export const PublicHeader = memo(function PublicHeader() {
                 )}
               </button>
 
-              {jobDropdownOpen && (
-                <JobMegaMenu
-                  onClose={() => setJobDropdownOpen(false)}
-                  onMouseEnter={handleJobMouseEnter}
-                  onMouseLeave={handleJobMouseLeave}
-                />
-              )}
+              <AnimatePresence>
+                {jobDropdownOpen && (
+                  <JobMegaMenu
+                    onClose={() => setJobDropdownOpen(false)}
+                    onMouseEnter={handleJobMouseEnter}
+                    onMouseLeave={handleJobMouseLeave}
+                  />
+                )}
+              </AnimatePresence>
             </div>
 
             {/* 2. Menu CV + Dropdown */}
@@ -159,13 +162,15 @@ export const PublicHeader = memo(function PublicHeader() {
                 )}
               </button>
 
-              {cvDropdownOpen && (
-                <CvMegaMenu
-                  onClose={() => setCvDropdownOpen(false)}
-                  onMouseEnter={handleCvMouseEnter}
-                  onMouseLeave={handleCvMouseLeave}
-                />
-              )}
+              <AnimatePresence>
+                {cvDropdownOpen && (
+                  <CvMegaMenu
+                    onClose={() => setCvDropdownOpen(false)}
+                    onMouseEnter={handleCvMouseEnter}
+                    onMouseLeave={handleCvMouseLeave}
+                  />
+                )}
+              </AnimatePresence>
             </div>
           </nav>
         </div>
