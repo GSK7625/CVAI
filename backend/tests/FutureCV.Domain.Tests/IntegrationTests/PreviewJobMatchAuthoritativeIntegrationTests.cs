@@ -78,7 +78,7 @@ public class PreviewJobMatchAuthoritativeIntegrationTests
         Assert.True((await service.PreviewJobMatchAsync(userId, jobId, new PreviewJobMatchRequest(cvId))).IsSuccess);
         Assert.True((await service.PreviewJobMatchAsync(userId, jobId, new PreviewJobMatchRequest(cvId))).IsSuccess);
         Assert.Equal(1, client.ExtractCalls);
-        Assert.Equal(2, client.Calls);
+        Assert.Equal(1, client.Calls);
         Assert.Equal("TextExtracted", cv.ParseStatus);
         Assert.Equal("Paid work: used Python to parse logs.", parser.RawText);
     }

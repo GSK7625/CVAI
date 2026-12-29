@@ -6,6 +6,7 @@ using FutureCV.Application.Features.Candidate.Services;
 using FutureCV.Domain.Entities;
 using FutureCV.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -141,6 +142,7 @@ public class CvPdfScannerIntegrationTests
     {
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()
             .UseInMemoryDatabase(databaseName: $"FutureCv_CvScannerTest_{Guid.NewGuid()}")
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
             .Options;
 
         return new ApplicationDbContext(options);

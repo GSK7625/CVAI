@@ -12,6 +12,7 @@ using FutureCV.Domain.Entities;
 using FutureCV.Domain.Enums;
 
 using FutureCV.Application.Features.AiMatching.Configurations;
+using FutureCV.Application.Features.AiMatching.DTOs;
 using FutureCV.Application.Features.AiMatching.Mappers;
 using FutureCV.Application.Features.Candidate.DTOs;
 using Microsoft.Extensions.Logging;
@@ -76,8 +77,8 @@ public class ApplicationService : IApplicationService
         if (job is null)
             return ServiceResult.NotFound<ApplyJobResponse>("Job not found.");
 
-        if (!job.IsActive || job.ApprovalStatus != JobApprovalStatus.Approved || (job.Deadline.HasValue && job.Deadline.Value < DateTime.UtcNow))
-            return ServiceResult.Failure<ApplyJobResponse>("Job is closed, expired, or not approved for applications.");
+        if (job.IsBanned || !job.IsActive || job.ApprovalStatus != JobApprovalStatus.Approved || (job.Deadline.HasValue && job.Deadline.Value < DateTime.UtcNow))
+            return ServiceResult.Failure<ApplyJobResponse>("Job is closed, expired, banned, or not approved for applications.");
 
         // Check self-application (dual-role user cannot apply to own job or own company)
         if (job.PostedById == userId)
@@ -89,16 +90,19 @@ public class ApplicationService : IApplicationService
         if (employerProfile is not null && employerProfile.CompanyId == job.CompanyId)
             return ServiceResult.Failure<ApplyJobResponse>("You cannot apply to a job posted by your own company.");
 
-        // 4. Check for existing application (P3-UC05 E2)
-        // Unique index on (CandidateId, JobId) allows only one row per pair, so a withdrawn
-        // (or soft-deleted) application is reactivated while preserving full status history.
+        // 4. Check for existing application (BR-APP-01 & BR-APP-03)
+        // Unique index on (CandidateId, JobId) prevents duplicates; re-applying after withdrawal is disallowed in MVP.
         var existingApplication = await _context.Applications
             .FirstOrDefaultAsync(a => a.CandidateId == candidate.Id && a.JobId == jobId, cancellationToken);
 
-        if (existingApplication is not null &&
-            !existingApplication.IsDeleted &&
-            existingApplication.Status != ApplicationStatus.Withdrawn)
+        if (existingApplication is not null && !existingApplication.IsDeleted)
         {
+            if (existingApplication.Status == ApplicationStatus.Withdrawn)
+            {
+                return ServiceResult.Conflict<ApplyJobResponse>(
+                    "You have already withdrawn your application for this position and cannot re-apply.");
+            }
+
             return ServiceResult.Conflict<ApplyJobResponse>("You have already applied for this position.");
         }
 
@@ -315,8 +319,8 @@ public class ApplicationService : IApplicationService
         if (application is null)
             return ServiceResult.NotFound<bool>("Application not found.");
 
-        // P3-UC07 E1: Cannot withdraw if already finalized (Offer, Hired, Rejected) or past Interview
-        if (application.Status is ApplicationStatus.Offer or ApplicationStatus.Hired or ApplicationStatus.Rejected or ApplicationStatus.Interview)
+        // BR-APP-02 / BR-APP-03: Candidate may withdraw while application is not in a terminal status.
+        if (application.Status is ApplicationStatus.Hired or ApplicationStatus.Rejected)
             return ServiceResult.Failure<bool>($"Cannot withdraw an application currently in '{application.Status}' status.");
 
         if (application.Status == ApplicationStatus.Withdrawn)
@@ -354,7 +358,7 @@ public class ApplicationService : IApplicationService
 
         var now = DateTime.UtcNow;
 
-        // Fetch active, approved, non-expired jobs
+        // Fetch active, approved, non-banned, non-expired jobs
         var activeJobs = await _context.Jobs
             .AsNoTracking()
             .Include(j => j.Company)
@@ -363,13 +367,69 @@ public class ApplicationService : IApplicationService
             .Include(j => j.Location)
             .Include(j => j.JobSkills)
                 .ThenInclude(js => js.Skill)
-            .Where(j => !j.IsDeleted && j.IsActive && j.ApprovalStatus == JobApprovalStatus.Approved && (!j.Deadline.HasValue || j.Deadline.Value >= now))
+            .Where(j => !j.IsDeleted && !j.IsBanned && j.IsActive && j.ApprovalStatus == JobApprovalStatus.Approved && (!j.Deadline.HasValue || j.Deadline.Value >= now))
             .ToListAsync(cancellationToken);
 
-        // Score each job using Rule-Based matching engine
+        // Load cached AI match results for candidate's active CV (unified with preview-match & ranking)
+        var cachedByJobId = new Dictionary<Guid, JobMatchCache>();
+        var activeCv = await _context.CandidateCvs
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.CandidateId == candidate.Id && c.IsPrimary && !c.IsDeleted, cancellationToken);
+
+        if (activeCv is not null && activeJobs.Count > 0)
+        {
+            var parser = await _context.CvParsers
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.CvId == activeCv.Id, cancellationToken);
+
+            var rawText = parser?.RawText;
+            var isValidRaw = !string.IsNullOrWhiteSpace(rawText) &&
+                             rawText.Length <= 30_000 &&
+                             !rawText.TrimStart().StartsWith('{') &&
+                             !rawText.TrimStart().StartsWith('[');
+
+            if (isValidRaw)
+            {
+                var cvHash = UnifiedMatchHash.ComputeCvContentHash(rawText, parser?.ParsedDataJson);
+                var jobIds = activeJobs.Select(j => j.Id).ToList();
+                var cacheEntries = await _context.JobMatchCaches
+                    .AsNoTracking()
+                    .Where(c => c.CvId == activeCv.Id &&
+                                c.CvContentHash == cvHash &&
+                                jobIds.Contains(c.JobId) &&
+                                c.Status == JobMatchCache.StatusReady &&
+                                c.MatchScore.HasValue)
+                    .OrderByDescending(c => c.ComputedAt)
+                    .ToListAsync(cancellationToken);
+
+                foreach (var entry in cacheEntries)
+                {
+                    cachedByJobId.TryAdd(entry.JobId, entry);
+                }
+            }
+        }
+
+        // Prefer valid cached AI match results matching current JdContentHash; fall back to rule-based scoring
         var scoredJobs = activeJobs
             .Select(j =>
             {
+                if (cachedByJobId.TryGetValue(j.Id, out var cached))
+                {
+                    var jdSkills = j.JobSkills?.Select(js => js.Skill?.Name ?? string.Empty) ?? [];
+                    var jdHash = UnifiedMatchHash.ComputeJdContentHash(j.Title, j.Requirements, j.Description, jdSkills);
+                    if (string.Equals(cached.JdContentHash, jdHash, StringComparison.Ordinal))
+                    {
+                        return new
+                        {
+                            Job = j,
+                            Score = cached.MatchScore!.Value,
+                            Explanation = cached.Explanation ?? string.Empty,
+                            MatchedSkills = DeserializeSkillList(cached.MatchedSkillsJson),
+                            MissingSkills = DeserializeSkillList(cached.MissingSkillsJson)
+                        };
+                    }
+                }
+
                 var (score, explanation, matchedSkills, missingSkills) = CalculateMatchScore(candidate, j);
                 return new
                 {
@@ -554,16 +614,113 @@ public class ApplicationService : IApplicationService
                 assessments = Array.Empty<object>()
             });
 
+        var cvHash = UnifiedMatchHash.ComputeCvContentHash(raw, parser?.ParsedDataJson);
+        var jdSkills = job.JobSkills?.Select(js => js.Skill?.Name ?? string.Empty) ?? [];
+        var jdHash = UnifiedMatchHash.ComputeJdContentHash(job.Title, job.Requirements, job.Description, jdSkills);
+
+        var cached = await _context.JobMatchCaches
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c =>
+                c.CvId == selectedCv.Id &&
+                c.CvContentHash == cvHash &&
+                c.JobId == job.Id &&
+                c.JdContentHash == jdHash &&
+                c.MatchSource == UnifiedMatchSources.Evidence,
+                cancellationToken);
+
+        if (cached is not null && !string.IsNullOrWhiteSpace(cached.CriteriaEvidenceJson))
+        {
+            using var doc = JsonDocument.Parse(cached.CriteriaEvidenceJson);
+            return doc.RootElement.Clone();
+        }
+
         // Include every requirement clause; never silently drop constraints to obtain a score.
         var jd = string.IsNullOrWhiteSpace(job.Requirements) ? job.Description : job.Requirements;
         var response = await _evidenceClient!.ReviewAsync(raw, jd ?? "", job.Title, cancellationToken);
-        return response.IsSuccess ? response.Data : JsonSerializer.SerializeToElement(new
+        if (!response.IsSuccess)
         {
-            status = "unavailable",
-            score = (decimal?)null,
-            summary = response.ErrorMessage,
-            assessments = Array.Empty<object>()
-        });
+            return JsonSerializer.SerializeToElement(new
+            {
+                status = "unavailable",
+                score = (decimal?)null,
+                summary = response.ErrorMessage,
+                assessments = Array.Empty<object>()
+            });
+        }
+
+        await TryPersistEvidenceCacheAsync(selectedCv.Id, job.Id, cvHash, jdHash, response.Data, cancellationToken);
+        return response.Data;
+    }
+
+    private async Task TryPersistEvidenceCacheAsync(
+        Guid cvId,
+        Guid jobId,
+        string cvHash,
+        string jdHash,
+        JsonElement payload,
+        CancellationToken cancellationToken)
+    {
+        var rawStatus = payload.ValueKind == JsonValueKind.Object &&
+                        payload.TryGetProperty("status", out var statusProp) &&
+                        statusProp.ValueKind == JsonValueKind.String
+            ? statusProp.GetString()?.Trim().ToLowerInvariant()
+            : null;
+
+        if (rawStatus == UnifiedMatchStatuses.Unavailable)
+        {
+            return;
+        }
+
+        var (matchScore, explanation, matchedSkills, missingSkills) = ExtractApplicationMatchFromEvidence(payload);
+        var cacheStatus = rawStatus == UnifiedMatchStatuses.NeedsReview || matchScore is null
+            ? JobMatchCache.StatusNeedsReview
+            : JobMatchCache.StatusReady;
+        var cachedScore = cacheStatus == JobMatchCache.StatusNeedsReview ? null : matchScore;
+
+        var engineVersion = payload.ValueKind == JsonValueKind.Object &&
+                            payload.TryGetProperty("engine_version", out var engineProp) &&
+                            engineProp.ValueKind == JsonValueKind.String &&
+                            !string.IsNullOrWhiteSpace(engineProp.GetString())
+            ? engineProp.GetString()!
+            : "retrieval-mlp-r2";
+
+        var policyVersion = payload.ValueKind == JsonValueKind.Object &&
+                            payload.TryGetProperty("review_policy_version", out var policyProp) &&
+                            policyProp.ValueKind == JsonValueKind.String
+            ? policyProp.GetString()
+            : null;
+
+        var scoreScope = payload.ValueKind == JsonValueKind.Object &&
+                         payload.TryGetProperty("score_scope", out var scopeProp) &&
+                         scopeProp.ValueKind == JsonValueKind.String
+            ? scopeProp.GetString()
+            : null;
+
+        var entry = JobMatchCache.Create(
+            cvId: cvId,
+            jobId: jobId,
+            cvContentHash: cvHash,
+            jdContentHash: jdHash,
+            engineVersion: engineVersion,
+            matchSource: UnifiedMatchSources.Evidence,
+            status: cacheStatus,
+            matchScore: cachedScore,
+            reviewPolicyVersion: policyVersion,
+            scoreScope: scoreScope,
+            criteriaEvidenceJson: payload.GetRawText(),
+            matchedSkillsJson: JsonSerializer.Serialize(matchedSkills),
+            missingSkillsJson: JsonSerializer.Serialize(missingSkills),
+            explanation: explanation);
+
+        try
+        {
+            _context.JobMatchCaches.Add(entry);
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Ignore concurrent duplicate insert matching ux_job_match_cache_versioned.
+        }
     }
 
     private static (int? Score, string? Explanation, List<string> MatchedSkills, List<string> MissingSkills) ExtractApplicationMatchFromEvidence(JsonElement review)
@@ -573,7 +730,7 @@ public class ApplicationService : IApplicationService
             ? statusProp.GetString()
             : null;
 
-        if (status == "ready" &&
+        if (status is ("ready" or "ok") &&
             review.TryGetProperty("score", out var scoreProp) &&
             scoreProp.TryGetDecimal(out var decimalScore) &&
             decimalScore >= 0 && decimalScore <= 100)
@@ -889,7 +1046,9 @@ public class ApplicationService : IApplicationService
         var pageSize = filter.PageSize is < 1 or > 100 ? 10 : filter.PageSize;
 
         var items = await query
-            .OrderByDescending(a => a.AppliedAt)
+            .OrderByDescending(a => a.MatchScore.HasValue)
+            .ThenByDescending(a => a.MatchScore)
+            .ThenByDescending(a => a.AppliedAt)
             .Skip((pageIndex - 1) * pageSize)
             .Take(pageSize)
             .Select(a => new RecruiterApplicationListResponse(
@@ -1011,10 +1170,24 @@ public class ApplicationService : IApplicationService
         if (!Enum.TryParse<ApplicationStatus>(request.NewStatus, true, out var newStatusEnum))
             return ServiceResult.Failure<bool>($"Invalid application status: '{request.NewStatus}'.", ServiceErrorType.Validation);
 
-        if (application!.Status == ApplicationStatus.Withdrawn)
-            return ServiceResult.Failure<bool>("Cannot update status of a withdrawn application.");
+        if (newStatusEnum == ApplicationStatus.Withdrawn)
+            return ServiceResult.Failure<bool>("Employers cannot set application status to 'Withdrawn'.", ServiceErrorType.Validation);
 
-        var oldStatus = application.Status;
+        var oldStatus = application!.Status;
+        var isValidTransition = oldStatus switch
+        {
+            ApplicationStatus.Applied => newStatusEnum is ApplicationStatus.Screening or ApplicationStatus.Interview or ApplicationStatus.Rejected,
+            ApplicationStatus.Screening => newStatusEnum is ApplicationStatus.Interview or ApplicationStatus.Offer or ApplicationStatus.Rejected,
+            ApplicationStatus.Interview => newStatusEnum is ApplicationStatus.Offer or ApplicationStatus.Hired or ApplicationStatus.Rejected,
+            ApplicationStatus.Offer => newStatusEnum is ApplicationStatus.Hired or ApplicationStatus.Rejected,
+            _ => false,
+        };
+
+        if (!isValidTransition)
+            return ServiceResult.Failure<bool>(
+                $"Invalid application status transition from '{oldStatus}' to '{newStatusEnum}'.",
+                ServiceErrorType.Validation);
+
         application.Status = newStatusEnum;
 
         // Explicitly add via DbSet to ensure EF Core marks the entity as EntityState.Added.

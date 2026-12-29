@@ -264,7 +264,7 @@ export type CandidateApplicationStatus =
   | "Rejected"
   | "Withdrawn";
 
-export const CAN_WITHDRAW_STATUSES = ["Applied", "Screening"] as const;
+export const CAN_WITHDRAW_STATUSES = ["Applied", "Screening", "Interview", "Offer"] as const;
 
 export interface ApplyJobRequest {
   cvId: string;

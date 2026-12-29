@@ -97,3 +97,22 @@ test("provides status code fallbacks for unknown or empty messages", () => {
     "Hệ thống đang gặp sự cố. Vui lòng thử lại sau ít phút.",
   );
 });
+
+test("translates MVP business rule error messages", () => {
+  assert.equal(
+    translateErrorMessage("Job is closed, expired, banned, or not approved for applications."),
+    "Công việc này đã đóng, hết hạn, bị gỡ hoặc chưa mở nhận hồ sơ ứng tuyển.",
+  );
+  assert.equal(
+    translateErrorMessage("You have already withdrawn your application for this position and cannot re-apply."),
+    "Bạn đã rút đơn ứng tuyển vị trí này và không thể nộp lại trong phiên bản hiện tại.",
+  );
+  assert.equal(
+    translateErrorMessage("Account has been locked."),
+    "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.",
+  );
+  assert.equal(
+    translateErrorMessage("Employers cannot set application status to 'Withdrawn'."),
+    "Nhà tuyển dụng không thể chuyển trạng thái đơn sang Đã rút.",
+  );
+});

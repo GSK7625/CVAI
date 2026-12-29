@@ -394,6 +394,12 @@ public class AuthService : IAuthService
         if (user is null || user.IsDeleted)
             return ServiceResult.Forbidden<AuthResponse>("Account has been disabled.");
 
+        if (user.LockoutEnd.HasValue && user.LockoutEnd.Value > DateTimeOffset.UtcNow)
+        {
+            _tokenCookieService.DeleteRefreshToken();
+            return ServiceResult.Forbidden<AuthResponse>("Account has been locked.");
+        }
+
         // REUSE DETECTION: token was already revoked → possible token theft
         if (storedToken.IsRevoked)
         {
