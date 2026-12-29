@@ -11,6 +11,7 @@ import {
   IconCheck,
   IconExternalLink,
 } from "@tabler/icons-react";
+import { CompanyLogo } from "~/components/shared/CompanyLogo";
 import type { Job } from "../../types";
 
 interface JobDetailCompanyCardProps {
@@ -18,26 +19,17 @@ interface JobDetailCompanyCardProps {
 }
 
 export function JobDetailCompanyCard({ job }: JobDetailCompanyCardProps) {
-  const companyInitial = job.company ? job.company.charAt(0).toUpperCase() : "C";
-
   return (
     <div className="rounded-xl border border-border-subtle bg-surface p-6 shadow-surface">
       <h3 className="text-headline-md font-bold text-navy mb-4">Thông tin công ty</h3>
 
       <div className="flex items-center gap-3 pb-4 border-b border-border-subtle">
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border-subtle bg-surface-low p-1.5">
-          {job.companyLogo ? (
-            <img
-              src={job.companyLogo}
-              alt={job.company}
-              className="h-full w-full object-contain"
-            />
-          ) : (
-            <span className="text-headline-sm font-bold text-navy">
-              {companyInitial}
-            </span>
-          )}
-        </div>
+        <CompanyLogo
+          src={job.companyLogo}
+          name={job.company}
+          size="md"
+          className="rounded-xl"
+        />
 
         <div className="min-w-0 flex-1">
           <h4 className="truncate font-bold text-navy">{job.company}</h4>
