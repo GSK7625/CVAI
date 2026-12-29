@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { formatSalary } from "~/utils";
 import type { Job } from "~/features/candidate/types";
 import { cn } from "~/lib/cn";
+import { CompanyLogo } from "./CompanyLogo";
 
 export interface JobCardProps {
   job: Job;
@@ -25,21 +26,7 @@ export const JobCard = memo(function JobCard({
         className="flex h-full w-full items-center gap-3 rounded-default p-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
       >
         {/* Company Logo Avatar */}
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-default border border-border-subtle bg-surface-low p-1">
-          {job.companyLogo ? (
-            <img
-              src={job.companyLogo}
-              alt={job.company}
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-contain"
-            />
-          ) : (
-            <span className="text-base font-bold text-navy">
-              {job.company.charAt(0).toUpperCase()}
-            </span>
-          )}
-        </div>
+        <CompanyLogo src={job.companyLogo} name={job.company} size="sm" />
 
         {/* Content */}
         <div className="flex h-full min-w-0 flex-grow flex-col justify-between gap-2 py-0.5">
