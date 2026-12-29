@@ -23,7 +23,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         ref={ref}
         aria-invalid={error ? true : undefined}
         className={cn(
-          "w-full bg-transparent px-3.5 text-ink focus:outline-none",
+          "w-full bg-transparent px-3.5 text-ink focus:outline-none focus-visible:outline-none",
           "placeholder:text-ink-muted",
           inputSize === "sm" ? "h-9 text-label" : inputSize === "lg" ? "h-12 text-body" : "h-11 text-body",
           icon && "pl-2.5",
