@@ -102,8 +102,22 @@ public class ApplicationService : IApplicationService
             return ServiceResult.Conflict<ApplyJobResponse>("You have already applied for this position.");
         }
 
-        // 5. Calculate Rule-based Match Score (Pure LINQ - No AI dependency)
-        var (matchScore, explanation, matchedSkills, missingSkills) = CalculateMatchScore(candidate, job);
+        // 5. Calculate Match Score using unified Evidence AI engine when enabled; fallback to legacy rule-based score
+        int? matchScore;
+        string? explanation;
+        List<string> matchedSkills;
+        List<string> missingSkills;
+
+        if (_evidenceClient?.Enabled == true)
+        {
+            var review = await EvaluateEvidenceForJobAsync(cv, job, cancellationToken);
+            (matchScore, explanation, matchedSkills, missingSkills) = ExtractApplicationMatchFromEvidence(review);
+        }
+        else
+        {
+            (matchScore, explanation, matchedSkills, missingSkills) = CalculateMatchScore(candidate, job);
+        }
+
         var now = DateTime.UtcNow;
 
         JobApplication application;
@@ -328,85 +342,6 @@ public class ApplicationService : IApplicationService
         return ServiceResult.Success(true);
     }
 
-    public async Task<ServiceResult<bool>> ToggleSaveJobAsync(
-        Guid userId, Guid jobId, CancellationToken cancellationToken = default)
-    {
-        var candidate = await _context.Candidates
-            .FirstOrDefaultAsync(c => c.UserId == userId, cancellationToken);
-
-        if (candidate is null)
-            return ServiceResult.NotFound<bool>("Candidate profile not found.");
-
-        var jobExists = await _context.Jobs.AnyAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
-        if (!jobExists)
-            return ServiceResult.NotFound<bool>("Job not found.");
-
-        var existingSavedJob = await _context.SavedJobs
-            .FirstOrDefaultAsync(sj => sj.CandidateId == candidate.Id && sj.JobId == jobId, cancellationToken);
-
-        if (existingSavedJob != null)
-        {
-            // Unsave
-            _context.SavedJobs.Remove(existingSavedJob);
-            await _context.SaveChangesAsync(cancellationToken);
-            return ServiceResult.Success(false); // false = not saved anymore
-        }
-        else
-        {
-            // Save
-            _context.SavedJobs.Add(new SavedJob
-            {
-                CandidateId = candidate.Id,
-                JobId = jobId,
-                SavedAt = DateTime.UtcNow
-            });
-            await _context.SaveChangesAsync(cancellationToken);
-            return ServiceResult.Success(true); // true = saved
-        }
-    }
-
-    public async Task<ServiceResult<PagedResult<SavedJobResponse>>> GetSavedJobsAsync(
-        Guid userId, SavedJobFilterRequest filter, CancellationToken cancellationToken = default)
-    {
-        var candidate = await _context.Candidates
-            .FirstOrDefaultAsync(c => c.UserId == userId, cancellationToken);
-
-        if (candidate is null)
-            return ServiceResult.NotFound<PagedResult<SavedJobResponse>>("Candidate profile not found.");
-
-        var query = _context.SavedJobs
-            .AsNoTracking()
-            .Where(sj => sj.CandidateId == candidate.Id && !sj.Job.IsDeleted);
-
-        var totalCount = await query.CountAsync(cancellationToken);
-
-        var pageIndex = filter.PageIndex < 1 ? 1 : filter.PageIndex;
-        var pageSize = filter.PageSize is < 1 or > 100 ? 10 : filter.PageSize;
-
-        var items = await query
-            .OrderByDescending(sj => sj.SavedAt)
-            .Skip((pageIndex - 1) * pageSize)
-            .Take(pageSize)
-            .Select(sj => new SavedJobResponse(
-                sj.JobId,
-                sj.Job.Title,
-                sj.Job.CompanyId,
-                sj.Job.Company.Name,
-                sj.Job.Company.LogoUrl,
-                sj.Job.Location != null ? sj.Job.Location.Name : null,
-                sj.Job.SalaryMin,
-                sj.Job.SalaryMax,
-                sj.Job.SalaryCurrency,
-                sj.Job.Deadline,
-                sj.Job.IsActive,
-                sj.Job.Deadline.HasValue && sj.Job.Deadline.Value < DateTime.UtcNow,
-                sj.SavedAt
-            ))
-            .ToListAsync(cancellationToken);
-
-        return ServiceResult.Success(new PagedResult<SavedJobResponse>(items, totalCount, pageIndex, pageSize));
-    }
-
     public async Task<ServiceResult<PagedResult<JobSuggestionResponse>>> GetJobSuggestionsAsync(
         Guid userId, JobSuggestionFilterRequest filter, CancellationToken cancellationToken = default)
     {
@@ -561,43 +496,7 @@ public class ApplicationService : IApplicationService
         // ---------------------------------------------------------------------
         if (_evidenceClient?.Enabled == true)
         {
-            var parser = await _context.CvParsers
-                .FirstOrDefaultAsync(p => p.CvId == selectedCv.Id, cancellationToken);
-            var raw = parser?.RawText;
-            string? extractionError = null;
-            var needsPdfTextExtraction = string.IsNullOrWhiteSpace(raw) || raw.TrimStart().StartsWith('{') || raw.TrimStart().StartsWith('[');
-            if (needsPdfTextExtraction && selectedCv.Source == "Upload" && !string.IsNullOrWhiteSpace(selectedCv.FileUrl))
-            {
-                var extracted = await _evidenceClient.ExtractPdfFromUrlAsync(selectedCv.FileUrl, cancellationToken, selectedCv.PublicId);
-                if (extracted.IsSuccess && !string.IsNullOrWhiteSpace(extracted.Data))
-                {
-                    raw = extracted.Data;
-                    if (parser is null)
-                    {
-                        parser = new CvParser { CvId = selectedCv.Id };
-                        _context.CvParsers.Add(parser);
-                    }
-                    parser.RawText = raw;
-                    parser.ModelVersion = "pdf-text-v1";
-                    parser.ParsedAt = DateTime.UtcNow;
-                    selectedCv.ParseStatus = "TextExtracted";
-                    selectedCv.ParsedAt = parser.ParsedAt;
-                    await _context.SaveChangesAsync(cancellationToken);
-                }
-                else extractionError = extracted.ErrorMessage;
-            }
-            JsonElement review;
-            if (string.IsNullOrWhiteSpace(raw) || raw.TrimStart().StartsWith("{") || raw.TrimStart().StartsWith("[") || raw.Length > 30000)
-                review = JsonSerializer.SerializeToElement(new { status = "unavailable", score = (decimal?)null,
-                    summary = extractionError ?? "CV chưa có văn bản gốc hợp lệ. Hãy tải PDF có lớp văn bản và phân tích CV trước.", assessments = Array.Empty<object>() });
-            else
-            {
-                // Include every requirement clause; never silently drop constraints to obtain a score.
-                var jd = string.IsNullOrWhiteSpace(job.Requirements) ? job.Description : job.Requirements;
-                var response = await _evidenceClient.ReviewAsync(raw, jd ?? "", job.Title, cancellationToken);
-                review = response.IsSuccess ? response.Data : JsonSerializer.SerializeToElement(new {
-                    status = "unavailable", score = (decimal?)null, summary = response.ErrorMessage, assessments = Array.Empty<object>() });
-            }
+            var review = await EvaluateEvidenceForJobAsync(selectedCv, job, cancellationToken);
             return ServiceResult.Success(legacyResponse with { MatchSource = "evidence", EvidenceReview = review });
         }
 
@@ -613,6 +512,108 @@ public class ApplicationService : IApplicationService
         }
 
         return ServiceResult.Success(legacyResponse);
+    }
+
+    private async Task<JsonElement> EvaluateEvidenceForJobAsync(
+        CandidateCv selectedCv,
+        Job job,
+        CancellationToken cancellationToken)
+    {
+        var parser = await _context.CvParsers
+            .FirstOrDefaultAsync(p => p.CvId == selectedCv.Id, cancellationToken);
+        var raw = parser?.RawText;
+        string? extractionError = null;
+        var needsPdfTextExtraction = string.IsNullOrWhiteSpace(raw) || raw.TrimStart().StartsWith('{') || raw.TrimStart().StartsWith('[');
+        if (needsPdfTextExtraction && selectedCv.Source == "Upload" && !string.IsNullOrWhiteSpace(selectedCv.FileUrl))
+        {
+            var extracted = await _evidenceClient!.ExtractPdfFromUrlAsync(selectedCv.FileUrl, cancellationToken, selectedCv.PublicId);
+            if (extracted.IsSuccess && !string.IsNullOrWhiteSpace(extracted.Data))
+            {
+                raw = extracted.Data;
+                if (parser is null)
+                {
+                    parser = new CvParser { CvId = selectedCv.Id };
+                    _context.CvParsers.Add(parser);
+                }
+                parser.RawText = raw;
+                parser.ModelVersion = "pdf-text-v1";
+                parser.ParsedAt = DateTime.UtcNow;
+                selectedCv.ParseStatus = "TextExtracted";
+                selectedCv.ParsedAt = parser.ParsedAt;
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            else extractionError = extracted.ErrorMessage;
+        }
+
+        if (string.IsNullOrWhiteSpace(raw) || raw.TrimStart().StartsWith("{") || raw.TrimStart().StartsWith("[") || raw.Length > 30000)
+            return JsonSerializer.SerializeToElement(new
+            {
+                status = "unavailable",
+                score = (decimal?)null,
+                summary = extractionError ?? "CV chưa có văn bản gốc hợp lệ. Hãy tải PDF có lớp văn bản và phân tích CV trước.",
+                assessments = Array.Empty<object>()
+            });
+
+        // Include every requirement clause; never silently drop constraints to obtain a score.
+        var jd = string.IsNullOrWhiteSpace(job.Requirements) ? job.Description : job.Requirements;
+        var response = await _evidenceClient!.ReviewAsync(raw, jd ?? "", job.Title, cancellationToken);
+        return response.IsSuccess ? response.Data : JsonSerializer.SerializeToElement(new
+        {
+            status = "unavailable",
+            score = (decimal?)null,
+            summary = response.ErrorMessage,
+            assessments = Array.Empty<object>()
+        });
+    }
+
+    private static (int? Score, string? Explanation, List<string> MatchedSkills, List<string> MissingSkills) ExtractApplicationMatchFromEvidence(JsonElement review)
+    {
+        int? matchScore = null;
+        var status = review.TryGetProperty("status", out var statusProp) && statusProp.ValueKind == JsonValueKind.String
+            ? statusProp.GetString()
+            : null;
+
+        if (status == "ready" &&
+            review.TryGetProperty("score", out var scoreProp) &&
+            scoreProp.TryGetDecimal(out var decimalScore) &&
+            decimalScore >= 0 && decimalScore <= 100)
+        {
+            matchScore = (int)Math.Round(decimalScore, MidpointRounding.AwayFromZero);
+        }
+
+        var explanation = review.TryGetProperty("summary", out var summaryProp) && summaryProp.ValueKind == JsonValueKind.String
+            ? summaryProp.GetString()
+            : null;
+
+        var matched = new List<string>();
+        var missing = new List<string>();
+
+        if (review.TryGetProperty("assessments", out var assessmentsProp) && assessmentsProp.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in assessmentsProp.EnumerateArray())
+            {
+                var label = item.TryGetProperty("status", out var itemStatus) && itemStatus.ValueKind == JsonValueKind.String
+                    ? itemStatus.GetString()
+                    : (item.TryGetProperty("verdict", out var verdictProp) && verdictProp.ValueKind == JsonValueKind.String
+                        ? verdictProp.GetString()
+                        : (item.TryGetProperty("label", out var labelProp) && labelProp.ValueKind == JsonValueKind.String
+                            ? labelProp.GetString()
+                            : null));
+
+                var name = item.TryGetProperty("requirement_text", out var reqProp) && reqProp.ValueKind == JsonValueKind.String
+                    ? reqProp.GetString()
+                    : (item.TryGetProperty("criterion", out var critProp) && critProp.ValueKind == JsonValueKind.String
+                        ? critProp.GetString()
+                        : null);
+
+                if (string.IsNullOrWhiteSpace(name)) continue;
+
+                if (label == "met") matched.Add(name);
+                else if (label is "not_evidenced" or "partial") missing.Add(name);
+            }
+        }
+
+        return (matchScore, explanation, matched, missing);
     }
 
     private async Task<JobMatchPreviewResponse> ExecuteAuthoritativeAiMatchingAsync(
@@ -1111,234 +1112,6 @@ public class ApplicationService : IApplicationService
         );
 
         return ServiceResult.Success(response);
-    }
-
-    public async Task<ServiceResult<PipelineAnalyticsResponse>> GetPipelineAnalyticsAsync(
-        Guid userId, Guid jobId, CancellationToken cancellationToken = default)
-    {
-        var employer = await _context.Employers
-            .FirstOrDefaultAsync(e => e.UserId == userId, cancellationToken);
-
-        if (employer is null)
-            return ServiceResult.NotFound<PipelineAnalyticsResponse>("Employer profile not found.");
-
-        var job = await _context.Jobs
-            .FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
-
-        if (job is null)
-            return ServiceResult.NotFound<PipelineAnalyticsResponse>("Job not found.");
-
-        if (job.CompanyId != employer.CompanyId)
-            return ServiceResult.Forbidden<PipelineAnalyticsResponse>("Access denied. You do not own this job.");
-
-        var applications = await _context.Applications
-            .AsNoTracking()
-            .Include(a => a.StatusHistories)
-            .Where(a => a.JobId == jobId && !a.IsDeleted)
-            .ToListAsync(cancellationToken);
-
-        var totalApplications = applications.Count;
-        var hiredCount = applications.Count(a => a.Status == ApplicationStatus.Hired);
-        var rejectedCount = applications.Count(a => a.Status == ApplicationStatus.Rejected);
-        var withdrawnCount = applications.Count(a => a.Status == ApplicationStatus.Withdrawn);
-        var activeApplications = totalApplications - hiredCount - rejectedCount - withdrawnCount;
-
-        // Overall conversion rate: Hired / Total
-        var overallConversionRate = totalApplications > 0
-            ? Math.Round((double)hiredCount / totalApplications * 100, 1)
-            : 0.0;
-
-        // Average Time-to-Hire in days
-        var hiredApps = applications.Where(a => a.Status == ApplicationStatus.Hired).ToList();
-        double? averageTimeToHireDays = null;
-        if (hiredApps.Count > 0)
-        {
-            var daysList = hiredApps.Select(a =>
-            {
-                var hiredHistory = a.StatusHistories
-                    .OrderByDescending(h => h.ChangedAt)
-                    .FirstOrDefault(h => h.ToStatus == "Hired");
-                var hiredAt = hiredHistory?.ChangedAt ?? a.UpdatedAt ?? a.AppliedAt;
-                return Math.Max(0, (hiredAt - a.AppliedAt).TotalDays);
-            }).ToList();
-
-            averageTimeToHireDays = Math.Round(daysList.Average(), 1);
-        }
-
-        // Funnel stages: Applied -> Screening -> Interview -> Offer -> Hired
-        int CountReached(ApplicationStatus targetStatus)
-        {
-            var targetStr = targetStatus.ToString();
-            return applications.Count(a =>
-                a.Status == targetStatus ||
-                a.StatusHistories.Any(h => h.ToStatus.Equals(targetStr, StringComparison.OrdinalIgnoreCase)));
-        }
-
-        var countApplied = totalApplications;
-        var countScreening = CountReached(ApplicationStatus.Screening);
-        var countInterview = CountReached(ApplicationStatus.Interview);
-        var countOffer = CountReached(ApplicationStatus.Offer);
-        var countHired = hiredCount;
-
-        static double CalcRate(int from, int to) => from > 0 ? Math.Round((double)to / from * 100, 1) : 0.0;
-
-        var stageConversionRates = new List<StageConversionDto>
-        {
-            new("Applied", "Screening", countApplied, countScreening, CalcRate(countApplied, countScreening)),
-            new("Screening", "Interview", countScreening, countInterview, CalcRate(countScreening, countInterview)),
-            new("Interview", "Offer", countInterview, countOffer, CalcRate(countInterview, countOffer)),
-            new("Offer", "Hired", countOffer, countHired, CalcRate(countOffer, countHired))
-        };
-
-        // Active stages duration & bottleneck detection
-        var activeStages = new[] { "Applied", "Screening", "Interview", "Offer" };
-        var stageDurations = new List<StageDurationDto>();
-        var now = DateTime.UtcNow;
-        int overdueCandidatesCount = 0;
-
-        string? bottleneckStage = null;
-        double maxAvgDays = -1;
-
-        foreach (var stage in activeStages)
-        {
-            var appsInStage = applications.Where(a => a.Status.ToString().Equals(stage, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (appsInStage.Count == 0)
-            {
-                stageDurations.Add(new StageDurationDto(stage, 0.0, 0, 0));
-                continue;
-            }
-
-            var daysInStageList = appsInStage.Select(a =>
-            {
-                var lastH = a.StatusHistories.OrderByDescending(h => h.ChangedAt).FirstOrDefault();
-                var changedAt = lastH?.ChangedAt ?? a.AppliedAt;
-                return Math.Max(0, (now - changedAt).TotalDays);
-            }).ToList();
-
-            var avgDays = Math.Round(daysInStageList.Average(), 1);
-            var overdueInStage = daysInStageList.Count(d => d > 7);
-            overdueCandidatesCount += overdueInStage;
-
-            stageDurations.Add(new StageDurationDto(stage, avgDays, appsInStage.Count, overdueInStage));
-
-            if (avgDays > maxAvgDays && appsInStage.Count > 0)
-            {
-                maxAvgDays = avgDays;
-                bottleneckStage = stage;
-            }
-        }
-
-        var response = new PipelineAnalyticsResponse(
-            job.Id,
-            job.Title,
-            totalApplications,
-            activeApplications,
-            hiredCount,
-            rejectedCount,
-            withdrawnCount,
-            averageTimeToHireDays,
-            overallConversionRate,
-            stageConversionRates,
-            stageDurations,
-            bottleneckStage,
-            overdueCandidatesCount
-        );
-
-        return ServiceResult.Success(response);
-    }
-
-    public async Task<ServiceResult<byte[]>> ExportPipelineCsvAsync(
-        Guid userId, Guid jobId, CancellationToken cancellationToken = default)
-    {
-        var employer = await _context.Employers
-            .FirstOrDefaultAsync(e => e.UserId == userId, cancellationToken);
-
-        if (employer is null)
-            return ServiceResult.NotFound<byte[]>("Employer profile not found.");
-
-        var job = await _context.Jobs
-            .FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
-
-        if (job is null)
-            return ServiceResult.NotFound<byte[]>("Job not found.");
-
-        if (job.CompanyId != employer.CompanyId)
-            return ServiceResult.Forbidden<byte[]>("Access denied. You do not own this job.");
-
-        var applications = await _context.Applications
-            .AsNoTracking()
-            .Include(a => a.Candidate)
-            .Include(a => a.Cv)
-            .Include(a => a.StatusHistories)
-            .Where(a => a.JobId == jobId && !a.IsDeleted)
-            .OrderByDescending(a => a.AppliedAt)
-            .ToListAsync(cancellationToken);
-
-        // Fetch candidate emails
-        var candidateUserIds = applications.Select(a => a.Candidate.UserId).Distinct().ToList();
-        var userEmails = new Dictionary<Guid, string?>();
-        foreach (var uid in candidateUserIds)
-        {
-            userEmails[uid] = await _identityService.GetUserEmailAsync(uid, cancellationToken);
-        }
-
-        var sb = new StringBuilder();
-
-        // CSV Header
-        sb.AppendLine("\"Mã ứng tuyển\",\"Họ tên ứng viên\",\"Email\",\"Số điện thoại\",\"Tiêu đề CV\",\"Trạng thái\",\"Số ngày ở stage\",\"Mức cảnh báo\",\"Đánh giá (Sao)\",\"Nhãn đánh giá\",\"Độ tương thích (%)\",\"Ngày nộp đơn\",\"Ghi chú nội bộ\"");
-
-        var now = DateTime.UtcNow;
-
-        foreach (var a in applications)
-        {
-            var lastHistory = a.StatusHistories
-                .OrderByDescending(h => h.ChangedAt)
-                .FirstOrDefault();
-            var lastStatusChangedAt = lastHistory?.ChangedAt ?? a.AppliedAt;
-            var daysInStage = (int)Math.Max(0, (now - lastStatusChangedAt).TotalDays);
-
-            var stageAlert = "Normal";
-            if (a.Status is not (ApplicationStatus.Hired or ApplicationStatus.Rejected or ApplicationStatus.Withdrawn))
-            {
-                stageAlert = daysInStage switch
-                {
-                    > 14 => "Critical",
-                    > 7 => "Warning",
-                    _ => "Normal"
-                };
-            }
-
-            var email = userEmails.GetValueOrDefault(a.Candidate.UserId) ?? string.Empty;
-            var ratingStr = a.Rating.HasValue ? a.Rating.Value.ToString() : string.Empty;
-            var matchScoreStr = a.MatchScore.HasValue ? a.MatchScore.Value.ToString() : string.Empty;
-
-            static string Escape(string? val) => $"\"{(val ?? string.Empty).Replace("\"", "\"\"")}\"";
-
-            sb.AppendLine(string.Join(",",
-                Escape(a.Id.ToString()),
-                Escape(a.Candidate.FullName),
-                Escape(email),
-                Escape(a.Candidate.Phone),
-                Escape(a.Cv.Title),
-                Escape(a.Status.ToString()),
-                daysInStage,
-                Escape(stageAlert),
-                ratingStr,
-                Escape(a.EvaluationLabel),
-                matchScoreStr,
-                Escape(a.AppliedAt.ToString("yyyy-MM-dd HH:mm:ss")),
-                Escape(a.PrivateNotes)
-            ));
-        }
-
-        // Include UTF-8 BOM so Excel opens with proper accents
-        var preamble = Encoding.UTF8.GetPreamble();
-        var dataBytes = Encoding.UTF8.GetBytes(sb.ToString());
-        var fullBytes = new byte[preamble.Length + dataBytes.Length];
-        Buffer.BlockCopy(preamble, 0, fullBytes, 0, preamble.Length);
-        Buffer.BlockCopy(dataBytes, 0, fullBytes, preamble.Length, dataBytes.Length);
-
-        return ServiceResult.Success(fullBytes);
     }
 
     // -------------------------------------------------------------------------

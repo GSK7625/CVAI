@@ -8,8 +8,6 @@ export default [
     route("jobs/:jobId", "routes/candidate/job-detail.tsx"),
     route("jobs/:jobId/apply", "routes/candidate/apply-form.tsx"),
     ...prefix("cv", [
-      route("templates", "routes/candidate/cv-templates.tsx"),
-      route("builder/:templateId", "routes/candidate/cv-builder.tsx"),
       route("upload", "routes/candidate/cv-upload.tsx"),
     ]),
   ]),
@@ -29,7 +27,6 @@ export default [
     layout("layouts/CandidateLayout.tsx", [
       route("applications", "routes/candidate/applications.tsx"),
       route("cvs", "routes/candidate/my-cvs.tsx"),
-      route("saved-jobs", "routes/candidate/saved-jobs.tsx"),
       route("personal-info", "routes/candidate/personal-info.tsx"),
       route("security", "routes/candidate/security.tsx"),
       route("email-settings", "routes/candidate/email-settings.tsx"),
