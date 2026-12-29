@@ -60,10 +60,10 @@ export const JobListPagination = memo(function JobListPagination({
         size="sm"
         disabled={!hasPreviousPage || currentPage <= 1}
         onClick={() => onPageChange(currentPage - 1)}
-        className="gap-1 px-3"
+        className="min-h-11 gap-1 px-3 sm:min-h-9"
         aria-label="Trang trước"
       >
-        <IconChevronLeft size={16} stroke={1.8} />
+        <IconChevronLeft size={16} stroke={1.8} aria-hidden="true" />
         <span className="hidden sm:inline">Trước</span>
       </Button>
 
@@ -89,9 +89,9 @@ export const JobListPagination = memo(function JobListPagination({
               type="button"
               onClick={() => onPageChange(pageNum)}
               aria-current={isActive ? "page" : undefined}
-              className={`flex h-9 min-w-[36px] items-center justify-center rounded-default px-2 text-label font-medium transition-colors ${
+              className={`flex h-11 min-w-11 items-center justify-center rounded-default px-2 text-label font-medium tabular-nums transition-colors sm:h-9 sm:min-w-9 ${
                 isActive
-                  ? "bg-navy font-bold text-white shadow-sm"
+                  ? "bg-navy font-bold text-white shadow-surface"
                   : "border border-border-subtle bg-surface text-ink hover:border-navy hover:text-navy"
               }`}
             >
@@ -106,11 +106,11 @@ export const JobListPagination = memo(function JobListPagination({
         size="sm"
         disabled={!hasNextPage || currentPage >= totalPages}
         onClick={() => onPageChange(currentPage + 1)}
-        className="gap-1 px-3"
+        className="min-h-11 gap-1 px-3 sm:min-h-9"
         aria-label="Trang sau"
       >
         <span className="hidden sm:inline">Sau</span>
-        <IconChevronRight size={16} stroke={1.8} />
+        <IconChevronRight size={16} stroke={1.8} aria-hidden="true" />
       </Button>
     </nav>
   );
