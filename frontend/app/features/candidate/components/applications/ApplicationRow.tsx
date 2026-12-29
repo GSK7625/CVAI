@@ -14,7 +14,6 @@ import {
   IconEye,
   IconMapPin,
   IconSparkles,
-  IconRotateClockwise,
 } from "@tabler/icons-react";
 import type { ApplicationListItem } from "../../types";
 import { CAN_WITHDRAW_STATUSES } from "../../types";
@@ -29,7 +28,6 @@ interface ApplicationRowProps {
 
 export function ApplicationRow({ application, onViewDetail, onWithdraw }: ApplicationRowProps) {
   const canWithdraw = (CAN_WITHDRAW_STATUSES as readonly string[]).includes(application.status);
-  const isWithdrawn = application.status === "Withdrawn";
 
   return (
     <div className="group p-1 rounded-[2rem] bg-navy/5 border border-navy/10 hover:border-navy/20 hover:shadow-md transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]">
@@ -93,15 +91,7 @@ export function ApplicationRow({ application, onViewDetail, onWithdraw }: Applic
 
           {/* Action Buttons */}
           <div className="flex items-center gap-2.5 shrink-0 self-end md:self-center">
-            {isWithdrawn ? (
-              <Link
-                to={`/jobs/${application.jobId}/apply`}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-navy/20 bg-surface-low text-xs font-semibold text-navy hover:bg-navy/5 hover:border-navy transition-all"
-              >
-                <IconRotateClockwise size={14} />
-                <span>Nộp lại</span>
-              </Link>
-            ) : canWithdraw ? (
+            {canWithdraw && (
               <button
                 type="button"
                 onClick={() => onWithdraw(application.id)}
@@ -109,7 +99,7 @@ export function ApplicationRow({ application, onViewDetail, onWithdraw }: Applic
               >
                 Rút đơn
               </button>
-            ) : null}
+            )}
 
             <button
               type="button"
