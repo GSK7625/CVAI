@@ -110,7 +110,7 @@ public class ProductionReadinessFixesTests
     }
 
     [Fact]
-    public async Task ReapplyAfterWithdraw_ReactivatesSingleApplicationAndKeepsHistory()
+    public async Task ReapplyAfterWithdraw_ReturnsConflict_PerMvpBusinessRule()
     {
         using var db = CreateDbContext();
         var userId = Guid.NewGuid();
@@ -151,19 +151,17 @@ public class ProductionReadinessFixesTests
         Assert.True(withdraw.IsSuccess);
 
         var reapply = await service.ApplyJobAsync(userId, jobId, new ApplyJobRequest(cvId, "Updated cover letter"));
-        Assert.True(reapply.IsSuccess);
-        Assert.Equal(appId, reapply.Data!.ApplicationId);
-        Assert.Equal("Applied", reapply.Data.Status);
+        Assert.False(reapply.IsSuccess);
+        Assert.Equal(ServiceErrorType.Conflict, reapply.ErrorType);
 
         Assert.Equal(1, await db.Applications.CountAsync(a => a.CandidateId == candidateId && a.JobId == jobId));
         var histories = await db.ApplicationStatusHistories
             .Where(h => h.ApplicationId == appId)
             .OrderBy(h => h.ChangedAt)
             .ToListAsync();
-        Assert.Equal(3, histories.Count);
+        Assert.Equal(2, histories.Count);
         Assert.Equal((null, "Applied"), (histories[0].FromStatus, histories[0].ToStatus));
         Assert.Equal(("Applied", "Withdrawn"), (histories[1].FromStatus, histories[1].ToStatus));
-        Assert.Equal(("Withdrawn", "Applied"), (histories[2].FromStatus, histories[2].ToStatus));
     }
 
     [Fact]
