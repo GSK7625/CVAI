@@ -1,4 +1,5 @@
 import { forwardRef, type HTMLAttributes } from "react";
+import { useImageSource } from "~/hooks/useImageSource";
 import { cn } from "~/lib/cn";
 
 export interface AvatarProps extends HTMLAttributes<HTMLDivElement> {
@@ -15,6 +16,8 @@ const sizes = {
 
 export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
   ({ src, name, size = "md", className, ...props }, ref) => {
+    const { imageSrc, onImageError } = useImageSource(src);
+
     const initials = name
       .split(" ")
       .filter(Boolean)
@@ -32,8 +35,14 @@ export const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
         )}
         {...props}
       >
-        {src ? (
-          <img src={src} alt={name} className="h-full w-full object-cover" />
+        {imageSrc ? (
+          <img
+            key={imageSrc}
+            src={imageSrc}
+            alt={name}
+            className="h-full w-full object-cover"
+            onError={onImageError}
+          />
         ) : (
           <span aria-hidden>{initials}</span>
         )}

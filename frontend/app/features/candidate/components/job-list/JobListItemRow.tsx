@@ -10,31 +10,27 @@ import { IconMapPin, IconClock, IconBriefcase } from "@tabler/icons-react";
 import { Badge } from "~/components/ui/Badge";
 import { formatSalary, timeAgo } from "~/utils";
 import type { Job } from "../../types";
+import { CompanyLogo } from "~/components/shared/CompanyLogo";
 
 export interface JobListItemRowProps {
   job: Job;
 }
 
 export const JobListItemRow = memo(function JobListItemRow({ job }: JobListItemRowProps) {
-  const companyInitial = job.company ? job.company.charAt(0).toUpperCase() : "J";
-
   return (
     <article className="group relative rounded-default border border-border-subtle bg-surface p-5 shadow-surface transition-all duration-200 hover:-translate-y-0.5 hover:border-navy hover:shadow-card">
       <div className="flex flex-col gap-4 sm:flex-row">
         {/* Company Logo / Fallback */}
         <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-default border border-border-subtle bg-surface-low sm:h-20 sm:w-20">
-          {job.companyLogo ? (
-            <img
-              src={job.companyLogo}
-              alt={job.company}
-              className="h-full w-full object-contain p-2"
-              loading="lazy"
-            />
-          ) : (
-            <span className="text-headline-md font-bold text-navy">
-              {companyInitial}
-            </span>
-          )}
+          <CompanyLogo
+            src={job.companyLogo}
+            alt={job.company}
+            name={job.company}
+            className="h-full w-full object-contain p-2"
+            fallbackType="initial"
+            fallbackClassName="text-headline-md"
+            loading="lazy"
+          />
         </div>
 
         {/* Info Column */}
