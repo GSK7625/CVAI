@@ -392,8 +392,15 @@ public class CandidateService : ICandidateService
             IsPrimary = true,
         };
 
+        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            if (existingCvs.Count > 0)
+            {
+                // Persist deactivation first to release unique filtered index before inserting new active CV.
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+
             _context.CandidateCvs.Add(cv);
 
             if (normalizedRawText is not null)
@@ -410,9 +417,11 @@ public class CandidateService : ICandidateService
             }
 
             await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
         catch (Exception ex)
         {
+            await transaction.RollbackAsync(cancellationToken);
             // Rollback cloud upload on DB failure
             try { await _fileStorage.DeleteDocumentAsync(publicId, cancellationToken); } catch { }
             return ServiceResult.Failure<CvResponse>(
@@ -575,8 +584,11 @@ public class CandidateService : ICandidateService
             await _context.SaveChangesAsync(cancellationToken);
         }
 
-        // Best-effort cleanup on Cloudinary after DB is committed
-        if (!string.IsNullOrEmpty(oldPublicId))
+        var isReferencedByApplication = await _context.Applications
+            .AnyAsync(a => a.CvId == cvId && !a.IsDeleted, cancellationToken);
+
+        // Preserve Cloudinary PDF snapshot whenever any active application references this CV (BR-CV-02)
+        if (!isReferencedByApplication && !string.IsNullOrEmpty(oldPublicId))
             try { await _fileStorage.DeleteDocumentAsync(oldPublicId, cancellationToken); } catch { }
 
         return ServiceResult.Success(true);
