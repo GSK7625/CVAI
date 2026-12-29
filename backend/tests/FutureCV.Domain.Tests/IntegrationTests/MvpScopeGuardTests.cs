@@ -6,6 +6,7 @@ using FutureCV.Application.Features.Candidate.Services;
 using FutureCV.Domain.Entities;
 using FutureCV.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Xunit;
 
 namespace FutureCV.Domain.Tests.IntegrationTests;
@@ -16,6 +17,7 @@ public class MvpScopeGuardTests
     {
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()
             .UseInMemoryDatabase($"mvp-scope-{Guid.NewGuid()}")
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
             .Options;
         return new ApplicationDbContext(options);
     }
