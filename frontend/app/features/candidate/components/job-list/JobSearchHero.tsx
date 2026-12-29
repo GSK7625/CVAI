@@ -25,22 +25,28 @@ export const JobSearchHero = memo(function JobSearchHero({
   onSearch,
 }: JobSearchHeroProps) {
   return (
-    <>
-      {/* Breadcrumbs */}
-      <div className="mb-4 flex items-center gap-2 text-label-sm font-medium text-ink-muted">
-        <Link to="/" className="hover:text-navy transition-colors">
-          Trang chủ
-        </Link>
-        <span>/</span>
-        <span className="text-navy">Việc làm</span>
-      </div>
+    <section className="w-full bg-navy text-white">
+      <div className="container-page mx-auto px-margin-mobile py-8 md:px-margin-desktop md:py-10">
+        {/* Breadcrumbs */}
+        <nav aria-label="Breadcrumb" className="mb-4">
+          <ol className="flex items-center gap-2 text-label-sm font-medium text-white/70">
+            <li>
+              <Link to="/" className="transition-colors hover:text-white">
+                Trang chủ
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page" className="text-white">
+              Việc làm
+            </li>
+          </ol>
+        </nav>
 
-      {/* Search Header Banner */}
-      <div className="rounded-2xl bg-navy p-6 text-white shadow-xl md:p-8">
-        <h1 className="text-display-sm font-bold md:text-headline-lg">
+        {/* Search Header Content */}
+        <h1 className="text-headline-md font-bold text-balance md:text-headline">
           Khám phá cơ hội nghề nghiệp
         </h1>
-        <p className="mt-2 text-body text-white/75">
+        <p className="mt-2 max-w-[72ch] text-body text-white/80">
           Tìm kiếm công việc lý tưởng theo chuyên môn, mức lương và địa điểm của bạn.
         </p>
 
@@ -53,6 +59,6 @@ export const JobSearchHero = memo(function JobSearchHero({
           onSubmit={onSearch}
         />
       </div>
-    </>
+    </section>
   );
 });
