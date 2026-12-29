@@ -52,5 +52,9 @@ public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplicati
         builder.HasIndex(a => a.JobId);
         builder.HasIndex(a => a.CandidateId);
         builder.HasIndex(a => a.Status);
+        builder.HasIndex(a => new { a.JobId, a.MatchScore, a.AppliedAt })
+            .IsDescending(false, true, true)
+            .HasFilter("\"IsDeleted\" = FALSE")
+            .HasDatabaseName("ix_job_applications_ranking");
     }
 }
