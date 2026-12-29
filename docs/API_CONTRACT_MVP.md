@@ -101,7 +101,7 @@ Bám sát `ApiControllerBase.cs` và `PagedResult<T>` hiện có trong Backend:
 | `GET` | `/api/candidate/cvs` | Candidate | Lấy CV PDF hiện hành của ứng viên (MVP: tối đa 1 bản `IsPrimary = true`). |
 | `GET` | `/api/candidate/cvs/{id}/preview-url` | Candidate (Owner) | Cấp **signed URL ngắn hạn (2 phút)** từ Cloudinary private ACL để xem trước PDF inline. |
 | `GET` | `/api/candidate/cvs/{id}/structured-data` | Candidate (Owner) | Lấy dữ liệu đã trích xuất (`skills`, `experiences`, `educations`, `projects`). |
-| `POST` | `/api/candidate/cvs/{id}/analyze` | Candidate (Owner) | **[Planned — Chưa có trong `CandidateProfileController` hiện tại]** Dự kiến kích hoạt **AI CV Parser** để trích xuất `RawText` và `StructuredCv` từ PDF (không chấm điểm tổng quát). *Hiện tại, PDF được trích xuất qua luồng callback nội bộ (`POST /api/internal/cvs/{cvId}/ai-callback`) hoặc lazy-extract khi ứng viên gọi `preview-match`.* |
+| `POST` | `/api/candidate/cvs/{id}/analyze` | Candidate (Owner) | Kích hoạt **AI CV Parser** để trích xuất `RawText` hoặc `StructuredCv` từ PDF (không chấm điểm tổng quát). Khi AI lỗi/timeout (`503`), CV active vẫn được giữ nguyên ở trạng thái `Failed` (`BR-CV-04`). |
 
 *(Các endpoint CV & hồ sơ phụ trợ khác đang có trong `CandidateProfileController`: `GET /api/candidate/cvs/{id}`, `PATCH /api/candidate/cvs/{id}/title`, `DELETE /api/candidate/cvs/{id}`.)*
 
