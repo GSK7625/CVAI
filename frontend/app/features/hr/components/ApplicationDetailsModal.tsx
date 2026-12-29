@@ -14,7 +14,7 @@ import {
 } from "../hooks/useRecruiterApplications";
 import { hrService } from "../services/hrService";
 import type { ApplicationStatus, UpdatableApplicationStatus } from "../types";
-import { ApplicationStatusBadge, applicationStatusLabels, statusThemeConfig } from "./ApplicationStatusBadge";
+import { ApplicationStatusBadge, MatchScoreBadge, applicationStatusLabels, statusThemeConfig } from "./ApplicationStatusBadge";
 
 const NEXT_ALLOWED_STATUSES: Record<ApplicationStatus, UpdatableApplicationStatus[]> = {
   Applied: ["Screening", "Interview", "Rejected"],
@@ -115,6 +115,28 @@ export function ApplicationDetailsModal({ applicationId, onClose }: { applicatio
                 <ApplicationStatusBadge status={application.status} />
               </div>
             </div>
+
+            <section className="space-y-2 rounded-default border border-border-subtle p-3 text-label text-ink-variant">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-semibold text-navy">Độ phù hợp với tin tuyển dụng</h3>
+                <MatchScoreBadge score={application.matchScore} />
+              </div>
+              {application.matchExplanation && (
+                <p className="whitespace-pre-wrap break-words">{application.matchExplanation}</p>
+              )}
+              {application.matchedSkills?.length > 0 && (
+                <p className="break-words">
+                  <strong className="text-success">Kỹ năng phù hợp</strong>{" · "}
+                  {application.matchedSkills.join(", ")}
+                </p>
+              )}
+              {application.missingSkills?.length > 0 && (
+                <p className="break-words">
+                  <strong className="text-warning">Kỹ năng chưa thấy trong CV</strong>{" · "}
+                  {application.missingSkills.join(", ")}
+                </p>
+              )}
+            </section>
 
             {/* CV & Cover Letter */}
             <div className="rounded-default border border-border-subtle bg-surface-low/60 p-3">

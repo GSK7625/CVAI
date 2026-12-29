@@ -22,7 +22,7 @@ import type {
   UpdatableApplicationStatus,
 } from "../types";
 import { ApplicationDetailsModal } from "./ApplicationDetailsModal";
-import { ApplicationStatusBadge, applicationStatusLabels, statusThemeConfig, updatableApplicationStatuses } from "./ApplicationStatusBadge";
+import { ApplicationStatusBadge, MatchScoreBadge, applicationStatusLabels, statusThemeConfig, updatableApplicationStatuses } from "./ApplicationStatusBadge";
 
 export function RecruitmentPipelinePage() {
   const jobsQuery = useEmployerJobs({ pageIndex: 1, pageSize: 100 });
@@ -360,6 +360,7 @@ function PipelineCandidateCard({
         <span className="mt-1 block text-label text-ink-muted">
           Ứng tuyển {new Date(candidate.appliedAt).toLocaleDateString("vi-VN")}
         </span>
+        <MatchScoreBadge score={candidate.matchScore} />
       </span>
       <IconGripVertical
         size={16}
@@ -392,7 +393,10 @@ function ApplicationListView({ search, setSearch, filters, setFilters, query, on
                     </span>
                   </span>
                 </span>
-                <ApplicationStatusBadge status={application.status} />
+                <span className="flex flex-wrap items-center gap-2">
+                  <MatchScoreBadge score={application.matchScore} />
+                  <ApplicationStatusBadge status={application.status} />
+                </span>
               </button>
             ))}
           </div>
