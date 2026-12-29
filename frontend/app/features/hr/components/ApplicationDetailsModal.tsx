@@ -149,7 +149,7 @@ export function ApplicationDetailsModal({ applicationId, onClose }: { applicatio
                     <p className="truncate text-xs font-semibold text-navy">
                       {application.cvTitle ?? "CV ứng tuyển"}
                     </p>
-                    <p className="text-[11px] text-ink-muted">Tài liệu hồ sơ</p>
+                    <p className="text-label-sm text-ink-muted">Tài liệu hồ sơ</p>
                   </div>
                 </div>
                 {canOpenCv ? (
@@ -169,13 +169,13 @@ export function ApplicationDetailsModal({ applicationId, onClose }: { applicatio
 
               {application.coverLetter?.trim() ? (
                 <div className="mt-2.5 border-t border-border-subtle pt-2">
-                  <p className="text-[11px] font-medium text-ink-muted mb-1">Thư ứng tuyển:</p>
+                  <p className="text-label-sm font-medium text-ink-muted mb-1">Thư ứng tuyển:</p>
                   <p className="max-h-24 overflow-y-auto rounded bg-white p-2 text-xs leading-relaxed text-ink-variant border border-border-subtle/60 whitespace-pre-wrap">
                     {application.coverLetter}
                   </p>
                 </div>
               ) : (
-                <p className="mt-2 border-t border-border-subtle pt-1.5 text-[11px] text-ink-muted italic">
+                <p className="mt-2 border-t border-border-subtle pt-1.5 text-label-sm text-ink-muted italic">
                   Ứng viên không gửi thư ứng tuyển.
                 </p>
               )}
@@ -189,7 +189,7 @@ export function ApplicationDetailsModal({ applicationId, onClose }: { applicatio
                   <div className="flex items-center justify-between">
                     <h4 className="text-xs font-bold text-navy uppercase tracking-wider">Cập nhật trạng thái</h4>
                     {application.status === "Withdrawn" && (
-                      <span className="text-xs text-rose-500 font-medium">Đã rút hồ sơ</span>
+                      <span className="text-xs text-danger font-medium">Đã rút hồ sơ</span>
                     )}
                     {allowedNextStatuses.length === 0 && application.status !== "Withdrawn" && (
                       <span className="text-xs text-ink-muted font-medium">Trạng thái kết thúc</span>
@@ -206,7 +206,7 @@ export function ApplicationDetailsModal({ applicationId, onClose }: { applicatio
                     <div className="space-y-2.5">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
-                          <label htmlFor="application-status" className="block text-[11px] font-medium text-ink mb-1">
+                          <label htmlFor="application-status" className="block text-label-sm font-medium text-ink mb-1">
                             Trạng thái mới
                           </label>
                           <select
@@ -224,7 +224,7 @@ export function ApplicationDetailsModal({ applicationId, onClose }: { applicatio
                         </div>
 
                         <div>
-                          <label htmlFor="application-reason" className="block text-[11px] font-medium text-ink mb-1">
+                          <label htmlFor="application-reason" className="block text-label-sm font-medium text-ink mb-1">
                             Lý do / ghi chú <span className="text-ink-muted">(tùy chọn)</span>
                           </label>
                           <input
@@ -275,9 +275,9 @@ export function ApplicationDetailsModal({ applicationId, onClose }: { applicatio
                         <span aria-hidden="true" className={`absolute -left-[15px] top-1.5 h-2 w-2 rounded-full ring-2 ring-white ${statusThemeConfig[item.toStatus].dot}`} />
                         <div className="flex flex-wrap items-center gap-x-2">
                           <span className="font-semibold text-navy">{applicationStatusLabels[item.toStatus]}</span>
-                          <span className="text-[11px] text-ink-muted">{new Date(item.changedAt).toLocaleString("vi-VN")}</span>
+                          <span className="text-label-sm text-ink-muted">{new Date(item.changedAt).toLocaleString("vi-VN")}</span>
                         </div>
-                        {reason && <p className="text-[11px] text-ink-variant mt-0.5">{reason}</p>}
+                        {reason && <p className="text-label-sm text-ink-variant mt-0.5">{reason}</p>}
                       </li>
                     );
                   })}

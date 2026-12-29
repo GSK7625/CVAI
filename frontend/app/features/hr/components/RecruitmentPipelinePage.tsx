@@ -252,7 +252,7 @@ function PipelineView({
                     }
                   }}
                   onDrop={(e) => handleDrop(e, stage.stage)}
-                  className={`border-t-4 ${theme.border} transition-all duration-200 ${
+                  className={`border-t-4 ${theme.border} transition-colors duration-200 ${
                     isDropTarget
                       ? "border-gold ring-2 ring-gold/40 bg-gold/[0.04] shadow-md"
                       : isCurrentSource
@@ -269,7 +269,7 @@ function PipelineView({
                       <span
                         className={`rounded-full px-2.5 py-1 text-label-sm font-semibold transition-colors ${
                           isDropTarget
-                            ? "bg-gold text-white"
+                            ? "bg-gold text-navy"
                             : theme.badge
                         }`}
                       >
@@ -344,7 +344,7 @@ function PipelineCandidateCard({
           if (!isUpdating) onOpen(candidate.applicationId);
         }
       }}
-      className={`group relative flex min-h-16 w-full cursor-grab items-start gap-3 rounded-default border bg-surface-low p-3 text-left transition-all select-none hover:border-gold hover:shadow-sm focus-visible:ring-2 focus-visible:ring-gold active:cursor-grabbing ${
+      className={`group relative flex min-h-16 w-full cursor-grab items-start gap-3 rounded-default border bg-surface-low p-3 text-left transition-colors select-none hover:border-gold hover:shadow-sm focus-visible:ring-2 focus-visible:ring-gold active:cursor-grabbing ${
         isDragging
           ? "opacity-30 scale-95 border-dashed border-gold"
           : isUpdating
