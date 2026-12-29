@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { motion } from "motion/react";
 import {
   IconBriefcase,
   IconBuilding,
@@ -69,13 +70,26 @@ export default function HRLayout() {
           onClick={() => setMobileOpen(false)}
           className={({ isActive }) =>
             cn(
-              "flex min-h-11 items-center gap-3 rounded-default px-3 py-2.5 text-label font-semibold transition-colors",
-              isActive ? "bg-gold text-navy" : "text-white/75 hover:bg-white/10 hover:text-white",
+              "relative flex min-h-11 items-center rounded-default px-3 py-2.5 text-label font-semibold transition-colors",
+              isActive ? "text-navy" : "text-white/75 hover:bg-white/10 hover:text-white",
             )
           }
         >
-          <Icon size={20} stroke={1.7} aria-hidden="true" />
-          {label}
+          {({ isActive }) => (
+            <>
+              {isActive && (
+                <motion.span
+                  layoutId="hr-active-nav"
+                  transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                  className="absolute inset-0 rounded-default bg-gold"
+                />
+              )}
+              <span className="relative z-10 flex items-center gap-3">
+                <Icon size={20} stroke={1.7} aria-hidden="true" />
+                {label}
+              </span>
+            </>
+          )}
         </NavLink>
       ))}
     </nav>

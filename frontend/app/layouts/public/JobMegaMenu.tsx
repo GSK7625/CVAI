@@ -5,6 +5,7 @@
  */
 
 import { Link } from "react-router";
+import { motion } from "motion/react";
 
 import {
   IconSearch,
@@ -37,10 +38,14 @@ const ACTION_ICONS: Record<string, React.ReactNode> = {
 
 export function JobMegaMenu({ onClose, onMouseEnter, onMouseLeave }: JobMegaMenuProps) {
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, y: -6, scale: 0.99 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: -4, transition: { duration: 0.13, ease: [0.4, 0, 1, 1] } }}
+      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
-      className="absolute left-0 top-full z-50 w-[940px] rounded-2xl border border-border-subtle bg-white p-7 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200"
+      className="absolute left-0 top-full z-50 w-[940px] origin-top rounded-lg border border-border-subtle bg-surface p-7 shadow-overlay"
     >
       <div className="grid grid-cols-12 gap-6 text-body-sm">
         {/* Cột 1: VIỆC LÀM & CÔNG TY (3 cols) */}
@@ -54,7 +59,7 @@ export function JobMegaMenu({ onClose, onMouseEnter, onMouseLeave }: JobMegaMenu
                 <Link
                   to={item.href}
                   onClick={onClose}
-                  className="group flex items-center gap-2.5 font-semibold text-navy hover:text-gold"
+                  className="group flex items-center gap-2.5 font-semibold text-navy transition-colors hover:text-gold-text"
                 >
                   {item.iconName && ACTION_ICONS[item.iconName]}
                   <span>{item.label}</span>
@@ -75,7 +80,7 @@ export function JobMegaMenu({ onClose, onMouseEnter, onMouseLeave }: JobMegaMenu
                 key={item.label}
                 to={item.href}
                 onClick={onClose}
-                className="text-[13.5px] font-medium text-ink hover:text-gold"
+                className="text-[13.5px] font-medium text-ink transition-colors hover:text-gold-text"
               >
                 {item.label}
               </Link>
@@ -94,7 +99,7 @@ export function JobMegaMenu({ onClose, onMouseEnter, onMouseLeave }: JobMegaMenu
                 <Link
                   to={item.href}
                   onClick={onClose}
-                  className="text-[13.5px] font-medium text-ink hover:text-gold"
+                  className="text-[13.5px] font-medium text-ink transition-colors hover:text-gold-text"
                 >
                   {item.label}
                 </Link>
@@ -103,6 +108,6 @@ export function JobMegaMenu({ onClose, onMouseEnter, onMouseLeave }: JobMegaMenu
           </ul>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
