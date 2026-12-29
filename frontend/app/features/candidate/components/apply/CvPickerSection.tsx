@@ -56,7 +56,7 @@ export function CvPickerSection({
               type="button"
               disabled={isUploadingInline}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-navy/20 bg-surface-low text-xs font-semibold text-navy hover:bg-navy/5 hover:border-navy transition-all active:scale-[0.98] disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-navy/20 bg-surface-low text-xs font-semibold text-navy hover:bg-navy/5 hover:border-navy transition-colors active:scale-[0.98] disabled:opacity-50"
             >
               {isUploadingInline ? (
                 <>
@@ -86,7 +86,7 @@ export function CvPickerSection({
             tabIndex={0}
             onClick={() => fileInputRef.current?.click()}
             onKeyDown={(e) => e.key === "Enter" && fileInputRef.current?.click()}
-            className="flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-dashed border-navy/20 bg-surface-low/50 hover:bg-navy/[0.02] hover:border-navy cursor-pointer transition-all text-center"
+            className="flex flex-col items-center justify-center p-8 rounded-2xl border-2 border-dashed border-navy/20 bg-surface-low/50 hover:bg-navy/[0.02] hover:border-navy cursor-pointer transition-colors text-center"
           >
             <div className="w-12 h-12 rounded-full bg-navy/5 text-navy flex items-center justify-center mb-3">
               <IconCloudUpload size={24} stroke={1.5} />
@@ -107,7 +107,7 @@ export function CvPickerSection({
                   tabIndex={0}
                   onClick={() => onSelectCv(cv.id)}
                   onKeyDown={(e) => e.key === "Enter" && onSelectCv(cv.id)}
-                  className={`group p-1 rounded-2xl transition-all duration-300 cursor-pointer ${
+                  className={`group p-1 rounded-2xl transition-colors duration-300 cursor-pointer ${
                     isSelected
                       ? "bg-navy/10 ring-2 ring-navy/40 shadow-sm"
                       : "bg-transparent border border-navy/10 hover:border-navy/30"
@@ -132,7 +132,7 @@ export function CvPickerSection({
                             {cv.title || "Bản CV ứng tuyển"}
                           </h4>
                           {cv.isPrimary && (
-                            <span className="shrink-0 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold">
+                            <span className="shrink-0 px-2 py-0.5 rounded-full bg-warning/10 border border-warning/30 text-warning-text text-label-sm font-semibold">
                               CV Chính
                             </span>
                           )}
@@ -152,7 +152,7 @@ export function CvPickerSection({
                         </CvPreviewButton>
                       )}
                       <div
-                        className={`w-6 h-6 rounded-full border flex items-center justify-center transition-all ${
+                        className={`w-6 h-6 rounded-full border flex items-center justify-center transition-colors ${
                           isSelected
                             ? "border-navy bg-navy text-white"
                             : "border-navy/20 bg-white"

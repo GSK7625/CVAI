@@ -117,7 +117,7 @@ export function PersonalInfoSettings() {
   return (
     <div className="mx-auto max-w-3xl">
       {/* Outer Shell (Double-Bezel) */}
-      <div className="rounded-2xl border border-navy/10 bg-surface/80 p-2 shadow-surface backdrop-blur-sm">
+      <div className="rounded-lg border border-border-subtle bg-surface p-2 shadow-surface ">
         {/* Inner Core */}
         <div className="rounded-xl border border-border-subtle bg-surface p-6 md:p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
           <div className="border-b border-border-subtle pb-5">
@@ -286,7 +286,7 @@ export function PersonalInfoSettings() {
                 <Button
                   type="submit"
                   disabled={updateMutation.isPending}
-                  className="min-w-[120px] rounded-lg bg-navy px-6 py-2.5 text-label font-semibold text-white shadow-sm transition-all hover:bg-navy-secondary active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="min-w-[120px] rounded-lg bg-navy px-6 py-2.5 text-label font-semibold text-white shadow-sm transition-colors hover:bg-navy-secondary active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {updateMutation.isPending ? (
                     <span className="flex items-center gap-2">

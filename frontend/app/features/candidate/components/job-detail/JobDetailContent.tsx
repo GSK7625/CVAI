@@ -39,7 +39,7 @@ export function JobDetailContent({ job }: JobDetailContentProps) {
       {(job.requirementsText || (job.requirements && job.requirements.length > 0)) && (
         <section className="rounded-xl border border-border-subtle bg-surface p-6 shadow-surface">
           <div className="mb-4 flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-success/10 text-success-text">
               <IconCircleCheck size={18} stroke={1.8} />
             </div>
             <h2 className="text-headline-md font-bold text-navy">Yêu cầu ứng viên</h2>

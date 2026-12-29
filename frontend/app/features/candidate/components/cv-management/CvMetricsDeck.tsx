@@ -28,11 +28,11 @@ export function CvMetricsDeck({ cvs, primaryCv }: CvMetricsDeckProps) {
             <span className="text-2xl font-bold text-navy">{cvs.length}</span>
             <span className="text-xs font-semibold text-ink-muted">bản CV đã lưu</span>
           </div>
-          <p className="mt-2 text-[11px] text-ink-muted">
+          <p className="mt-2 text-label-sm text-ink-muted">
             Lưu trữ file an toàn trên máy chủ
           </p>
         </div>
-        <p className="text-[11px] text-ink-muted">Dung lượng tối đa 5MB / file PDF</p>
+        <p className="text-label-sm text-ink-muted">Dung lượng tối đa 5MB / file PDF</p>
       </div>
 
       {/* Metric 2: CV chính */}
@@ -49,12 +49,12 @@ export function CvMetricsDeck({ cvs, primaryCv }: CvMetricsDeckProps) {
           </p>
           <div className="mt-2 flex items-center gap-1.5">
             <span className={`w-2 h-2 rounded-full ${primaryCv ? "bg-success" : "bg-warning"}`} />
-            <span className="text-[11px] font-medium text-ink-variant">
+            <span className="text-label-sm font-medium text-ink-variant">
               {primaryCv ? "Sẵn sàng nộp đơn 1-chạm" : "Khuyên chọn 1 CV làm chính"}
             </span>
           </div>
         </div>
-        <p className="text-[11px] text-ink-muted">Tự động tính độ phù hợp khi xem việc làm</p>
+        <p className="text-label-sm text-ink-muted">Tự động tính độ phù hợp khi xem việc làm</p>
       </div>
 
       {/* Metric 3: Điểm đánh giá chất lượng */}
@@ -67,11 +67,11 @@ export function CvMetricsDeck({ cvs, primaryCv }: CvMetricsDeckProps) {
         </div>
         <div>
           <p className="text-sm font-bold text-navy">Phân tích CV tự động</p>
-          <p className="mt-2 text-[11px] text-ink-muted leading-tight">
+          <p className="mt-2 text-label-sm text-ink-muted leading-tight">
             Chỉ ra điểm mạnh, điểm yếu và gợi ý cải thiện
           </p>
         </div>
-        <p className="text-[11px] text-ink-muted">Hỗ trợ tối ưu hóa nội dung ứng tuyển</p>
+        <p className="text-label-sm text-ink-muted">Hỗ trợ tối ưu hóa nội dung ứng tuyển</p>
       </div>
     </section>
   );

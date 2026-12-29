@@ -180,14 +180,14 @@ export function CandidateProfileDropdown({
       exit={{ opacity: 0, y: 6, scale: 0.98 }}
       transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
       className={cn(
-        "absolute right-0 top-full z-dropdown mt-2 w-[330px] p-1.5",
-        "rounded-2xl bg-surface/95 backdrop-blur-2xl ring-1 ring-navy/10 shadow-overlay",
+        "absolute right-0 top-full z-dropdown mt-2 w-[330px]",
+        "rounded-lg border border-border-subtle bg-surface shadow-overlay",
         className,
       )}
     >
-      <div className="flex max-h-[min(90vh,700px)] flex-col overflow-hidden rounded-[calc(1rem-2px)] bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
+      <div className="flex max-h-[min(90vh,700px)] flex-col overflow-hidden rounded-lg bg-surface">
         {/* Header Block */}
-        <div className="border-b border-border-subtle bg-gradient-to-b from-surface-low/80 to-surface p-4">
+        <div className="border-b border-border-subtle bg-surface-low p-4">
           <div className="flex items-start gap-3">
             {/* Avatar with Upload Capability */}
             <div className="relative group/avatar shrink-0">
@@ -213,7 +213,7 @@ export function CandidateProfileDropdown({
                   src={avatarUrl}
                   name={displayName}
                   size="md"
-                  className="border border-border-subtle shadow-sm transition-all duration-200 group-hover/avatar:brightness-90"
+                  className="border border-border-subtle shadow-sm transition-colors duration-200 group-hover/avatar:brightness-90"
                 />
 
                 {/* Hover & Loading Overlay */}
@@ -235,8 +235,8 @@ export function CandidateProfileDropdown({
                 {/* Camera Badge Icon on bottom-right */}
                 <div
                   className={cn(
-                    "absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-surface text-navy shadow-sm ring-1 ring-border-subtle transition-all duration-200 group-hover/avatar:bg-gold group-hover/avatar:text-white",
-                    uploadAvatarMutation.isPending && "bg-gold text-white",
+                    "absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-surface text-navy shadow-sm ring-1 ring-border-subtle transition-colors duration-200 group-hover/avatar:bg-gold group-hover/avatar:text-navy",
+                    uploadAvatarMutation.isPending && "bg-gold text-navy",
                   )}
                 >
                   <IconCamera size={11} stroke={2} />
@@ -248,7 +248,7 @@ export function CandidateProfileDropdown({
                 {displayName}
               </p>
               <div className="mt-1 flex items-center">
-                <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success ring-1 ring-success/25">
+                <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-label-sm font-semibold text-success ring-1 ring-success/25">
                   <IconShieldCheck size={13} stroke={2} />
                   Tài khoản đã xác thực
                 </span>
@@ -284,7 +284,7 @@ export function CandidateProfileDropdown({
                     onClick={() => toggleSection(section.id)}
                     aria-expanded={isOpen}
                     className={cn(
-                      "group flex w-full items-center justify-between px-3 py-2 text-left rounded-xl transition-all duration-200",
+                      "group flex w-full items-center justify-between px-3 py-2 text-left rounded-xl transition-colors duration-200",
                       isOpen ? "bg-surface-low/70" : "hover:bg-surface-low/50",
                     )}
                   >
@@ -328,7 +328,7 @@ export function CandidateProfileDropdown({
                                 to={item.href}
                                 onClick={onClose}
                                 className={cn(
-                                  "group/link flex items-center justify-between rounded-lg px-2.5 py-1.5 text-label-sm transition-all duration-200",
+                                  "group/link flex items-center justify-between rounded-lg px-2.5 py-1.5 text-label-sm transition-colors duration-200",
                                   isActive
                                     ? "bg-gold/10 font-semibold text-gold ring-1 ring-gold/25"
                                     : "text-ink-variant hover:bg-surface-low hover:text-navy hover:translate-x-0.5",
@@ -341,7 +341,7 @@ export function CandidateProfileDropdown({
                                   <IconArrowRight
                                     size={12}
                                     stroke={2}
-                                    className="text-ink-muted/0 transition-all group-hover/link:translate-x-0.5 group-hover/link:text-ink-muted"
+                                    className="text-ink-muted/0 transition-colors group-hover/link:translate-x-0.5 group-hover/link:text-ink-muted"
                                   />
                                 )}
                               </Link>
@@ -362,7 +362,7 @@ export function CandidateProfileDropdown({
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center justify-center rounded-xl border border-danger/20 bg-danger/5 py-2 text-center text-label font-semibold text-danger transition-all duration-150 hover:bg-danger hover:text-white"
+            className="flex w-full items-center justify-center rounded-xl border border-danger/20 bg-danger/5 py-2 text-center text-label font-semibold text-danger transition-colors duration-150 hover:bg-danger hover:text-white"
           >
             Đăng xuất
           </button>

@@ -35,7 +35,7 @@ interface CvCardProps {
 
 function PrimaryBadge() {
   return (
-    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-gold/15 text-gold border border-gold/30 shadow-xs">
+    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-label-sm font-bold bg-gold/15 text-gold border border-gold/30 shadow-xs">
       <IconStar size={12} className="fill-gold" />
       CV chính
     </span>
@@ -74,7 +74,7 @@ function DocumentThumbnail({ isPrimary }: { isPrimary: boolean }) {
 
       {/* Bottom corner PDF icon badge */}
       <div className="flex items-center justify-between pt-1 border-t border-border-subtle">
-        <span className="text-[8px] font-bold tracking-wider text-danger uppercase">
+        <span className="text-label-sm font-bold tracking-wider text-danger uppercase">
           PDF
         </span>
         <IconFileTypePdf size={14} className="text-danger opacity-80" />
@@ -110,7 +110,7 @@ export function CvCard({
 
   return (
     <article
-      className={`group transition-all duration-300 rounded-[1.75rem] p-1 ${
+      className={`group transition-colors duration-300 rounded-[1.75rem] p-1 ${
         cv.isPrimary
           ? "bg-gradient-to-br from-gold/30 via-gold/10 to-navy/5 border border-gold/40 shadow-sm"
           : "bg-navy/5 border border-navy/10 hover:border-navy/20 hover:shadow-sm"
@@ -167,7 +167,7 @@ export function CvCard({
             {/* Badges container */}
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
               {cv.isPrimary && <PrimaryBadge />}
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-navy/5 text-navy border border-navy/10">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-label-sm font-medium bg-navy/5 text-navy border border-navy/10">
                 File PDF
               </span>
             </div>
@@ -210,7 +210,7 @@ export function CvCard({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/jobs"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-border-strong bg-surface-low text-xs font-semibold text-navy hover:border-navy/30 hover:bg-surface transition-all active:scale-[0.98]"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-border-strong bg-surface-low text-xs font-semibold text-navy hover:border-navy/30 hover:bg-surface transition-colors active:scale-[0.98]"
             >
               <IconSearch size={14} className="text-gold" />
               <span>So khớp với việc làm</span>

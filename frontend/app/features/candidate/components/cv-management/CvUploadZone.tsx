@@ -87,7 +87,7 @@ export function CvUploadZone({ onUploaded }: CvUploadZoneProps) {
         onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
-        className={`group relative flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed cursor-pointer transition-all duration-200 py-10 px-6 text-center
+        className={`group relative flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed cursor-pointer transition-colors duration-200 py-10 px-6 text-center
           ${dragOver
             ? "border-gold bg-gold/8 scale-[1.01]"
             : "border-border-strong bg-surface-low hover:border-navy/30 hover:bg-surface"
@@ -131,7 +131,7 @@ export function CvUploadZone({ onUploaded }: CvUploadZoneProps) {
           <IconFileTypePdf size={20} className="text-danger shrink-0" />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-ink truncate">{selected.name}</p>
-            <p className="text-[11px] text-ink-muted">
+            <p className="text-label-sm text-ink-muted">
               {(selected.size / 1024).toFixed(0)} KB
             </p>
           </div>

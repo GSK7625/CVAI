@@ -56,27 +56,29 @@ export const JobSearchBar = memo(function JobSearchBar({
   return (
     <form
       onSubmit={handleSubmit}
-      className={`flex w-full flex-col gap-3 rounded-xl bg-white p-3 shadow-overlay md:flex-row md:items-center ${className}`}
+      className={`flex w-full flex-col gap-2 rounded-lg border border-border-subtle bg-surface p-2 shadow-overlay md:flex-row md:items-center md:gap-0 ${className}`}
     >
-      <div className="flex flex-grow items-center rounded-default border border-border-strong bg-surface-low px-4 transition-all focus-within:border-gold focus-within:bg-white focus-within:ring-2 focus-within:ring-gold/20">
+      <div className="flex flex-grow items-center rounded-default border-b border-border-subtle px-3 transition-colors focus-within:bg-surface-low md:border-b-0">
         <IconSearch size={20} stroke={1.6} className="mr-3 shrink-0 text-ink-muted" />
         <input
           type="text"
           value={localKeyword}
           onChange={(e) => setLocalKeyword(e.target.value)}
           placeholder="Tìm kiếm việc làm, công ty..."
-          className="w-full border-none bg-transparent py-3 text-body text-ink outline-none ring-0 placeholder:text-ink-muted/70 focus:outline-none focus:ring-0"
+          className="w-full border-none bg-transparent py-3 text-body text-ink ring-0 placeholder:text-ink-muted focus:outline-none focus:ring-0"
           aria-label="Từ khóa tìm kiếm"
         />
       </div>
 
-      <div className="flex items-center rounded-default border border-border-strong bg-surface-low px-4 transition-all focus-within:border-gold focus-within:bg-white focus-within:ring-2 focus-within:ring-gold/20 md:w-56">
+      <span aria-hidden="true" className="hidden h-7 w-px shrink-0 bg-border-subtle md:block" />
+
+      <div className="flex items-center rounded-default border-b border-border-subtle px-3 transition-colors focus-within:bg-surface-low md:w-56 md:border-b-0">
         <IconMapPin size={20} stroke={1.6} className="mr-3 shrink-0 text-ink-muted" />
         <select
           value={localLocationId}
           onChange={(e) => handleLocationChange(e.target.value)}
           disabled={loadingLocations}
-          className="w-full cursor-pointer border-none bg-transparent py-3 text-body text-ink outline-none ring-0 focus:outline-none focus:ring-0 disabled:opacity-60"
+          className="w-full cursor-pointer border-none bg-transparent py-3 text-body text-ink ring-0 focus:outline-none focus:ring-0 disabled:opacity-60"
           aria-label="Địa điểm"
         >
           <option value="">Tất cả địa điểm</option>
@@ -94,7 +96,7 @@ export const JobSearchBar = memo(function JobSearchBar({
         type="submit"
         variant="accent"
         size="lg"
-        className="shrink-0 font-semibold md:px-8"
+        className="shrink-0 font-semibold md:ml-2 md:px-8"
       >
         Tìm kiếm
       </Button>

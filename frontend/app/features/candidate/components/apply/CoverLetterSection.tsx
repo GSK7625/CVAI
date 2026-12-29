@@ -29,9 +29,9 @@ export function CoverLetterSection({ value, onChange }: CoverLetterSectionProps)
             maxLength={1500}
             onChange={(e) => onChange(e.target.value)}
             placeholder="Kính gửi Nhà tuyển dụng, tôi quan tâm đến vị trí này bởi vì..."
-            className="w-full rounded-xl border border-navy/15 bg-surface-low/40 p-4 text-sm text-navy outline-none transition-all placeholder:text-ink-muted focus:border-navy focus:bg-white focus:ring-2 focus:ring-navy/10"
+            className="w-full rounded-xl border border-navy/15 bg-surface-low/40 p-4 text-sm text-navy outline-none transition-colors placeholder:text-ink-muted focus:border-navy focus:bg-white focus:ring-2 focus:ring-navy/10"
           />
-          <div className="mt-1 text-right text-[11px] text-ink-muted">
+          <div className="mt-1 text-right text-label-sm text-ink-muted">
             {value.length} / 1500 ký tự
           </div>
         </div>

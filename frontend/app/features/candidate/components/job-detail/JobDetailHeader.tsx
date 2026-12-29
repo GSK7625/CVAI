@@ -56,13 +56,13 @@ export function JobDetailHeader({
                 {job.company}
               </span>
               {job.verified && (
-                <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                <span className="flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-label-sm font-semibold text-success-text">
                   <IconCheck size={12} stroke={2.5} /> Đã xác thực
                 </span>
               )}
               {import.meta.env.DEV && job.isDemoFallback && (
-                <span className="flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+                <span className="flex items-center gap-1 rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-label-sm font-semibold text-warning-text">
+                  <span className="h-1.5 w-1.5 rounded-full bg-warning animate-pulse" />
                   Dữ liệu Demo (Backend offline)
                 </span>
               )}
@@ -99,7 +99,7 @@ export function JobDetailHeader({
         <div className="flex items-center gap-3 self-stretch sm:self-auto lg:shrink-0">
           <Link
             to={`/jobs/${job.id}/apply`}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gold px-6 py-3 text-label font-bold text-white shadow-sm transition-all hover:bg-[#b08233] active:scale-[0.98] sm:flex-initial"
+            className="flex flex-1 items-center justify-center gap-2 rounded-default bg-gold px-6 py-3 text-label font-bold text-navy shadow-sm transition-[background-color,transform] hover:bg-gold-hover active:scale-[0.98] sm:flex-initial"
           >
             Ứng tuyển ngay
           </Link>
@@ -107,7 +107,7 @@ export function JobDetailHeader({
             type="button"
             onClick={onShare}
             aria-label="Chia sẻ liên kết việc làm"
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-border-subtle bg-surface text-ink-muted transition-all hover:border-navy hover:text-navy"
+            className="flex h-11 w-11 items-center justify-center rounded-default border border-border-subtle bg-surface text-ink-muted transition-colors hover:border-navy hover:text-navy"
           >
             <IconShare size={20} stroke={1.8} />
           </button>

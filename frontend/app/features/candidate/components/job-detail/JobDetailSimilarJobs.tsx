@@ -50,7 +50,7 @@ export function JobDetailSimilarJobs({ jobId, categoryId }: JobDetailSimilarJobs
         {similarJobs.map((item) => (
           <article
             key={item.id}
-            className="group rounded-lg border border-border-subtle p-3.5 transition-all hover:border-navy hover:bg-surface-low"
+            className="group rounded-lg border border-border-subtle p-3.5 transition-colors hover:border-navy hover:bg-surface-low"
           >
             <h4 className="line-clamp-1 font-semibold text-navy transition-colors group-hover:text-gold">
               <Link to={`/jobs/${item.id}`}>{item.title}</Link>

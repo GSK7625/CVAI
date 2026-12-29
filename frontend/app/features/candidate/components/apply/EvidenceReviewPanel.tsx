@@ -49,7 +49,7 @@ export function EvidenceReviewPanel({ review, busy, stale, onRetry }: {
       <p className="text-sm text-ink-variant">Việc CV nhắc tới kỹ năng chưa xác nhận mức thành thạo, thời gian hoặc kinh nghiệm làm việc mà JD yêu cầu.</p>
       {review.skill_mentions.map(item => <details key={item.skill} className="rounded-lg border border-navy/10 p-3 text-sm">
         <summary className="cursor-pointer font-medium">{item.skill} · {item.contexts.length ? "Có nhắc trong CV" : "Chưa tìm thấy tên kỹ năng trong CV"}</summary>
-        {item.contexts.map((context, i) => <blockquote key={i} className="mt-2 border-l-2 border-amber-400 pl-3 whitespace-pre-wrap break-words">{context.text}</blockquote>)}
+        {item.contexts.map((context, i) => <blockquote key={i} className="mt-2 border-l-2 border-warning/50 pl-3 whitespace-pre-wrap break-words">{context.text}</blockquote>)}
       </details>)}
     </div>}
     {!busy && !stale && issues.length > 0 && <details className="border-t border-navy/10 pt-4 text-sm">
@@ -69,7 +69,7 @@ export function EvidenceReviewPanel({ review, busy, stale, onRetry }: {
         {a.jd_sources.map((source, i) => <blockquote key={i} className="mt-2 border-l-2 border-navy/20 pl-3 whitespace-pre-wrap break-words">{source.text}</blockquote>)}
       </details>}
       {!!a.evidence_signals?.contexts.length && <details className="mt-2 text-sm"><summary className="cursor-pointer font-medium">Xem đoạn CV liên quan</summary>
-        {a.evidence_signals.contexts.map((context, i) => <blockquote key={i} className="mt-2 border-l-2 border-amber-400 pl-3 whitespace-pre-wrap break-words">{context.text}</blockquote>)}
+        {a.evidence_signals.contexts.map((context, i) => <blockquote key={i} className="mt-2 border-l-2 border-warning/50 pl-3 whitespace-pre-wrap break-words">{context.text}</blockquote>)}
       </details>}
     </li>)}</ol>}
     {!busy && !stale && review.jd_profile?.ignored?.some(item => item.reason === "explicitly_not_required") && <details className="border-t border-navy/10 pt-4 text-sm">

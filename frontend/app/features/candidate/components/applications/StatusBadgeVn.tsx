@@ -21,58 +21,58 @@ interface StatusConfig {
 const STATUS_CONFIGS: Record<string, StatusConfig> = {
   Applied: {
     label: "Tiếp nhận",
-    dotColor: "bg-sky-500",
-    badgeStyle: "bg-sky-50/80 text-sky-700 border-sky-200/60",
+    dotColor: "bg-navy-secondary",
+    badgeStyle: "bg-navy-secondary/10 text-navy border-navy/20",
   },
   Screening: {
     label: "Đang duyệt",
-    dotColor: "bg-indigo-500",
-    badgeStyle: "bg-indigo-50/80 text-indigo-700 border-indigo-200/60",
+    dotColor: "bg-navy",
+    badgeStyle: "bg-navy/10 text-navy border-navy/20",
   },
   Interview: {
     label: "Phỏng vấn",
-    dotColor: "bg-amber-500",
-    badgeStyle: "bg-amber-50/80 text-amber-700 border-amber-200/60",
+    dotColor: "bg-gold",
+    badgeStyle: "bg-gold/15 text-gold-text border-gold/30",
   },
   Offer: {
     label: "Đề nghị nhận việc",
-    dotColor: "bg-teal-500",
-    badgeStyle: "bg-teal-50/80 text-teal-700 border-teal-200/60",
+    dotColor: "bg-warning",
+    badgeStyle: "bg-warning/15 text-warning-text border-warning/30",
   },
   Hired: {
     label: "Trúng tuyển",
-    dotColor: "bg-emerald-500",
-    badgeStyle: "bg-emerald-50/80 text-emerald-700 border-emerald-200/60",
+    dotColor: "bg-success",
+    badgeStyle: "bg-success/10 text-success-text border-success/30",
   },
   Rejected: {
     label: "Chưa phù hợp",
-    dotColor: "bg-rose-400",
-    badgeStyle: "bg-rose-50/80 text-rose-700 border-rose-200/60",
+    dotColor: "bg-danger",
+    badgeStyle: "bg-danger/10 text-danger border-danger/25",
   },
   Withdrawn: {
     label: "Đã rút hồ sơ",
-    dotColor: "bg-slate-400",
-    badgeStyle: "bg-slate-100 text-slate-600 border-slate-200",
+    dotColor: "bg-ink-muted",
+    badgeStyle: "bg-surface-high text-ink-variant border-border-strong",
   },
 };
 
 export function StatusBadgeVn({ status, className = "", size = "md" }: StatusBadgeVnProps) {
   const config = STATUS_CONFIGS[status] || {
     label: status,
-    dotColor: "bg-slate-400",
-    badgeStyle: "bg-slate-100 text-slate-700 border-slate-200",
+    dotColor: "bg-ink-muted",
+    badgeStyle: "bg-surface-high text-ink-variant border-border-strong",
   };
 
   const sizeClasses =
     size === "sm"
-      ? "px-2 py-0.5 text-[11px] gap-1.5"
-      : "px-2.5 py-1 text-xs gap-2";
+      ? "px-2 py-0.5 text-label-sm gap-1.5"
+      : "px-2.5 py-1 text-label-sm gap-2";
 
   return (
     <span
-      className={`inline-flex items-center font-medium rounded-full border shadow-2xs transition-colors ${config.badgeStyle} ${sizeClasses} ${className}`}
+      className={`inline-flex items-center rounded-tag border font-medium transition-colors ${config.badgeStyle} ${sizeClasses} ${className}`}
     >
-      <span className={`w-1.5 h-1.5 rounded-full ${config.dotColor} animate-pulse`} />
+      <span className={`h-1.5 w-1.5 rounded-full ${config.dotColor}`} />
       <span>{config.label}</span>
     </span>
   );

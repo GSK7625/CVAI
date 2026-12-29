@@ -65,7 +65,7 @@ export function CvUploadView() {
           {isAuthenticatedCandidate && (
             <Link
               to="/candidate/cvs"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-secondary transition-all active:scale-[0.98] shadow-xs"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-secondary transition-colors active:scale-[0.98] shadow-xs"
             >
               <IconFolderOpen size={16} />
               <span>Quản lý Kho CV</span>
@@ -78,7 +78,7 @@ export function CvUploadView() {
       {!isAuthenticatedCandidate && (
         <div className="rounded-2xl border border-gold/40 bg-gradient-to-r from-gold/10 via-surface to-navy/5 p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-gold text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-default bg-gold text-navy shadow-xs">
               <IconSparkles size={20} />
             </div>
             <div className="space-y-1">
@@ -93,14 +93,14 @@ export function CvUploadView() {
           <div className="flex items-center gap-2 shrink-0">
             <Link
               to={`/login?returnTo=${encodeURIComponent("/cv/upload")}`}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-secondary transition-all active:scale-[0.98]"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-secondary transition-colors active:scale-[0.98]"
             >
               <IconLogin size={15} />
               <span>Đăng nhập</span>
             </Link>
             <Link
               to="/register"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-navy/20 bg-white text-xs font-bold text-navy hover:bg-navy/5 transition-all active:scale-[0.98]"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-navy/20 bg-white text-xs font-bold text-navy hover:bg-navy/5 transition-colors active:scale-[0.98]"
             >
               <IconUserPlus size={15} />
               <span>Đăng ký</span>
@@ -131,7 +131,7 @@ export function CvUploadView() {
               </div>
               <Link
                 to="/candidate/cvs"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-secondary transition-all active:scale-[0.98] shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-secondary transition-colors active:scale-[0.98] shrink-0"
               >
                 <span>Xem trong Kho CV</span>
                 <IconArrowRight size={14} />
@@ -158,7 +158,7 @@ export function CvUploadView() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-navy/5 text-navy text-[11px] font-semibold">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-navy/5 text-navy text-label-sm font-semibold">
                     <IconFileText size={13} />
                     PDF tối đa 5MB
                   </span>
@@ -176,7 +176,7 @@ export function CvUploadView() {
                   </div>
                   <div>
                     <h3 className="text-xs font-bold text-navy">Phân tích tức thì</h3>
-                    <p className="text-[11px] text-ink-muted mt-0.5">
+                    <p className="text-label-sm text-ink-muted mt-0.5">
                       Chấm điểm chất lượng cấu trúc hồ sơ tự động
                     </p>
                   </div>
@@ -188,7 +188,7 @@ export function CvUploadView() {
                   </div>
                   <div>
                     <h3 className="text-xs font-bold text-navy">Đồng bộ Kho CV</h3>
-                    <p className="text-[11px] text-ink-muted mt-0.5">
+                    <p className="text-label-sm text-ink-muted mt-0.5">
                       Quản lý tập trung, chỉnh sửa và đổi tên linh hoạt
                     </p>
                   </div>
@@ -200,7 +200,7 @@ export function CvUploadView() {
                   </div>
                   <div>
                     <h3 className="text-xs font-bold text-navy">Ứng tuyển 1-chạm</h3>
-                    <p className="text-[11px] text-ink-muted mt-0.5">
+                    <p className="text-label-sm text-ink-muted mt-0.5">
                       Sẵn sàng gửi đến các nhà tuyển dụng hàng đầu
                     </p>
                   </div>
@@ -220,13 +220,13 @@ export function CvUploadView() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-ink-variant">
               <div className="space-y-1.5 p-3 rounded-xl bg-surface-low">
                 <strong className="text-navy block font-semibold">1. Định dạng văn bản rõ ràng</strong>
-                <p className="text-ink-muted leading-relaxed text-[11px]">
+                <p className="text-ink-muted leading-relaxed text-label-sm">
                   Sử dụng file PDF xuất trực tiếp từ Word hoặc Canva, tránh dùng file scan dạng ảnh để hệ thống có thể phân tích từ khóa chính xác.
                 </p>
               </div>
               <div className="space-y-1.5 p-3 rounded-xl bg-surface-low">
                 <strong className="text-navy block font-semibold">2. Đầy đủ các mục thông tin</strong>
-                <p className="text-ink-muted leading-relaxed text-[11px]">
+                <p className="text-ink-muted leading-relaxed text-label-sm">
                   Hồ sơ nên bao gồm thông tin liên hệ, mục tiêu nghề nghiệp, kinh nghiệm làm việc, học vấn và các kỹ năng chuyên môn.
                 </p>
               </div>

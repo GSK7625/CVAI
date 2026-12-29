@@ -45,7 +45,7 @@ function EmptySearchResults({ onReset }: { onReset: () => void }) {
       <button
         type="button"
         onClick={onReset}
-        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-navy/20 bg-surface-low text-xs font-semibold text-navy hover:bg-navy/5 transition-all"
+        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-navy/20 bg-surface-low text-xs font-semibold text-navy hover:bg-navy/5 transition-colors"
       >
         <IconRefresh size={14} />
         <span>Xem tất cả CV</span>
@@ -86,7 +86,7 @@ function EmptyStateNoCV({ onUploadClick }: { onUploadClick: () => void }) {
             <button
               type="button"
               onClick={onUploadClick}
-              className="inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-secondary transition-all active:scale-[0.98]"
+              className="inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-secondary transition-colors active:scale-[0.98]"
             >
               <IconCloudUpload size={15} />
               <span>Tải file PDF lên</span>
@@ -191,7 +191,7 @@ export function CvManagementView() {
           <button
             type="button"
             onClick={() => setShowUpload((v) => !v)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-secondary transition-all active:scale-[0.98] shadow-xs"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-secondary transition-colors active:scale-[0.98] shadow-xs"
           >
             <IconPlus size={16} />
             <span>{cvs.length === 0 ? "Tải lên CV PDF" : "Thay thế CV PDF"}</span>

@@ -44,10 +44,10 @@ export function DeleteConfirmBanner({
           <p className="text-xs text-danger font-bold">
             Xác nhận xóa hồ sơ "{title || "CV này"}"?
           </p>
-          <p className="text-[11px] text-ink-muted leading-relaxed mt-0.5">
+          <p className="text-label-sm text-ink-muted leading-relaxed mt-0.5">
             Lưu ý: Các đơn ứng tuyển đã nộp với CV này vẫn được lưu trữ an toàn trong lịch sử tuyển dụng.
           </p>
-          {error && <p className="mt-1 text-[11px] text-danger font-medium">{error}</p>}
+          {error && <p className="mt-1 text-label-sm text-danger font-medium">{error}</p>}
         </div>
       </div>
       <div className="flex items-center gap-2 pt-1">
