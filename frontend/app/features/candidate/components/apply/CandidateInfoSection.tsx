@@ -30,7 +30,7 @@ export function CandidateInfoSection({
               Hồ sơ được liên kết trực tiếp với tài khoản của bạn
             </p>
           </div>
-          <div className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/60 text-emerald-700 text-xs font-semibold flex items-center gap-1.5">
+          <div className="px-3 py-1 rounded-full bg-success/10 border border-success/30 text-success-text text-xs font-semibold flex items-center gap-1.5">
             <IconCheck size={14} /> Đã xác thực
           </div>
         </div>

@@ -30,7 +30,7 @@ export function ApplicationRow({ application, onViewDetail, onWithdraw }: Applic
   const canWithdraw = (CAN_WITHDRAW_STATUSES as readonly string[]).includes(application.status);
 
   return (
-    <div className="group p-1 rounded-[2rem] bg-navy/5 border border-navy/10 hover:border-navy/20 hover:shadow-md transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]">
+    <div className="group p-1 rounded-[2rem] bg-navy/5 border border-navy/10 hover:border-navy/20 hover:shadow-md transition-colors duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]">
       <div className="p-5 sm:p-6 bg-white rounded-[calc(2rem-0.25rem)] shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)]">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           {/* Main Info: Logo + Title + Company + Location */}
@@ -79,8 +79,8 @@ export function ApplicationRow({ application, onViewDetail, onWithdraw }: Applic
                 {application.matchScore != null && (
                   <>
                     <span>•</span>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-400/30 text-amber-800 text-[11px] font-bold">
-                      <IconSparkles size={12} className="text-amber-600" />
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-warning/10 border border-warning/30 text-warning-text text-label-sm font-bold">
+                      <IconSparkles size={12} className="text-warning-text" />
                       {application.matchScore}% Match
                     </span>
                   </>
@@ -95,7 +95,7 @@ export function ApplicationRow({ application, onViewDetail, onWithdraw }: Applic
               <button
                 type="button"
                 onClick={() => onWithdraw(application.id)}
-                className="px-3.5 py-2 rounded-full border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors"
+                className="px-3.5 py-2 rounded-full border border-danger/30 text-xs font-semibold text-danger hover:bg-danger/10 transition-colors"
               >
                 Rút đơn
               </button>
@@ -104,7 +104,7 @@ export function ApplicationRow({ application, onViewDetail, onWithdraw }: Applic
             <button
               type="button"
               onClick={() => onViewDetail(application.id)}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-navy text-xs font-semibold text-white shadow-xs hover:bg-navy-secondary active:scale-[0.98] transition-all"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-navy text-xs font-semibold text-white shadow-xs hover:bg-navy-secondary active:scale-[0.98] transition-colors"
             >
               <IconEye size={15} />
               <span>Xem chi tiết</span>

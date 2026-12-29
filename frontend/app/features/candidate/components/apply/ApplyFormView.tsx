@@ -179,7 +179,7 @@ export function ApplyFormView({ jobId }: ApplyFormViewProps) {
       <div className="mx-auto max-w-xl py-20 px-4 text-center">
         <div className="p-1.5 rounded-[2rem] bg-navy/5 border border-navy/10 shadow-sm">
           <div className="p-10 bg-white rounded-[calc(2rem-0.375rem)] flex flex-col items-center">
-            <div className="w-14 h-14 rounded-full bg-rose-50 flex items-center justify-center text-rose-500 mb-4">
+            <div className="w-14 h-14 rounded-full bg-danger/10 flex items-center justify-center text-danger mb-4">
               <IconAlertCircle size={32} stroke={1.5} />
             </div>
             <h2 className="text-xl font-bold text-navy">Không tìm thấy thông tin việc làm</h2>
@@ -188,7 +188,7 @@ export function ApplyFormView({ jobId }: ApplyFormViewProps) {
             </p>
             <Link
               to="/jobs"
-              className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-navy text-white text-sm font-medium hover:bg-navy-secondary transition-all"
+              className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-navy text-white text-sm font-medium hover:bg-navy-secondary transition-colors"
             >
               <IconArrowLeft size={16} /> Quay lại danh sách việc làm
             </Link>
@@ -220,7 +220,7 @@ export function ApplyFormView({ jobId }: ApplyFormViewProps) {
         </nav>
 
         {/* Header summary card with double-bezel */}
-        <div className="p-1.5 rounded-[2rem] bg-navy/5 border border-navy/10 shadow-sm mb-8 transition-all">
+        <div className="p-1.5 rounded-[2rem] bg-navy/5 border border-navy/10 shadow-sm mb-8 transition-colors">
           <div className="p-6 sm:p-8 bg-white rounded-[calc(2rem-0.375rem)] shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-4">
@@ -236,7 +236,7 @@ export function ApplyFormView({ jobId }: ApplyFormViewProps) {
                   </div>
                 )}
                 <div>
-                  <div className="inline-flex items-center gap-2 rounded-full px-2.5 py-0.5 bg-navy/5 text-navy text-[10px] uppercase tracking-[0.15em] font-semibold mb-1">
+                  <div className="inline-flex items-center gap-2 rounded-full px-2.5 py-0.5 bg-navy/5 text-navy text-label-sm uppercase tracking-[0.15em] font-semibold mb-1">
                     Đang tuyển dụng
                   </div>
                   <h1 className="text-xl sm:text-2xl font-bold text-navy leading-tight">
@@ -254,8 +254,8 @@ export function ApplyFormView({ jobId }: ApplyFormViewProps) {
               </div>
 
               {/* Salary badge */}
-              <div className="self-start sm:self-center px-4 py-2 rounded-2xl bg-amber-50/70 border border-amber-200/50 text-right">
-                <p className="text-[11px] font-medium text-amber-800 uppercase tracking-wider flex items-center gap-1">
+              <div className="self-start sm:self-center px-4 py-2 rounded-2xl bg-warning/10 border border-warning/25 text-right">
+                <p className="text-label-sm font-medium text-warning-text uppercase tracking-wider flex items-center gap-1">
                   <IconCoin size={14} /> Mức lương
                 </p>
                 <p className="text-base font-bold text-navy">
@@ -312,7 +312,7 @@ export function ApplyFormView({ jobId }: ApplyFormViewProps) {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
             <Link
               to={`/jobs/${jobId}`}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-sm font-semibold text-ink-variant hover:text-navy hover:bg-navy/5 transition-all"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-sm font-semibold text-ink-variant hover:text-navy hover:bg-navy/5 transition-colors"
             >
               <IconArrowLeft size={16} /> Quay lại chi tiết việc làm
             </Link>
@@ -320,7 +320,7 @@ export function ApplyFormView({ jobId }: ApplyFormViewProps) {
             <button
               type="submit"
               disabled={applyMutation.isPending || !selectedCvId}
-              className="group w-full sm:w-auto inline-flex items-center justify-between gap-5 rounded-full bg-navy px-8 py-3.5 text-sm font-semibold text-white shadow-lg hover:bg-navy-secondary active:scale-[0.98] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="group w-full sm:w-auto inline-flex items-center justify-between gap-5 rounded-full bg-navy px-8 py-3.5 text-sm font-semibold text-white shadow-lg hover:bg-navy-secondary active:scale-[0.98] transition-colors duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span>{applyMutation.isPending ? "Đang gửi hồ sơ..." : "Xác nhận nộp đơn"}</span>
               <span className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center transition-transform duration-300 group-hover:translate-x-1">

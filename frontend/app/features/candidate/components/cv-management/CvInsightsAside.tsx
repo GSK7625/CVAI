@@ -22,7 +22,7 @@ export function CvInsightsAside() {
 
         <div className="space-y-3 pt-1">
           <div className="flex items-start gap-3 text-xs text-ink-variant leading-relaxed">
-            <span className="w-5 h-5 rounded-full bg-navy/8 text-navy font-bold flex items-center justify-center shrink-0 text-[10px]">
+            <span className="w-5 h-5 rounded-full bg-navy/8 text-navy font-bold flex items-center justify-center shrink-0 text-label-sm">
               1
             </span>
             <div>
@@ -32,7 +32,7 @@ export function CvInsightsAside() {
           </div>
 
           <div className="flex items-start gap-3 text-xs text-ink-variant leading-relaxed">
-            <span className="w-5 h-5 rounded-full bg-navy/8 text-navy font-bold flex items-center justify-center shrink-0 text-[10px]">
+            <span className="w-5 h-5 rounded-full bg-navy/8 text-navy font-bold flex items-center justify-center shrink-0 text-label-sm">
               2
             </span>
             <div>
@@ -42,7 +42,7 @@ export function CvInsightsAside() {
           </div>
 
           <div className="flex items-start gap-3 text-xs text-ink-variant leading-relaxed">
-            <span className="w-5 h-5 rounded-full bg-navy/8 text-navy font-bold flex items-center justify-center shrink-0 text-[10px]">
+            <span className="w-5 h-5 rounded-full bg-navy/8 text-navy font-bold flex items-center justify-center shrink-0 text-label-sm">
               3
             </span>
             <div>
@@ -66,7 +66,7 @@ export function CvInsightsAside() {
 
         <Link
           to="/jobs"
-          className="inline-flex items-center justify-between w-full px-4 py-2.5 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-secondary transition-all active:scale-[0.98] shadow-xs"
+          className="inline-flex items-center justify-between w-full px-4 py-2.5 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-secondary transition-colors active:scale-[0.98] shadow-xs"
         >
           <span>Tìm việc phù hợp</span>
           <IconArrowRight size={16} />
@@ -78,7 +78,7 @@ export function CvInsightsAside() {
           <IconLock size={15} className="text-ink-muted" />
           <span>Bảo mật thông tin</span>
         </div>
-        <p className="text-[11px] text-ink-muted leading-relaxed">
+        <p className="text-label-sm text-ink-muted leading-relaxed">
           Hồ sơ của bạn được lưu trữ an toàn. Chỉ những nhà tuyển dụng của các vị trí việc làm bạn chủ động ứng tuyển mới có quyền xem thông tin liên hệ.
         </p>
       </section>

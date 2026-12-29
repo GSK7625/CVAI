@@ -73,7 +73,7 @@ export const JobListFilters = memo(function JobListFilters({
       </div>
 
       {import.meta.env.DEV && masterData?.isDemoFallback && (
-        <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-medium text-amber-700">
+        <div className="rounded-lg border border-warning/20 bg-warning/10 px-2.5 py-1.5 text-label-sm font-medium text-warning-text">
           ⚡ Chế độ demo: Đang dùng bộ lọc mẫu
         </div>
       )}
@@ -99,7 +99,7 @@ export const JobListFilters = memo(function JobListFilters({
                   name="category"
                   checked={!categoryId}
                   onChange={() => onFilterChange({ categoryId: undefined })}
-                  className="accent-[#0B132B]"
+                  className="accent-navy"
                 />
                 <span className={!categoryId ? "font-semibold text-navy" : "text-ink-variant"}>
                   Tất cả ngành nghề
@@ -116,7 +116,7 @@ export const JobListFilters = memo(function JobListFilters({
                     name="category"
                     checked={categoryId === cat.id}
                     onChange={() => onFilterChange({ categoryId: cat.id })}
-                    className="accent-[#0B132B]"
+                    className="accent-navy"
                   />
                   <span className={categoryId === cat.id ? "font-semibold text-navy" : "text-ink-variant"}>
                     {cat.name}
@@ -146,7 +146,7 @@ export const JobListFilters = memo(function JobListFilters({
                       onChange={() =>
                         onFilterChange({ salaryMin: sal.min, salaryMax: sal.max })
                       }
-                      className="accent-[#0B132B]"
+                      className="accent-navy"
                     />
                     <span className={active ? "font-semibold text-navy" : "text-ink-variant"}>
                       {sal.label}
@@ -169,7 +169,7 @@ export const JobListFilters = memo(function JobListFilters({
                   name="employmentType"
                   checked={!employmentTypeId}
                   onChange={() => onFilterChange({ employmentTypeId: undefined })}
-                  className="accent-[#0B132B]"
+                  className="accent-navy"
                 />
                 <span className={!employmentTypeId ? "font-semibold text-navy" : "text-ink-variant"}>
                   Tất cả hình thức
@@ -186,7 +186,7 @@ export const JobListFilters = memo(function JobListFilters({
                     name="employmentType"
                     checked={employmentTypeId === type.id}
                     onChange={() => onFilterChange({ employmentTypeId: type.id })}
-                    className="accent-[#0B132B]"
+                    className="accent-navy"
                   />
                   <span className={employmentTypeId === type.id ? "font-semibold text-navy" : "text-ink-variant"}>
                     {type.name}

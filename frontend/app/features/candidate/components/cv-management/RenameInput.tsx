@@ -83,7 +83,7 @@ export function RenameInput({ initial, cvId, onDone }: RenameInputProps) {
           <IconX size={16} />
         </button>
       </div>
-      {error && <p className="text-[11px] text-danger font-medium px-1">{error}</p>}
+      {error && <p className="text-label-sm text-danger font-medium px-1">{error}</p>}
     </div>
   );
 }

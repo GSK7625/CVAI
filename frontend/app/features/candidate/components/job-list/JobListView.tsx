@@ -240,8 +240,8 @@ export function JobListView() {
             </span>
           )}
           {import.meta.env.DEV && query.data?.isDemoFallback && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-label-sm font-semibold text-amber-700">
-              <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-warning/10 px-2.5 py-0.5 text-label-sm font-semibold text-warning-text">
+              <span className="h-2 w-2 rounded-full bg-warning animate-pulse" />
               Chế độ Demo (Backend offline)
             </span>
           )}

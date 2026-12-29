@@ -42,7 +42,7 @@ export function JobDetailCompanyCard({ job }: JobDetailCompanyCardProps) {
         <div className="min-w-0 flex-1">
           <h4 className="truncate font-bold text-navy">{job.company}</h4>
           {job.verified && (
-            <span className="mt-0.5 inline-flex items-center gap-1 text-label-sm font-medium text-emerald-600">
+            <span className="mt-0.5 inline-flex items-center gap-1 text-label-sm font-medium text-success-text">
               <IconCheck size={14} stroke={2.5} /> Đã xác thực
             </span>
           )}

@@ -57,7 +57,7 @@ export function ApplicationDetailModal({
                     onWithdraw(applicationId);
                   }
                 }}
-                className="px-4 py-2 rounded-full border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-full border border-danger/30 text-xs font-semibold text-danger hover:bg-danger/10 transition-colors cursor-pointer"
               >
                 Rút đơn ứng tuyển
               </button>
@@ -128,7 +128,7 @@ export function ApplicationDetailModal({
             <div className="flex flex-col items-start sm:items-end gap-2">
               <StatusBadgeVn status={detail.status} size="md" />
               {detail.matchScore != null && (
-                <span className="px-2.5 py-0.5 rounded-full bg-navy text-white text-[11px] font-bold shadow-2xs">
+                <span className="px-2.5 py-0.5 rounded-full bg-navy text-white text-label-sm font-bold shadow-2xs">
                   {detail.matchScore}% Phù hợp
                 </span>
               )}
@@ -183,15 +183,15 @@ export function ApplicationDetailModal({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3 rounded-xl bg-white border border-emerald-200/50">
-                  <span className="text-[11px] font-semibold text-emerald-800 block mb-1.5">
+                <div className="p-3 rounded-xl bg-white border border-success/25">
+                  <span className="text-label-sm font-semibold text-success-text block mb-1.5">
                     Kỹ năng tương thích ({detail.matchedSkills?.length || 0})
                   </span>
                   <div className="flex flex-wrap gap-1">
                     {detail.matchedSkills?.map((s) => (
                       <span
                         key={s}
-                        className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-[11px] border border-emerald-200"
+                        className="px-2 py-0.5 rounded-md bg-success/10 text-success-text text-label-sm border border-success/30"
                       >
                         {s}
                       </span>
@@ -199,8 +199,8 @@ export function ApplicationDetailModal({
                   </div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-white border border-amber-200/50">
-                  <span className="text-[11px] font-semibold text-amber-800 block mb-1.5">
+                <div className="p-3 rounded-xl bg-white border border-warning/25">
+                  <span className="text-label-sm font-semibold text-warning-text block mb-1.5">
                     Kỹ năng cần trau dồi ({detail.missingSkills?.length || 0})
                   </span>
                   <div className="flex flex-wrap gap-1">
@@ -208,7 +208,7 @@ export function ApplicationDetailModal({
                       detail.missingSkills.map((s) => (
                         <span
                           key={s}
-                          className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 text-[11px] border border-amber-200"
+                          className="px-2 py-0.5 rounded-md bg-warning/10 text-warning-text text-label-sm border border-warning/30"
                         >
                           {s}
                         </span>
@@ -242,11 +242,11 @@ export function ApplicationDetailModal({
                 <div className="text-xs">
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-navy">Nộp hồ sơ thành công</span>
-                    <span className="text-ink-muted text-[11px]">
+                    <span className="text-ink-muted text-label-sm">
                       {new Date(detail.appliedAt).toLocaleString("vi-VN")}
                     </span>
                   </div>
-                  <p className="text-ink-variant text-[11px] mt-0.5">
+                  <p className="text-ink-variant text-label-sm mt-0.5">
                     Hồ sơ đã được gửi đến nhà tuyển dụng {detail.companyName}.
                   </p>
                 </div>
@@ -259,12 +259,12 @@ export function ApplicationDetailModal({
                   <div className="text-xs">
                     <div className="flex items-center gap-2 flex-wrap">
                       <StatusBadgeVn status={item.toStatus} size="sm" />
-                      <span className="text-ink-muted text-[11px]">
+                      <span className="text-ink-muted text-label-sm">
                         {new Date(item.changedAt).toLocaleString("vi-VN")}
                       </span>
                     </div>
                     {item.reason && (
-                      <p className="text-ink-variant text-[11px] mt-1 p-2 rounded-lg bg-surface-low/80 border border-navy/5">
+                      <p className="text-ink-variant text-label-sm mt-1 p-2 rounded-lg bg-surface-low/80 border border-navy/5">
                         {item.reason}
                       </p>
                     )}
