@@ -101,6 +101,10 @@ namespace FutureCV.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatedAt")
+                        .IsDescending()
+                        .HasDatabaseName("ix_audit_logs_created_at");
+
                     b.HasIndex("UserId");
 
                     b.HasIndex("EntityType", "EntityId");
@@ -738,6 +742,10 @@ namespace FutureCV.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ApprovalStatus", "IsActive");
 
+                    b.HasIndex("ApprovalStatus", "IsActive", "IsBanned", "IsDeleted", "CreatedAt")
+                        .IsDescending(false, false, false, false, true)
+                        .HasDatabaseName("ix_jobs_public_listing");
+
                     b.ToTable("Jobs", (string)null);
                 });
 
@@ -815,6 +823,11 @@ namespace FutureCV.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CandidateId", "JobId")
                         .IsUnique();
+
+                    b.HasIndex("JobId", "MatchScore", "AppliedAt")
+                        .IsDescending(false, true, true)
+                        .HasDatabaseName("ix_job_applications_ranking")
+                        .HasFilter("\"IsDeleted\" = FALSE");
 
                     b.ToTable("Applications", (string)null);
                 });

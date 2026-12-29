@@ -96,5 +96,8 @@ public class JobConfiguration : IEntityTypeConfiguration<Job>
         builder.HasIndex(j => j.CategoryId);
         builder.HasIndex(j => j.LocationId);
         builder.HasIndex(j => new { j.ApprovalStatus, j.IsActive });
+        builder.HasIndex(j => new { j.ApprovalStatus, j.IsActive, j.IsBanned, j.IsDeleted, j.CreatedAt })
+            .IsDescending(false, false, false, false, true)
+            .HasDatabaseName("ix_jobs_public_listing");
     }
 }
