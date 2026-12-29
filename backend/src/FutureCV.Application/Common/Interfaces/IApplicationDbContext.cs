@@ -32,6 +32,7 @@ public interface IApplicationDbContext
     DbSet<EmploymentType> EmploymentTypes { get; }
     DbSet<Job> Jobs { get; }
     DbSet<JobSkill> JobSkills { get; }
+    DbSet<JobMatchCache> JobMatchCaches { get; }
     DbSet<JobApplication> Applications { get; }
     DbSet<ApplicationStatusHistory> ApplicationStatusHistories { get; }
     DbSet<JobReport> JobReports { get; }

@@ -107,8 +107,8 @@ venv/
 htmlcov/
 .coverage
 
-# Documentation / Local docs
-DOCS/
-
 # Downloaded CPU inference models
 /models/
+
+# Local frontend design assets / notes
+/frontend/Docs/

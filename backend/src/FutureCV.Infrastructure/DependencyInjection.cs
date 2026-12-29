@@ -121,6 +121,8 @@ public static class DependencyInjection
             client.BaseAddress = new Uri((configuration["EvidenceAi:BaseUrl"] ?? "http://127.0.0.1:8001").TrimEnd('/') + "/");
             client.Timeout = TimeSpan.FromSeconds(60);
         }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+
+        services.AddScoped<IUnifiedAiMatchingService, UnifiedAiMatchingAdapter>();
         return services;
     }
 }

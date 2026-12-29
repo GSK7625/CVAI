@@ -97,12 +97,24 @@ public class IdentityService : IIdentityService
         if (targetUser is null)
             return ServiceResult.NotFound<bool>("Target user not found.");
 
+        if (!targetUser.LockoutEnabled)
+        {
+            var enableLockoutResult = await _userManager.SetLockoutEnabledAsync(targetUser, true);
+            if (!enableLockoutResult.Succeeded)
+            {
+                var enableErr = string.Join("; ", enableLockoutResult.Errors.Select(e => e.Description));
+                return ServiceResult.Failure<bool>($"Failed to enable lockout for user: {enableErr}");
+            }
+        }
+
         var lockResult = await _userManager.SetLockoutEndDateAsync(targetUser, DateTimeOffset.MaxValue);
         if (!lockResult.Succeeded)
         {
             var errorMsg = string.Join("; ", lockResult.Errors.Select(e => e.Description));
             return ServiceResult.Failure<bool>($"Failed to lock user: {errorMsg}");
         }
+
+        await _userManager.UpdateSecurityStampAsync(targetUser);
 
         return ServiceResult.Success(true);
     }

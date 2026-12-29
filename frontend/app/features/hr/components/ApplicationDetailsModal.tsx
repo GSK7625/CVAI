@@ -13,8 +13,18 @@ import {
   useUpdateApplicationStatus,
 } from "../hooks/useRecruiterApplications";
 import { hrService } from "../services/hrService";
-import type { UpdatableApplicationStatus } from "../types";
-import { ApplicationStatusBadge, applicationStatusLabels, updatableApplicationStatuses } from "./ApplicationStatusBadge";
+import type { ApplicationStatus, UpdatableApplicationStatus } from "../types";
+import { ApplicationStatusBadge, applicationStatusLabels } from "./ApplicationStatusBadge";
+
+const NEXT_ALLOWED_STATUSES: Record<ApplicationStatus, UpdatableApplicationStatus[]> = {
+  Applied: ["Screening", "Interview", "Rejected"],
+  Screening: ["Interview", "Offer", "Rejected"],
+  Interview: ["Offer", "Hired", "Rejected"],
+  Offer: ["Hired", "Rejected"],
+  Hired: [],
+  Rejected: [],
+  Withdrawn: [],
+};
 
 export function ApplicationDetailsModal({ applicationId, onClose }: { applicationId: string | null; onClose: () => void }) {
   const applicationQuery = useRecruiterApplication(applicationId);
@@ -28,7 +38,8 @@ export function ApplicationDetailsModal({ applicationId, onClose }: { applicatio
   useEffect(() => {
     const application = applicationQuery.data;
     if (!application) return;
-    if (application.status !== "Withdrawn") setStatus(application.status);
+    const allowed = NEXT_ALLOWED_STATUSES[application.status] ?? [];
+    if (allowed.length > 0) setStatus(allowed[0]);
     setReason("");
     setReasonError(undefined);
   }, [applicationQuery.data]);
@@ -149,70 +160,82 @@ export function ApplicationDetailsModal({ applicationId, onClose }: { applicatio
             </div>
 
             {/* Status Update Form */}
-            <form onSubmit={saveStatus} className="rounded-default border border-border-subtle bg-surface p-3.5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h4 className="text-xs font-bold text-navy uppercase tracking-wider">Cập nhật trạng thái</h4>
-                {application.status === "Withdrawn" && (
-                  <span className="text-xs text-rose-500 font-medium">Đã rút hồ sơ</span>
-                )}
-              </div>
-
-              {application.status === "Withdrawn" ? (
-                <p className="text-xs text-ink-muted">Ứng viên đã rút hồ sơ nên không thể cập nhật trạng thái.</p>
-              ) : (
-                <div className="space-y-2.5">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div>
-                      <label htmlFor="application-status" className="block text-[11px] font-medium text-ink mb-1">
-                        Trạng thái mới
-                      </label>
-                      <select
-                        id="application-status"
-                        value={status}
-                        onChange={(event) => setStatus(event.target.value as UpdatableApplicationStatus)}
-                        className="h-9 w-full rounded-default border border-border-strong bg-white px-2.5 text-xs text-ink focus:border-gold outline-none"
-                      >
-                        {updatableApplicationStatuses.map((value) => (
-                          <option key={value} value={value}>
-                            {applicationStatusLabels[value]}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label htmlFor="application-reason" className="block text-[11px] font-medium text-ink mb-1">
-                        Lý do / ghi chú <span className="text-ink-muted">(tùy chọn)</span>
-                      </label>
-                      <input
-                        id="application-reason"
-                        type="text"
-                        maxLength={500}
-                        placeholder="Nhập lý do thay đổi..."
-                        value={reason}
-                        onChange={(event) => setReason(event.target.value)}
-                        className="h-9 w-full rounded-default border border-border-strong bg-white px-2.5 text-xs text-ink focus:border-gold outline-none"
-                      />
-                    </div>
+            {(() => {
+              const allowedNextStatuses = NEXT_ALLOWED_STATUSES[application.status] ?? [];
+              return (
+                <form onSubmit={saveStatus} className="rounded-default border border-border-subtle bg-surface p-3.5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs font-bold text-navy uppercase tracking-wider">Cập nhật trạng thái</h4>
+                    {application.status === "Withdrawn" && (
+                      <span className="text-xs text-rose-500 font-medium">Đã rút hồ sơ</span>
+                    )}
+                    {allowedNextStatuses.length === 0 && application.status !== "Withdrawn" && (
+                      <span className="text-xs text-ink-muted font-medium">Trạng thái kết thúc</span>
+                    )}
                   </div>
 
-                  {reasonError && (
-                    <p role="alert" className="text-xs text-danger">{reasonError}</p>
+                  {allowedNextStatuses.length === 0 ? (
+                    <p className="text-xs text-ink-muted">
+                      {application.status === "Withdrawn"
+                        ? "Ứng viên đã rút hồ sơ nên không thể cập nhật trạng thái."
+                        : "Hồ sơ đã ở trạng thái kết thúc, không thể cập nhật thêm."}
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label htmlFor="application-status" className="block text-[11px] font-medium text-ink mb-1">
+                            Trạng thái mới
+                          </label>
+                          <select
+                            id="application-status"
+                            value={allowedNextStatuses.includes(status) ? status : allowedNextStatuses[0]}
+                            onChange={(event) => setStatus(event.target.value as UpdatableApplicationStatus)}
+                            className="h-9 w-full rounded-default border border-border-strong bg-white px-2.5 text-xs text-ink focus:border-gold outline-none"
+                          >
+                            {allowedNextStatuses.map((value) => (
+                              <option key={value} value={value}>
+                                {applicationStatusLabels[value]}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label htmlFor="application-reason" className="block text-[11px] font-medium text-ink mb-1">
+                            Lý do / ghi chú <span className="text-ink-muted">(tùy chọn)</span>
+                          </label>
+                          <input
+                            id="application-reason"
+                            type="text"
+                            maxLength={500}
+                            placeholder="Nhập lý do thay đổi..."
+                            value={reason}
+                            onChange={(event) => setReason(event.target.value)}
+                            className="h-9 w-full rounded-default border border-border-strong bg-white px-2.5 text-xs text-ink focus:border-gold outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      {reasonError && (
+                        <p role="alert" className="text-xs text-danger">{reasonError}</p>
+                      )}
+
+                      <div className="flex justify-end pt-0.5">
+                        <Button
+                          type="submit"
+                          size="sm"
+                          disabled={updateStatus.isPending}
+                          className="text-white"
+                        >
+                          {updateStatus.isPending ? "Đang cập nhật..." : "Cập nhật trạng thái"}
+                        </Button>
+                      </div>
+                    </div>
                   )}
-
-                  <div className="flex justify-end pt-0.5">
-                    <Button
-                      type="submit"
-                      size="sm"
-                      disabled={updateStatus.isPending}
-                      className="text-white"
-                    >
-                      {updateStatus.isPending ? "Đang cập nhật..." : "Cập nhật trạng thái"}
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </form>
+                </form>
+              );
+            })()}
 
             {/* Timeline */}
             <div className="pt-1">
