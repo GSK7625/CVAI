@@ -66,9 +66,6 @@ public interface ICandidateService
     Task<ServiceResult<bool>> DeleteCvAsync(
         Guid userId, Guid cvId, CancellationToken cancellationToken = default);
 
-    Task<ServiceResult<CvResponse>> SelectPrimaryCvAsync(
-        Guid userId, Guid cvId, CancellationToken cancellationToken = default);
-
     // --- Certificates ---
     Task<ServiceResult<CertificateResponse>> AddCertificateAsync(
         Guid userId, CertificateDto dto, CancellationToken cancellationToken = default);
@@ -89,20 +86,8 @@ public interface ICandidateService
     Task<ServiceResult<bool>> DeleteProjectAsync(
         Guid userId, Guid projectId, CancellationToken cancellationToken = default);
 
-    // --- Structured CV Data & AI Analysis (P2-UC04, P2-UC05, P2-UC06) ---
+    // --- Structured CV Data (read-only extracted data) ---
     Task<ServiceResult<CvStructuredDataResponse>> GetStructuredCvDataAsync(
-        Guid userId, Guid cvId, CancellationToken cancellationToken = default);
-
-    Task<ServiceResult<CvStructuredDataResponse>> UpdateStructuredCvDataAsync(
-        Guid userId, Guid cvId, UpdateStructuredCvDataRequest request, CancellationToken cancellationToken = default);
-
-    Task<ServiceResult<CvStructuredDataResponse>> RevertStructuredCvDataAsync(
-        Guid userId, Guid cvId, CancellationToken cancellationToken = default);
-
-    Task<ServiceResult<CvAnalysisResponse>> GetCvAnalysisAsync(
-        Guid userId, Guid cvId, CancellationToken cancellationToken = default);
-
-    Task<ServiceResult<CvAnalysisResponse>> AnalyzeCvAsync(
         Guid userId, Guid cvId, CancellationToken cancellationToken = default);
 
     Task<ServiceResult<bool>> ProcessAiCvCallbackAsync(

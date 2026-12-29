@@ -122,18 +122,18 @@ export const PublicHeader = memo(function PublicHeader() {
               )}
             </div>
 
-            {/* 2. Menu Tạo CV + Dropdown */}
+            {/* 2. Menu CV + Dropdown */}
             <div
               className="relative"
               onMouseEnter={handleCvMouseEnter}
               onMouseLeave={handleCvMouseLeave}
             >
               <Link
-                to="/cv/templates"
+                to="/cv/upload"
                 className={`flex items-center gap-1.5 px-3.5 py-2.5 text-label font-semibold transition-all duration-200 ${cvDropdownOpen ? "text-gold" : "text-navy hover:text-gold"
                   }`}
               >
-                <span>Tạo CV</span>
+                <span>Hồ sơ CV</span>
                 {cvDropdownOpen ? (
                   <IconChevronUp size={16} stroke={2.2} className="text-gold transition-transform" />
                 ) : (

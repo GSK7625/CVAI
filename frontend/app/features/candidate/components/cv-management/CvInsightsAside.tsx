@@ -1,16 +1,14 @@
 /**
  * @file CvInsightsAside.tsx
- * @description Cột phụ bên phải trang Quản lý CV: Mẹo tối ưu hồ sơ, CV Builder trực tuyến, và Bảo mật thông tin.
- * Design: Midnight & Gold, @tabler/icons-react.
+ * @description Cột phụ bên phải trang Quản lý CV: Mẹo tối ưu hồ sơ, đối chiếu việc làm và bảo mật thông tin.
  */
 
 import { Link } from "react-router";
-import { IconSparkles, IconTemplate, IconArrowRight, IconLock } from "@tabler/icons-react";
+import { IconSparkles, IconArrowRight, IconLock, IconSearch } from "@tabler/icons-react";
 
 export function CvInsightsAside() {
   return (
     <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-8">
-      {/* Widget 1: Lời khuyên tối ưu CV */}
       <section className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-xs space-y-4">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-xl bg-gold/15 flex items-center justify-center text-gold">
@@ -28,8 +26,8 @@ export function CvInsightsAside() {
               1
             </span>
             <div>
-              <strong className="text-navy block">Đặt 1 CV làm hồ sơ chính</strong>
-              Hệ thống tự động tính điểm phù hợp (% match) khi bạn duyệt các tin tuyển dụng.
+              <strong className="text-navy block">Dùng tệp PDF có thể bôi chọn chữ</strong>
+              Tránh tải bản scan dạng ảnh để AI trích xuất chính xác kỹ năng, kinh nghiệm và học vấn.
             </div>
           </div>
 
@@ -38,8 +36,8 @@ export function CvInsightsAside() {
               2
             </span>
             <div>
-              <strong className="text-navy block">Kiểm tra điểm chất lượng</strong>
-              Bấm "Xem điểm đánh giá" trên từng thẻ CV để xem điểm mạnh, điểm yếu và các kỹ năng gợi ý bổ sung.
+              <strong className="text-navy block">Đối chiếu với từng vị trí (JD)</strong>
+              Mở chi tiết việc làm để xem điểm phù hợp, bằng chứng đối chiếu và kỹ năng CV chưa thể hiện.
             </div>
           </div>
 
@@ -49,34 +47,32 @@ export function CvInsightsAside() {
             </span>
             <div>
               <strong className="text-navy block">Cập nhật định kỳ</strong>
-              Bổ sung các dự án và kinh nghiệm mới nhất để tăng cơ hội nhận được lời mời phỏng vấn.
+              Tải lên PDF mới để thay thế CV hiện tại khi bạn bổ sung dự án hoặc kinh nghiệm mới.
             </div>
           </div>
         </div>
       </section>
 
-      {/* Widget 2: Khám phá CV Builder Trực Tuyến */}
       <section className="rounded-2xl border border-gold/30 bg-gradient-to-br from-gold/10 via-surface to-navy/5 p-6 shadow-xs space-y-4">
         <div className="space-y-2">
-          <div className="w-10 h-10 rounded-xl bg-gold text-white flex items-center justify-center shadow-xs">
-            <IconTemplate size={22} />
+          <div className="w-10 h-10 rounded-xl bg-navy text-white flex items-center justify-center shadow-xs">
+            <IconSearch size={20} />
           </div>
-          <h2 className="text-base font-bold text-navy">CV Builder trực tuyến</h2>
+          <h2 className="text-base font-bold text-navy">Đối chiếu CV với việc làm</h2>
           <p className="text-xs text-ink-variant leading-relaxed">
-            Bạn muốn tạo bản CV mới ấn tượng? Khám phá thư viện mẫu CV đa ngành nghề, biên tập trực quan và đồng bộ tức thì lên hệ thống.
+            Khám phá các vị trí đang tuyển dụng để AI tính điểm phù hợp và chỉ ra kỹ năng CV chưa thể hiện theo từng JD.
           </p>
         </div>
 
         <Link
-          to="/cv/templates"
+          to="/jobs"
           className="inline-flex items-center justify-between w-full px-4 py-2.5 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-secondary transition-all active:scale-[0.98] shadow-xs"
         >
-          <span>Xem các mẫu CV đẹp</span>
+          <span>Tìm việc phù hợp</span>
           <IconArrowRight size={16} />
         </Link>
       </section>
 
-      {/* Widget 3: Bảo mật & Quyền riêng tư */}
       <section className="rounded-2xl border border-border-subtle bg-surface-low p-5 space-y-2.5">
         <div className="flex items-center gap-2 text-xs font-bold text-navy">
           <IconLock size={15} className="text-ink-muted" />

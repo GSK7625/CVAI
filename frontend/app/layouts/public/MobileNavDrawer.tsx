@@ -42,11 +42,11 @@ export function MobileNavDrawer({
           Việc làm
         </Link>
         <Link
-          to="/cv/templates"
+          to="/cv/upload"
           onClick={onClose}
           className="rounded px-3 py-2.5 text-navy hover:bg-surface-low hover:text-gold"
         >
-          Tạo CV
+          Hồ sơ CV
         </Link>
 
         <div className="my-2 h-px bg-border-subtle" />

@@ -98,26 +98,3 @@ def test_candidates_rank_endpoint():
     assert len(data["ranked_candidates"]) == 2
     assert data["ranked_candidates"][0]["rank"] == 1
     assert data["ranked_candidates"][0]["candidate_id"] == "c1"
-
-
-def test_career_chat_endpoint():
-    """Verify POST /api/v1/career/chat returns conversational advice."""
-    payload = {
-        "message": "Làm thế nào để cải thiện điểm phù hợp với công việc .NET Backend?",
-        "history": [],
-        "context": {
-            "candidate_id": "cand-001",
-            "cv": {
-                "full_name": "Phạm Văn E",
-                "skills": ["C#"],
-                "work_experience": [],
-                "education": [],
-            },
-        },
-    }
-    response = client.post("/api/v1/career/chat", json=payload)
-    assert response.status_code == 200
-    data = response.json()
-    assert "reply" in data
-    assert len(data["reply"]) > 0
-    assert "suggested_followups" in data

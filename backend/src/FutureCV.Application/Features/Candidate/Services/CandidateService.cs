@@ -341,6 +341,9 @@ public class CandidateService : ICandidateService
         if (file.SizeInBytes > CvMaxSizeBytes)
             return ServiceResult.Failure<CvResponse>($"CV file size must not exceed 5 MB.");
 
+        if (string.Equals(source?.Trim(), "Builder", StringComparison.OrdinalIgnoreCase))
+            return ServiceResult.Failure<CvResponse>("Tính năng soạn CV trực tuyến không thuộc phạm vi MVP.");
+
         // Read stream to byte array to allow both uploading to Cloudinary and parsing via AI
         byte[] fileBytes;
         using (var ms = new MemoryStream())
@@ -362,13 +365,16 @@ public class CandidateService : ICandidateService
                 $"Failed to upload CV: {ex.Message}", ServiceErrorType.Infrastructure);
         }
 
-        // If this is the first CV, auto-set as primary
-        var hasPrimary = await _context.CandidateCvs
-            .AnyAsync(cv => cv.CandidateId == candidate.Id && cv.IsPrimary && !cv.IsDeleted, cancellationToken);
+        // MVP rule: keep only 1 active PDF CV per candidate; uploading a new CV replaces existing ones.
+        var existingCvs = await _context.CandidateCvs
+            .Where(existing => existing.CandidateId == candidate.Id && !existing.IsDeleted)
+            .ToListAsync(cancellationToken);
 
-        var normalizedSource = string.Equals(source?.Trim(), "Builder", StringComparison.OrdinalIgnoreCase)
-            ? "Builder"
-            : "Upload";
+        foreach (var existing in existingCvs)
+        {
+            existing.IsPrimary = false;
+            existing.IsDeleted = true;
+        }
 
         var normalizedRawText = NormalizeOptionalRawText(rawText);
 
@@ -380,10 +386,10 @@ public class CandidateService : ICandidateService
             PublicId = publicId,
             FileType = "PDF",
             FileSizeBytes = file.SizeInBytes,
-            Source = normalizedSource,
+            Source = "Upload",
             ParseStatus = normalizedRawText is not null ? "TextExtracted" : "Pending",
             ParsedAt = normalizedRawText is not null ? DateTime.UtcNow : null,
-            IsPrimary = !hasPrimary,
+            IsPrimary = true,
         };
 
         try
@@ -449,27 +455,14 @@ public class CandidateService : ICandidateService
                         existingParser.ParsedAt = DateTime.UtcNow;
                     }
 
-                    var evaluation = new CvEvaluation
-                    {
-                        CvId = cv.Id,
-                        CvScore = analysis.CvScore,
-                        StrengthsJson = JsonSerializer.Serialize(analysis.Strengths ?? []),
-                        WeaknessesJson = JsonSerializer.Serialize(analysis.Weaknesses ?? []),
-                        ImprovementsJson = JsonSerializer.Serialize(analysis.ImprovementSuggestions ?? []),
-                        MissingSkillsJson = "[]",
-                        ModelVersion = "AI-v1",
-                        GeneratedAt = DateTime.UtcNow
-                    };
-                    _context.CvEvaluations.Add(evaluation);
-
                     cv.ParseStatus = "Parsed";
                     cv.ParsedAt = DateTime.UtcNow;
 
                     await _context.SaveChangesAsync(cancellationToken);
 
                     _logger?.LogInformation(
-                        "Automatically scanned and parsed CV {CvId} for candidate {CandidateId}. Score: {Score}",
-                        cv.Id, candidate.Id, analysis.CvScore);
+                        "Automatically scanned and parsed CV {CvId} for candidate {CandidateId}.",
+                        cv.Id, candidate.Id);
                 }
                 else
                 {
@@ -587,56 +580,6 @@ public class CandidateService : ICandidateService
             try { await _fileStorage.DeleteDocumentAsync(oldPublicId, cancellationToken); } catch { }
 
         return ServiceResult.Success(true);
-    }
-
-    public async Task<ServiceResult<CvResponse>> SelectPrimaryCvAsync(
-        Guid userId, Guid cvId, CancellationToken cancellationToken = default)
-    {
-        var (cv, error) = await FindCvWithOwnershipAsync(userId, cvId, cancellationToken);
-        if (error is not null) return error;
-
-        // Fast-path: If the selected CV is already primary, return immediately (Idempotent)
-        if (cv!.IsPrimary)
-            return ServiceResult.Success(MapToCvResponse(cv));
-
-        var candidate = await FindByUserIdAsync(userId, cancellationToken);
-        if (candidate is null)
-            return ServiceResult.NotFound<CvResponse>("Candidate profile not found.");
-
-        // Wrap operations in an explicit database transaction to guarantee atomicity and
-        // prevent Unique Filtered Index collision (IX_CandidateCvs_CandidateId_IsPrimary)
-        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
-        try
-        {
-            // Step 1: Unset any existing primary CV(s) for the candidate and persist immediately
-            // to release PostgreSQL unique filtered index constraint
-            var currentPrimaries = await _context.CandidateCvs
-                .Where(c => c.CandidateId == candidate.Id && c.Id != cvId && c.IsPrimary && !c.IsDeleted)
-                .ToListAsync(cancellationToken);
-
-            foreach (var p in currentPrimaries)
-            {
-                p.IsPrimary = false;
-            }
-
-            if (currentPrimaries.Count > 0)
-            {
-                await _context.SaveChangesAsync(cancellationToken);
-            }
-
-            // Step 2: Assign target CV as primary and persist
-            cv.IsPrimary = true;
-            await _context.SaveChangesAsync(cancellationToken);
-
-            // Commit the entire atomic unit of work
-            await transaction.CommitAsync(cancellationToken);
-            return ServiceResult.Success(MapToCvResponse(cv));
-        }
-        catch
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            throw;
-        }
     }
 
     // -------------------------------------------------------------------------
@@ -844,245 +787,6 @@ public class CandidateService : ICandidateService
         return ServiceResult.Success(response);
     }
 
-    public async Task<ServiceResult<CvStructuredDataResponse>> UpdateStructuredCvDataAsync(
-        Guid userId, Guid cvId, UpdateStructuredCvDataRequest request, CancellationToken cancellationToken = default)
-    {
-        var (cv, error) = await FindCvWithOwnershipAsync(userId, cvId, cancellationToken);
-        if (error is not null) return ServiceResult.Failure<CvStructuredDataResponse>(error.ErrorMessage ?? "CV not found.", error.ErrorType);
-
-        var parser = await _context.CvParsers
-            .FirstOrDefaultAsync(p => p.CvId == cvId, cancellationToken);
-
-        var json = JsonSerializer.Serialize(request.Data);
-
-        if (parser is null)
-        {
-            parser = new CvParser
-            {
-                CvId = cv!.Id,
-                RawText = json,
-                ParsedDataJson = json,
-                ModelVersion = "1.0",
-                ParsedAt = DateTime.UtcNow,
-                IsVerifiedByUser = true,
-                VerifiedAt = DateTime.UtcNow
-            };
-            _context.CvParsers.Add(parser);
-        }
-        else
-        {
-            if (string.IsNullOrWhiteSpace(parser.RawText))
-            {
-                parser.RawText = parser.ParsedDataJson ?? json;
-            }
-            parser.ParsedDataJson = json;
-            parser.IsVerifiedByUser = true;
-            parser.VerifiedAt = DateTime.UtcNow;
-        }
-
-        cv!.ParseStatus = "Parsed";
-        await _context.SaveChangesAsync(cancellationToken);
-
-        var response = new CvStructuredDataResponse(
-            cv.Id,
-            cv.Title,
-            cv.FileUrl,
-            cv.ParseStatus,
-            parser.IsVerifiedByUser,
-            parser.VerifiedAt,
-            request.Data,
-            parser.RawText
-        );
-
-        return ServiceResult.Success(response);
-    }
-
-    public async Task<ServiceResult<CvStructuredDataResponse>> RevertStructuredCvDataAsync(
-        Guid userId, Guid cvId, CancellationToken cancellationToken = default)
-    {
-        var (cv, error) = await FindCvWithOwnershipAsync(userId, cvId, cancellationToken);
-        if (error is not null) return ServiceResult.Failure<CvStructuredDataResponse>(error.ErrorMessage ?? "CV not found.", error.ErrorType);
-
-        var parser = await _context.CvParsers
-            .FirstOrDefaultAsync(p => p.CvId == cvId, cancellationToken);
-
-        if (parser is null || string.IsNullOrWhiteSpace(parser.RawText))
-            return ServiceResult.Failure<CvStructuredDataResponse>("No initial parsed data available to revert to.", ServiceErrorType.Validation);
-
-        parser.ParsedDataJson = parser.RawText;
-        parser.IsVerifiedByUser = false;
-        parser.VerifiedAt = null;
-
-        await _context.SaveChangesAsync(cancellationToken);
-
-        StructuredCvDataDto data;
-        try
-        {
-            data = JsonSerializer.Deserialize<StructuredCvDataDto>(parser.ParsedDataJson) ?? FallbackEmptyStructuredData();
-        }
-        catch
-        {
-            data = FallbackEmptyStructuredData();
-        }
-
-        var response = new CvStructuredDataResponse(
-            cv!.Id,
-            cv.Title,
-            cv.FileUrl,
-            cv.ParseStatus,
-            parser.IsVerifiedByUser,
-            parser.VerifiedAt,
-            data,
-            parser.RawText
-        );
-
-        return ServiceResult.Success(response);
-    }
-
-    public async Task<ServiceResult<CvAnalysisResponse>> GetCvAnalysisAsync(
-        Guid userId, Guid cvId, CancellationToken cancellationToken = default)
-    {
-        var (cv, error) = await FindCvWithOwnershipAsync(userId, cvId, cancellationToken);
-        if (error is not null) return ServiceResult.Failure<CvAnalysisResponse>(error.ErrorMessage ?? "CV not found.", error.ErrorType);
-
-        if (await NeedsVerifiedPdfDataAsync(cv!, cancellationToken))
-            return ServiceResult.Failure<CvAnalysisResponse>("Chưa có dữ liệu cấu trúc đã xác minh để chấm chất lượng PDF. Hãy chọn một việc làm để đối chiếu CV với yêu cầu tuyển dụng.");
-
-        var evaluation = await _context.CvEvaluations
-            .FirstOrDefaultAsync(e => e.CvId == cvId, cancellationToken);
-
-        if (evaluation is null)
-        {
-            // Auto-analyze CV if not yet evaluated
-            return await AnalyzeCvAsync(userId, cvId, cancellationToken);
-        }
-
-        var strengths = DeserializeList(evaluation.StrengthsJson);
-        var weaknesses = DeserializeList(evaluation.WeaknessesJson);
-        var improvements = DeserializeList(evaluation.ImprovementsJson);
-        var missingSkills = DeserializeList(evaluation.MissingSkillsJson);
-
-        var response = new CvAnalysisResponse(
-            cv!.Id,
-            evaluation.CvScore ?? 0,
-            strengths,
-            weaknesses,
-            improvements,
-            missingSkills,
-            evaluation.ModelVersion,
-            evaluation.GeneratedAt
-        );
-
-        return ServiceResult.Success(response);
-    }
-
-    public async Task<ServiceResult<CvAnalysisResponse>> AnalyzeCvAsync(
-        Guid userId, Guid cvId, CancellationToken cancellationToken = default)
-    {
-        var (cv, error) = await FindCvWithOwnershipAsync(userId, cvId, cancellationToken);
-        if (error is not null) return ServiceResult.Failure<CvAnalysisResponse>(error.ErrorMessage ?? "CV not found.", error.ErrorType);
-
-        if (await NeedsVerifiedPdfDataAsync(cv!, cancellationToken))
-            return ServiceResult.Failure<CvAnalysisResponse>("Chưa có dữ liệu cấu trúc đã xác minh để chấm chất lượng PDF. Hãy chọn một việc làm để đối chiếu CV với yêu cầu tuyển dụng.");
-
-        // Load structured data
-        var structuredDataResult = await GetStructuredCvDataAsync(userId, cvId, cancellationToken);
-        if (!structuredDataResult.IsSuccess || structuredDataResult.Data is null)
-            return ServiceResult.Failure<CvAnalysisResponse>("Could not load structured CV data for analysis.");
-
-        var data = structuredDataResult.Data.Data;
-
-        // Perform Quality Evaluation via AI Service with fallback to Rule-based Evaluation
-        int score = 0;
-        IReadOnlyList<string> strengths = [];
-        IReadOnlyList<string> weaknesses = [];
-        IReadOnlyList<string> improvements = [];
-        IReadOnlyList<string> missingSkills = [];
-        string modelVersion = "1.0";
-
-        var parser = await _context.CvParsers.FirstOrDefaultAsync(p => p.CvId == cvId, cancellationToken);
-        var rawTextToAnalyze = parser?.RawText ?? JsonSerializer.Serialize(data);
-
-        bool aiSuccess = false;
-        if (_aiCvClient != null && !string.IsNullOrWhiteSpace(rawTextToAnalyze))
-        {
-            try
-            {
-                var aiResult = await _aiCvClient.AnalyzeTextAsync(
-                    rawTextToAnalyze, cv!.CandidateId.ToString(), cancellationToken: cancellationToken);
-
-                if (aiResult.IsSuccess && aiResult.Data != null)
-                {
-                    score = aiResult.Data.CvScore;
-                    strengths = aiResult.Data.Strengths ?? [];
-                    weaknesses = aiResult.Data.Weaknesses ?? [];
-                    improvements = aiResult.Data.ImprovementSuggestions ?? [];
-                    missingSkills = [];
-                    modelVersion = "AI-v1";
-                    aiSuccess = true;
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger?.LogWarning(ex, "AI CV text re-analysis failed for CV {CvId}. Falling back to rule-based evaluation.", cvId);
-            }
-        }
-
-        if (!aiSuccess)
-        {
-            var ruleEval = EvaluateCvQuality(data);
-            score = ruleEval.Score;
-            strengths = ruleEval.Strengths;
-            weaknesses = ruleEval.Weaknesses;
-            improvements = ruleEval.Improvements;
-            missingSkills = ruleEval.MissingSkills;
-        }
-
-        var evaluation = await _context.CvEvaluations
-            .FirstOrDefaultAsync(e => e.CvId == cvId, cancellationToken);
-
-        if (evaluation is null)
-        {
-            evaluation = new CvEvaluation
-            {
-                CvId = cv!.Id,
-                CvScore = score,
-                StrengthsJson = JsonSerializer.Serialize(strengths),
-                WeaknessesJson = JsonSerializer.Serialize(weaknesses),
-                ImprovementsJson = JsonSerializer.Serialize(improvements),
-                MissingSkillsJson = JsonSerializer.Serialize(missingSkills),
-                ModelVersion = modelVersion,
-                GeneratedAt = DateTime.UtcNow
-            };
-            _context.CvEvaluations.Add(evaluation);
-        }
-        else
-        {
-            evaluation.CvScore = score;
-            evaluation.StrengthsJson = JsonSerializer.Serialize(strengths);
-            evaluation.WeaknessesJson = JsonSerializer.Serialize(weaknesses);
-            evaluation.ImprovementsJson = JsonSerializer.Serialize(improvements);
-            evaluation.MissingSkillsJson = JsonSerializer.Serialize(missingSkills);
-            evaluation.ModelVersion = modelVersion;
-            evaluation.GeneratedAt = DateTime.UtcNow;
-        }
-
-        await _context.SaveChangesAsync(cancellationToken);
-
-        var response = new CvAnalysisResponse(
-            cv!.Id,
-            score,
-            strengths,
-            weaknesses,
-            improvements,
-            missingSkills,
-            evaluation.ModelVersion,
-            evaluation.GeneratedAt
-        );
-
-        return ServiceResult.Success(response);
-    }
-
     public async Task<ServiceResult<bool>> ProcessAiCvCallbackAsync(
         Guid cvId, AiCvCallbackRequest request, CancellationToken cancellationToken = default)
     {
@@ -1121,35 +825,6 @@ public class CandidateService : ICandidateService
             }
         }
 
-        if (request.CvScore.HasValue)
-        {
-            var evaluation = await _context.CvEvaluations.FirstOrDefaultAsync(e => e.CvId == cvId, cancellationToken);
-            if (evaluation is null)
-            {
-                evaluation = new CvEvaluation
-                {
-                    CvId = cv.Id,
-                    CvScore = request.CvScore.Value,
-                    StrengthsJson = JsonSerializer.Serialize(request.Strengths ?? []),
-                    WeaknessesJson = JsonSerializer.Serialize(request.Weaknesses ?? []),
-                    ImprovementsJson = JsonSerializer.Serialize(request.Improvements ?? []),
-                    MissingSkillsJson = JsonSerializer.Serialize(request.MissingSkills ?? []),
-                    ModelVersion = "AI-v1",
-                    GeneratedAt = DateTime.UtcNow
-                };
-                _context.CvEvaluations.Add(evaluation);
-            }
-            else
-            {
-                evaluation.CvScore = request.CvScore.Value;
-                evaluation.StrengthsJson = JsonSerializer.Serialize(request.Strengths ?? []);
-                evaluation.WeaknessesJson = JsonSerializer.Serialize(request.Weaknesses ?? []);
-                evaluation.ImprovementsJson = JsonSerializer.Serialize(request.Improvements ?? []);
-                evaluation.MissingSkillsJson = JsonSerializer.Serialize(request.MissingSkills ?? []);
-                evaluation.GeneratedAt = DateTime.UtcNow;
-            }
-        }
-
         await _context.SaveChangesAsync(cancellationToken);
         return ServiceResult.Success(true);
     }
@@ -1157,14 +832,6 @@ public class CandidateService : ICandidateService
     // -------------------------------------------------------------------------
     // Private helpers — reusable across all methods
     // -------------------------------------------------------------------------
-
-    private async Task<bool> NeedsVerifiedPdfDataAsync(CandidateCv cv, CancellationToken cancellationToken)
-    {
-        if (_evidenceClient?.Enabled != true || cv.Source != "Upload") return false;
-        return !await _context.CvParsers.AnyAsync(
-            p => p.CvId == cv.Id && p.ParsedDataJson != null &&
-                 (p.IsVerifiedByUser || p.ModelVersion == "AI-v1"), cancellationToken);
-    }
 
     // Single point for candidate lookup — reused by every operation
     private async Task<Candidate?> FindByUserIdAsync(Guid userId, CancellationToken ct)
@@ -1325,129 +992,6 @@ public class CandidateService : ICandidateService
     private static ProjectResponse MapToProjectResponse(Project p) => new(
         p.Id, p.Name, p.Role, p.StartDate, p.EndDate, p.IsCurrent, p.ProjectUrl, p.Description);
 
-    private static (int Score, List<string> Strengths, List<string> Weaknesses, List<string> Improvements, List<string> MissingSkills)
-        EvaluateCvQuality(StructuredCvDataDto data)
-    {
-        int score = 0;
-        var strengths = new List<string>();
-        var weaknesses = new List<string>();
-        var improvements = new List<string>();
-        var missingSkills = new List<string>();
-
-        // 1. Career Summary (15 points)
-        if (!string.IsNullOrWhiteSpace(data.Summary) && data.Summary.Trim().Length >= 50)
-        {
-            score += 15;
-            strengths.Add("Phần tóm tắt sự nghiệp (Summary) rõ ràng, súc tích và có điểm nhấn.");
-        }
-        else if (!string.IsNullOrWhiteSpace(data.Summary))
-        {
-            score += 8;
-            improvements.Add("Nên mở rộng phần giới thiệu bản thân chi tiết hơn (3-5 câu nêu rõ mục tiêu và thế mạnh nổi bật).");
-        }
-        else
-        {
-            weaknesses.Add("Hồ sơ chưa có đoạn tóm tắt mục tiêu và định hướng sự nghiệp.");
-            improvements.Add("Bổ sung mục Career Summary để gây ấn tượng nhanh với nhà tuyển dụng trong 6 giây đầu tiên.");
-        }
-
-        // 2. Skills Portfolio (25 points)
-        var validSkills = data.Skills.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().ToList();
-        if (validSkills.Count >= 7)
-        {
-            score += 25;
-            strengths.Add($"Danh mục kỹ năng đa dạng và phong phú ({validSkills.Count} kỹ năng chuyên môn).");
-        }
-        else if (validSkills.Count >= 4)
-        {
-            score += 18;
-            strengths.Add($"Có bộ kỹ năng cơ bản tốt ({validSkills.Count} kỹ năng).");
-            improvements.Add("Nên bổ sung thêm các công cụ hỗ trợ hoặc công nghệ liên quan để làm phong phú hồ sơ.");
-        }
-        else if (validSkills.Count >= 1)
-        {
-            score += 10;
-            weaknesses.Add($"Số lượng kỹ năng còn khá ít ({validSkills.Count} kỹ năng).");
-            improvements.Add("Liệt kê thêm các kỹ năng kỹ thuật, thư viện, hoặc kỹ năng mềm liên quan đến chuyên môn.");
-        }
-        else
-        {
-            weaknesses.Add("Hồ sơ chưa có kỹ năng chuyên môn nào.");
-            improvements.Add("Bổ sung ngay danh sách các kỹ năng then chốt cho vị trí ứng tuyển.");
-        }
-
-        // 3. Work Experiences (35 points)
-        var validExperiences = data.Experiences.Where(e => !string.IsNullOrWhiteSpace(e.CompanyName)).ToList();
-        if (validExperiences.Count >= 2)
-        {
-            score += 25;
-            var detailedCount = validExperiences.Count(e => !string.IsNullOrWhiteSpace(e.Description) && e.Description.Trim().Length >= 40);
-            if (detailedCount >= 2)
-            {
-                score += 10;
-                strengths.Add("Lịch sử kinh nghiệm công tác rõ ràng, có phần mô tả công việc và trách nhiệm chi tiết.");
-            }
-            else
-            {
-                improvements.Add("Bổ sung thêm mô tả cụ thể về trách nhiệm, công nghệ và kết quả đạt được tại các công ty.");
-            }
-        }
-        else if (validExperiences.Count == 1)
-        {
-            score += 20;
-            if (!string.IsNullOrWhiteSpace(validExperiences[0].Description) && validExperiences[0].Description.Trim().Length >= 40)
-            {
-                score += 8;
-                strengths.Add("Kinh nghiệm làm việc có mô tả rõ ràng.");
-            }
-            else
-            {
-                improvements.Add("Bổ sung các gạch đầu dòng mô tả nhiệm vụ và thành tựu tại nơi làm việc.");
-            }
-        }
-        else
-        {
-            score += 10; // Junior / Fresher baseline
-            weaknesses.Add("Chưa có mục kinh nghiệm làm việc thực tế.");
-            improvements.Add("Nếu bạn là sinh viên mới ra trường, hãy nhấn mạnh kinh nghiệm thực tập, dự án môn học hoặc hoạt động ngoại khóa.");
-        }
-
-        // 4. Education & Academic Background (15 points)
-        var validEducations = data.Educations.Where(e => !string.IsNullOrWhiteSpace(e.School)).ToList();
-        if (validEducations.Count > 0)
-        {
-            score += 15;
-            strengths.Add("Thông tin trình độ học vấn và cơ sở đào tạo đầy đủ.");
-        }
-        else
-        {
-            weaknesses.Add("Chưa cung cấp thông tin học vấn/bằng cấp.");
-            improvements.Add("Cập nhật thông tin trường Đại học / Cao đẳng / Trung tâm đào tạo đã theo học.");
-        }
-
-        // 5. Projects (10 points)
-        var validProjects = data.Projects.Where(p => !string.IsNullOrWhiteSpace(p.Name)).ToList();
-        if (validProjects.Count >= 2)
-        {
-            score += 10;
-            strengths.Add($"Có {validProjects.Count} dự án thực tế minh chứng trực quan cho năng lực chuyên môn.");
-        }
-        else if (validProjects.Count == 1)
-        {
-            score += 7;
-            strengths.Add("Có dự án thực tế minh họa kinh nghiệm.");
-            improvements.Add("Bổ sung thêm 1 dự án tiêu biểu khác kèm link demo/Github (nếu có).");
-        }
-        else
-        {
-            improvements.Add("Nên bổ sung các dự án cá nhân hoặc dự án nhóm nổi bật để chứng minh kỹ năng áp dụng vào thực tế.");
-        }
-
-        score = Math.Clamp(score, 0, 100);
-
-        return (score, strengths, weaknesses, improvements, missingSkills);
-    }
-
     private static StructuredCvDataDto FallbackEmptyStructuredData() =>
         new(string.Empty, null, null, null, [], [], [], []);
 
@@ -1459,16 +1003,5 @@ public class CandidateService : ICandidateService
         return trimmed.Length > 30000 ? trimmed[..30000] : trimmed;
     }
 
-    private static List<string> DeserializeList(string? json)
-    {
-        if (string.IsNullOrWhiteSpace(json)) return [];
-        try
-        {
-            return JsonSerializer.Deserialize<List<string>>(json) ?? [];
-        }
-        catch
-        {
-            return [];
-        }
-    }
+
 }

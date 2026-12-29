@@ -8,8 +8,6 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { IconChevronRight, IconFileText } from "@tabler/icons-react";
 import { useJobDetail } from "../../hooks/useJobDetail";
-import { useSavedJobIds } from "../../hooks/useSavedJobIds";
-import { useToggleSaveJob } from "../../hooks/useToggleSaveJob";
 import { useUIStore } from "~/stores/useUIStore";
 import { QueryBoundary } from "~/components/shared";
 import { EmptyState } from "~/components/ui/EmptyState";
@@ -27,10 +25,6 @@ interface JobDetailViewProps {
 export function JobDetailView({ jobId }: JobDetailViewProps) {
   const query = useJobDetail(jobId);
   const showToast = useUIStore((s) => s.showToast);
-  const { data: savedJobIds } = useSavedJobIds();
-  const { toggleSave } = useToggleSaveJob();
-
-  const isSaved = savedJobIds ? savedJobIds.has(jobId) : false;
 
   const handleShare = () => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -39,10 +33,6 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
     } else {
       showToast(`Chia sẻ: ${window.location.href}`, "info");
     }
-  };
-
-  const handleToggleSave = () => {
-    toggleSave(jobId);
   };
 
   return (
@@ -96,8 +86,6 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
             {/* Header Banner */}
             <JobDetailHeader
               job={query.data}
-              saved={isSaved}
-              onToggleSave={handleToggleSave}
               onShare={handleShare}
             />
 

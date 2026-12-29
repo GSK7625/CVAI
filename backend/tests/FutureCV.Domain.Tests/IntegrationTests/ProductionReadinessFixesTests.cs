@@ -110,60 +110,6 @@ public class ProductionReadinessFixesTests
     }
 
     [Fact]
-    public async Task BuilderUploadWithRawText_FeedsEvidenceReviewWithoutPdfOcr()
-    {
-        using var db = CreateDbContext();
-        var userId = Guid.NewGuid();
-        var candidateId = Guid.NewGuid();
-        var jobId = Guid.NewGuid();
-
-        db.Candidates.Add(new Candidate { Id = candidateId, UserId = userId, FullName = "Nguyen Van A" });
-        db.Jobs.Add(new Job
-        {
-            Id = jobId,
-            CompanyId = Guid.NewGuid(),
-            PostedById = Guid.NewGuid(),
-            Title = "Backend Engineer",
-            Description = "Looking for .NET and PostgreSQL developer",
-            IsActive = true,
-            ApprovalStatus = JobApprovalStatus.Approved,
-        });
-        await db.SaveChangesAsync();
-
-        var storage = new StubFileStorage();
-        var evidence = new StubEvidenceClient();
-        var candidateService = new CandidateService(
-            db, storage, new StubIdentityService(), logger: NullLogger<CandidateService>.Instance, evidenceClient: evidence);
-
-        await using var pdfStream = new MemoryStream(Encoding.ASCII.GetBytes("%PDF-1.4\n%image-only"));
-        var upload = new FileUploadRequest(pdfStream, "NguyenVanA_CV.pdf", "application/pdf", pdfStream.Length);
-
-        var uploadResult = await candidateService.UploadCvAsync(
-            userId,
-            upload,
-            "CV từ Builder",
-            rawText: "Nguyen Van A\nEXPERIENCE\nBackend Engineer - .NET & PostgreSQL",
-            source: "Builder");
-
-        Assert.True(uploadResult.IsSuccess);
-        var savedCv = await db.CandidateCvs.Include(c => c.CvParser).FirstAsync(c => c.Id == uploadResult.Data!.Id);
-        Assert.Equal("Builder", savedCv.Source);
-        Assert.Equal("TextExtracted", savedCv.ParseStatus);
-        Assert.NotNull(savedCv.CvParser);
-        Assert.Contains("Backend Engineer", savedCv.CvParser!.RawText);
-
-        var appService = new ApplicationService(
-            db, new StubIdentityService(), new StubAiMatchingClient(), evidenceClient: evidence, fileStorage: storage);
-        var preview = await appService.PreviewJobMatchAsync(userId, jobId, new PreviewJobMatchRequest(savedCv.Id));
-
-        Assert.True(preview.IsSuccess);
-        Assert.Equal("evidence", preview.Data!.MatchSource);
-        Assert.Equal(0, evidence.ExtractCalls);
-        Assert.Equal(1, evidence.ReviewCalls);
-        Assert.Contains("Backend Engineer", evidence.LastReviewedCvText);
-    }
-
-    [Fact]
     public async Task ReapplyAfterWithdraw_ReactivatesSingleApplicationAndKeepsHistory()
     {
         using var db = CreateDbContext();
