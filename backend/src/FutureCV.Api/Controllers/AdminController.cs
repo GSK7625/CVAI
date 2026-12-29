@@ -143,11 +143,13 @@ public class AdminController : ApiControllerBase
 
     [HttpPatch("jobs/{id:guid}/approval")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(bool))]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ModerateJob(
         Guid id, [FromBody] ApproveJobRequest request, CancellationToken cancellationToken)
     {
-        var result = await _jobService.ModerateJobAsync(GetCurrentUserId(), id, request, cancellationToken);
+        var result = await _jobService.ModerateJobAsync(
+            GetCurrentUserId(), id, request, cancellationToken, GetClientIpAddress());
         return ToHttpResult(result);
     }
 
