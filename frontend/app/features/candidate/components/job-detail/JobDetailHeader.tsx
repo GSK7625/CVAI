@@ -12,6 +12,7 @@ import {
   IconShare,
 } from "@tabler/icons-react";
 import { formatSalary } from "~/utils";
+import { CompanyLogo } from "~/components/shared/CompanyLogo";
 import type { Job } from "../../types";
 
 interface JobDetailHeaderProps {
@@ -23,8 +24,6 @@ export function JobDetailHeader({
   job,
   onShare,
 }: JobDetailHeaderProps) {
-  const companyInitial = job.company ? job.company.charAt(0).toUpperCase() : "J";
-
   return (
     <div className="relative overflow-hidden rounded-xl border border-border-subtle bg-surface p-6 shadow-surface sm:p-8">
       {/* Decorative gold ambient glow */}
@@ -36,19 +35,7 @@ export function JobDetailHeader({
       <div className="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
         {/* Left: Logo & Job Info */}
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border-subtle bg-surface-low p-2">
-            {job.companyLogo ? (
-              <img
-                src={job.companyLogo}
-                alt={job.company}
-                className="h-full w-full object-contain"
-              />
-            ) : (
-              <span className="text-2xl font-bold text-navy">
-                {companyInitial}
-              </span>
-            )}
-          </div>
+          <CompanyLogo src={job.companyLogo} name={job.company} size="lg" />
 
           <div className="flex flex-col">
             <div className="mb-1 flex items-center gap-2 flex-wrap">

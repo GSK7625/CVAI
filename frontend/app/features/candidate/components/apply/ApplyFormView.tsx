@@ -11,12 +11,12 @@ import { Link, useNavigate } from "react-router";
 import {
   IconArrowLeft,
   IconArrowRight,
-  IconBuilding,
   IconMapPin,
   IconAlertCircle,
   IconLoader2,
   IconCoin,
 } from "@tabler/icons-react";
+import { CompanyLogo } from "~/components/shared/CompanyLogo";
 import { useJobDetail } from "../../hooks/useJobDetail";
 import { useCandidateCvs, useUploadCandidateCv } from "../../hooks/useCandidateCvs";
 import { usePreviewJobMatch } from "../../hooks/usePreviewJobMatch";
@@ -224,17 +224,15 @@ export function ApplyFormView({ jobId }: ApplyFormViewProps) {
           <div className="p-6 sm:p-8 bg-white rounded-[calc(2rem-0.375rem)] shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-4">
-                {job.companyLogo ? (
-                  <img
-                    src={job.companyLogo}
-                    alt={job.company}
-                    className="w-16 h-16 rounded-2xl object-cover border border-navy/10 shadow-xs"
-                  />
-                ) : (
-                  <div className="w-16 h-16 rounded-2xl bg-navy/5 border border-navy/10 flex items-center justify-center text-navy font-bold text-xl">
-                    <IconBuilding size={28} stroke={1.5} />
-                  </div>
-                )}
+                <CompanyLogo
+                  src={job.companyLogo}
+                  name={job.company}
+                  size="md"
+                  fallbackVariant="icon"
+                  iconSize={28}
+                  className="h-16 w-16 rounded-2xl border-navy/10 bg-navy/5 p-0 shadow-xs"
+                  imgClassName="object-cover"
+                />
                 <div>
                   <div className="inline-flex items-center gap-2 rounded-full px-2.5 py-0.5 bg-navy/5 text-navy text-label-sm uppercase tracking-[0.15em] font-semibold mb-1">
                     Đang tuyển dụng

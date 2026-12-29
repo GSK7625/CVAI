@@ -9,13 +9,13 @@
 
 import { Link } from "react-router";
 import {
-  IconBuilding,
   IconCalendar,
   IconFileText,
   IconSparkles,
   IconExternalLink,
   IconClock,
 } from "@tabler/icons-react";
+import { CompanyLogo } from "~/components/shared/CompanyLogo";
 import { useApplicationDetail } from "../../hooks/useApplicationDetail";
 import { CAN_WITHDRAW_STATUSES } from "../../types";
 import { StatusBadgeVn } from "./StatusBadgeVn";
@@ -95,17 +95,15 @@ export function ApplicationDetailModal({
           {/* Header info */}
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 p-4 rounded-2xl bg-surface-low/60 border border-navy/10">
             <div className="flex items-start gap-3.5">
-              {detail.companyLogoUrl ? (
-                <img
-                  src={detail.companyLogoUrl}
-                  alt={detail.companyName}
-                  className="w-13 h-13 rounded-xl object-cover border border-navy/10 shadow-xs"
-                />
-              ) : (
-                <div className="w-13 h-13 rounded-xl bg-navy/5 border border-navy/10 flex items-center justify-center text-navy">
-                  <IconBuilding size={24} />
-                </div>
-              )}
+              <CompanyLogo
+                src={detail.companyLogoUrl}
+                name={detail.companyName}
+                size="md"
+                fallbackVariant="icon"
+                iconSize={24}
+                className="h-13 w-13 rounded-xl border-navy/10 bg-navy/5 p-0 shadow-xs"
+                imgClassName="object-cover"
+              />
               <div>
                 <Link
                   to={`/jobs/${detail.jobId}`}
