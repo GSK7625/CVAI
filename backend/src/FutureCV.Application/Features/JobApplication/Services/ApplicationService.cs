@@ -12,6 +12,7 @@ using FutureCV.Domain.Entities;
 using FutureCV.Domain.Enums;
 
 using FutureCV.Application.Features.AiMatching.Configurations;
+using FutureCV.Application.Features.AiMatching.DTOs;
 using FutureCV.Application.Features.AiMatching.Mappers;
 using FutureCV.Application.Features.Candidate.DTOs;
 using Microsoft.Extensions.Logging;
@@ -354,7 +355,7 @@ public class ApplicationService : IApplicationService
 
         var now = DateTime.UtcNow;
 
-        // Fetch active, approved, non-expired jobs
+        // Fetch active, approved, non-banned, non-expired jobs
         var activeJobs = await _context.Jobs
             .AsNoTracking()
             .Include(j => j.Company)
@@ -363,13 +364,69 @@ public class ApplicationService : IApplicationService
             .Include(j => j.Location)
             .Include(j => j.JobSkills)
                 .ThenInclude(js => js.Skill)
-            .Where(j => !j.IsDeleted && j.IsActive && j.ApprovalStatus == JobApprovalStatus.Approved && (!j.Deadline.HasValue || j.Deadline.Value >= now))
+            .Where(j => !j.IsDeleted && !j.IsBanned && j.IsActive && j.ApprovalStatus == JobApprovalStatus.Approved && (!j.Deadline.HasValue || j.Deadline.Value >= now))
             .ToListAsync(cancellationToken);
 
-        // Score each job using Rule-Based matching engine
+        // Load cached AI match results for candidate's active CV (unified with preview-match & ranking)
+        var cachedByJobId = new Dictionary<Guid, JobMatchCache>();
+        var activeCv = await _context.CandidateCvs
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.CandidateId == candidate.Id && c.IsPrimary && !c.IsDeleted, cancellationToken);
+
+        if (activeCv is not null && activeJobs.Count > 0)
+        {
+            var parser = await _context.CvParsers
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.CvId == activeCv.Id, cancellationToken);
+
+            var rawText = parser?.RawText;
+            var isValidRaw = !string.IsNullOrWhiteSpace(rawText) &&
+                             rawText.Length <= 30_000 &&
+                             !rawText.TrimStart().StartsWith('{') &&
+                             !rawText.TrimStart().StartsWith('[');
+
+            if (isValidRaw)
+            {
+                var cvHash = UnifiedMatchHash.ComputeCvContentHash(rawText, parser?.ParsedDataJson);
+                var jobIds = activeJobs.Select(j => j.Id).ToList();
+                var cacheEntries = await _context.JobMatchCaches
+                    .AsNoTracking()
+                    .Where(c => c.CvId == activeCv.Id &&
+                                c.CvContentHash == cvHash &&
+                                jobIds.Contains(c.JobId) &&
+                                c.Status == JobMatchCache.StatusReady &&
+                                c.MatchScore.HasValue)
+                    .OrderByDescending(c => c.ComputedAt)
+                    .ToListAsync(cancellationToken);
+
+                foreach (var entry in cacheEntries)
+                {
+                    cachedByJobId.TryAdd(entry.JobId, entry);
+                }
+            }
+        }
+
+        // Prefer valid cached AI match results matching current JdContentHash; fall back to rule-based scoring
         var scoredJobs = activeJobs
             .Select(j =>
             {
+                if (cachedByJobId.TryGetValue(j.Id, out var cached))
+                {
+                    var jdSkills = j.JobSkills?.Select(js => js.Skill?.Name ?? string.Empty) ?? [];
+                    var jdHash = UnifiedMatchHash.ComputeJdContentHash(j.Title, j.Requirements, j.Description, jdSkills);
+                    if (string.Equals(cached.JdContentHash, jdHash, StringComparison.Ordinal))
+                    {
+                        return new
+                        {
+                            Job = j,
+                            Score = cached.MatchScore!.Value,
+                            Explanation = cached.Explanation ?? string.Empty,
+                            MatchedSkills = DeserializeSkillList(cached.MatchedSkillsJson),
+                            MissingSkills = DeserializeSkillList(cached.MissingSkillsJson)
+                        };
+                    }
+                }
+
                 var (score, explanation, matchedSkills, missingSkills) = CalculateMatchScore(candidate, j);
                 return new
                 {
@@ -554,16 +611,113 @@ public class ApplicationService : IApplicationService
                 assessments = Array.Empty<object>()
             });
 
+        var cvHash = UnifiedMatchHash.ComputeCvContentHash(raw, parser?.ParsedDataJson);
+        var jdSkills = job.JobSkills?.Select(js => js.Skill?.Name ?? string.Empty) ?? [];
+        var jdHash = UnifiedMatchHash.ComputeJdContentHash(job.Title, job.Requirements, job.Description, jdSkills);
+
+        var cached = await _context.JobMatchCaches
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c =>
+                c.CvId == selectedCv.Id &&
+                c.CvContentHash == cvHash &&
+                c.JobId == job.Id &&
+                c.JdContentHash == jdHash &&
+                c.MatchSource == UnifiedMatchSources.Evidence,
+                cancellationToken);
+
+        if (cached is not null && !string.IsNullOrWhiteSpace(cached.CriteriaEvidenceJson))
+        {
+            using var doc = JsonDocument.Parse(cached.CriteriaEvidenceJson);
+            return doc.RootElement.Clone();
+        }
+
         // Include every requirement clause; never silently drop constraints to obtain a score.
         var jd = string.IsNullOrWhiteSpace(job.Requirements) ? job.Description : job.Requirements;
         var response = await _evidenceClient!.ReviewAsync(raw, jd ?? "", job.Title, cancellationToken);
-        return response.IsSuccess ? response.Data : JsonSerializer.SerializeToElement(new
+        if (!response.IsSuccess)
         {
-            status = "unavailable",
-            score = (decimal?)null,
-            summary = response.ErrorMessage,
-            assessments = Array.Empty<object>()
-        });
+            return JsonSerializer.SerializeToElement(new
+            {
+                status = "unavailable",
+                score = (decimal?)null,
+                summary = response.ErrorMessage,
+                assessments = Array.Empty<object>()
+            });
+        }
+
+        await TryPersistEvidenceCacheAsync(selectedCv.Id, job.Id, cvHash, jdHash, response.Data, cancellationToken);
+        return response.Data;
+    }
+
+    private async Task TryPersistEvidenceCacheAsync(
+        Guid cvId,
+        Guid jobId,
+        string cvHash,
+        string jdHash,
+        JsonElement payload,
+        CancellationToken cancellationToken)
+    {
+        var rawStatus = payload.ValueKind == JsonValueKind.Object &&
+                        payload.TryGetProperty("status", out var statusProp) &&
+                        statusProp.ValueKind == JsonValueKind.String
+            ? statusProp.GetString()?.Trim().ToLowerInvariant()
+            : null;
+
+        if (rawStatus == UnifiedMatchStatuses.Unavailable)
+        {
+            return;
+        }
+
+        var (matchScore, explanation, matchedSkills, missingSkills) = ExtractApplicationMatchFromEvidence(payload);
+        var cacheStatus = rawStatus == UnifiedMatchStatuses.NeedsReview || matchScore is null
+            ? JobMatchCache.StatusNeedsReview
+            : JobMatchCache.StatusReady;
+        var cachedScore = cacheStatus == JobMatchCache.StatusNeedsReview ? null : matchScore;
+
+        var engineVersion = payload.ValueKind == JsonValueKind.Object &&
+                            payload.TryGetProperty("engine_version", out var engineProp) &&
+                            engineProp.ValueKind == JsonValueKind.String &&
+                            !string.IsNullOrWhiteSpace(engineProp.GetString())
+            ? engineProp.GetString()!
+            : "retrieval-mlp-r2";
+
+        var policyVersion = payload.ValueKind == JsonValueKind.Object &&
+                            payload.TryGetProperty("review_policy_version", out var policyProp) &&
+                            policyProp.ValueKind == JsonValueKind.String
+            ? policyProp.GetString()
+            : null;
+
+        var scoreScope = payload.ValueKind == JsonValueKind.Object &&
+                         payload.TryGetProperty("score_scope", out var scopeProp) &&
+                         scopeProp.ValueKind == JsonValueKind.String
+            ? scopeProp.GetString()
+            : null;
+
+        var entry = JobMatchCache.Create(
+            cvId: cvId,
+            jobId: jobId,
+            cvContentHash: cvHash,
+            jdContentHash: jdHash,
+            engineVersion: engineVersion,
+            matchSource: UnifiedMatchSources.Evidence,
+            status: cacheStatus,
+            matchScore: cachedScore,
+            reviewPolicyVersion: policyVersion,
+            scoreScope: scoreScope,
+            criteriaEvidenceJson: payload.GetRawText(),
+            matchedSkillsJson: JsonSerializer.Serialize(matchedSkills),
+            missingSkillsJson: JsonSerializer.Serialize(missingSkills),
+            explanation: explanation);
+
+        try
+        {
+            _context.JobMatchCaches.Add(entry);
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Ignore concurrent duplicate insert matching ux_job_match_cache_versioned.
+        }
     }
 
     private static (int? Score, string? Explanation, List<string> MatchedSkills, List<string> MissingSkills) ExtractApplicationMatchFromEvidence(JsonElement review)
@@ -573,7 +727,7 @@ public class ApplicationService : IApplicationService
             ? statusProp.GetString()
             : null;
 
-        if (status == "ready" &&
+        if (status is ("ready" or "ok") &&
             review.TryGetProperty("score", out var scoreProp) &&
             scoreProp.TryGetDecimal(out var decimalScore) &&
             decimalScore >= 0 && decimalScore <= 100)
