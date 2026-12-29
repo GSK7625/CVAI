@@ -118,6 +118,7 @@ public class JobService : IJobService
         job.ExperienceYearsMin  = request.ExperienceYearsMin;
         job.ExperienceYearsMax  = request.ExperienceYearsMax;
         job.Deadline            = request.Deadline?.ToUniversalTime();
+        job.IsExpired           = job.Deadline.HasValue && job.Deadline.Value < DateTime.UtcNow;
         job.PositionsCount      = request.PositionsCount <= 0 ? 1 : request.PositionsCount;
 
         // 3. Refresh job skills
@@ -215,6 +216,7 @@ public class JobService : IJobService
 
         var totalCount = await query.CountAsync(cancellationToken);
 
+        var now = DateTime.UtcNow;
         var pageIndex = filter.PageIndex < 1 ? 1 : filter.PageIndex;
         var pageSize  = filter.PageSize is < 1 or > 100 ? 10 : filter.PageSize;
 
@@ -241,7 +243,7 @@ public class JobService : IJobService
                 j.PositionsCount,
                 j.ApprovalStatus.ToString(),
                 j.IsActive,
-                j.IsExpired,
+                j.IsExpired || (j.Deadline.HasValue && j.Deadline.Value < now),
                 j.ViewCount,
                 j.CreatedAt,
                 j.JobSkills.Where(js => js.IsRequired).Select(js => js.Skill.Name).ToList()
@@ -270,13 +272,15 @@ public class JobService : IJobService
             .Where(j => !j.IsDeleted &&
                         !j.IsBanned &&
                         j.IsActive &&
+                        !j.IsExpired &&
                         j.ApprovalStatus == JobApprovalStatus.Approved &&
                         (!j.Deadline.HasValue || j.Deadline.Value >= now));
 
     public async Task<ServiceResult<PagedResult<JobListResponse>>> SearchJobsAsync(
         JobFilterRequest filter, CancellationToken cancellationToken = default)
     {
-        var query = OpenPublicJobsQuery(DateTime.UtcNow);
+        var now = DateTime.UtcNow;
+        var query = OpenPublicJobsQuery(now);
 
         // 1. Keyword search (Title, Description, or Company Name)
         if (!string.IsNullOrWhiteSpace(filter.Keyword))
@@ -353,7 +357,7 @@ public class JobService : IJobService
                 j.PositionsCount,
                 j.ApprovalStatus.ToString(),
                 j.IsActive,
-                j.IsExpired,
+                j.IsExpired || (j.Deadline.HasValue && j.Deadline.Value < now),
                 j.ViewCount,
                 j.CreatedAt,
                 j.JobSkills.Where(js => js.IsRequired).Select(js => js.Skill.Name).ToList()
@@ -555,15 +559,21 @@ public class JobService : IJobService
             query = query.Where(j => j.Title.ToLower().Contains(kw) || j.Company.Name.ToLower().Contains(kw));
         }
 
+        var now = DateTime.UtcNow;
+
         if (!string.IsNullOrWhiteSpace(filter.ApprovalStatus) &&
             Enum.TryParse<JobApprovalStatus>(filter.ApprovalStatus, true, out var approvalStatusEnum))
         {
             query = query.Where(j => j.ApprovalStatus == approvalStatusEnum);
             
-            // Tab "Đang tuyển": chỉ hiện jobs đã duyệt, active và chưa hết hạn
+            // Tab "Đang tuyển": chỉ hiện jobs đã duyệt, active, không bị cấm và chưa hết hạn
             if (approvalStatusEnum == JobApprovalStatus.Approved)
             {
-                query = query.Where(j => j.IsActive && !j.IsExpired);
+                query = query.Where(j =>
+                    j.IsActive &&
+                    !j.IsBanned &&
+                    !j.IsExpired &&
+                    (!j.Deadline.HasValue || j.Deadline.Value >= now));
             }
         }
 
@@ -595,7 +605,7 @@ public class JobService : IJobService
                 j.PositionsCount,
                 j.ApprovalStatus.ToString(),
                 j.IsActive,
-                j.IsExpired,
+                j.IsExpired || (j.Deadline.HasValue && j.Deadline.Value < now),
                 j.ViewCount,
                 j.CreatedAt,
                 j.JobSkills.Where(js => js.IsRequired).Select(js => js.Skill.Name).ToList()
@@ -606,7 +616,7 @@ public class JobService : IJobService
     }
 
     public async Task<ServiceResult<bool>> ModerateJobAsync(
-        Guid adminUserId, Guid jobId, ApproveJobRequest request, CancellationToken cancellationToken = default)
+        Guid adminUserId, Guid jobId, ApproveJobRequest request, CancellationToken cancellationToken = default, string? ipAddress = null)
     {
         var job = await _context.Jobs
             .FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
@@ -614,10 +624,32 @@ public class JobService : IJobService
         if (job is null)
             return ServiceResult.NotFound<bool>("Job not found.");
 
+        var rejectionReason = string.IsNullOrWhiteSpace(request.RejectionReason)
+            ? request.Note
+            : request.RejectionReason;
+
+        if (!request.IsApproved && string.IsNullOrWhiteSpace(rejectionReason))
+            return ServiceResult.Failure<bool>("Rejection reason is required when rejecting a job.", ServiceErrorType.Validation);
+
         job.ApprovalStatus    = request.IsApproved ? JobApprovalStatus.Approved : JobApprovalStatus.Rejected;
         job.ApprovedByAdminId = adminUserId;
         job.ApprovedAt        = DateTimeOffset.UtcNow;
-        job.RejectionReason   = request.IsApproved ? null : (request.RejectionReason ?? request.Note);
+        job.RejectionReason   = request.IsApproved ? null : rejectionReason!.Trim();
+
+        _context.AuditLogs.Add(new AuditLog
+        {
+            UserId      = adminUserId,
+            Action      = request.IsApproved ? "Job.Approved" : "Job.Rejected",
+            EntityType  = "Job",
+            EntityId    = jobId.ToString(),
+            PayloadJson = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                JobTitle = job.Title,
+                request.IsApproved,
+                Reason = job.RejectionReason
+            }),
+            IpAddress   = ipAddress
+        });
 
         await _context.SaveChangesAsync(cancellationToken);
 
@@ -707,7 +739,7 @@ public class JobService : IJobService
         j.PositionsCount,
         j.ApprovalStatus.ToString(),
         j.IsActive,
-        j.IsExpired,
+        j.IsExpired || (j.Deadline.HasValue && j.Deadline.Value < DateTime.UtcNow),
         j.ViewCount,
         j.CreatedAt,
         j.UpdatedAt,

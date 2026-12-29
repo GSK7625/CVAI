@@ -61,9 +61,9 @@
 | `GET` / `PATCH` / `DELETE` | `/api/candidate/cvs/{id}`, `/{id}/title` | ❌ | 🔒 | ❌ | ❌ | `cv.CandidateId == currentCandidateId` |
 | `GET` | `/api/candidate/cvs/{id}/preview-url` | ❌ | 🔒 | ❌ | ❌ | `cv.CandidateId == currentCandidateId`; cấp signed URL 2 phút |
 | `GET` | `/api/candidate/cvs/{id}/structured-data` | ❌ | 🔒 | ❌ | ❌ | `cv.CandidateId == currentCandidateId` |
-| `POST` | `/api/candidate/cvs/{id}/analyze` *(Planned)* | ❌ | 🔒 | ❌ | ❌ | Chưa có trong Controller hiện tại |
+| `POST` | `/api/candidate/cvs/{id}/analyze` | ❌ | 🔒 | ❌ | ❌ | `cv.CandidateId == currentCandidateId`; kích hoạt phân tích lại CV |
 | `POST`/`PUT`/`DELETE` | `/educations`, `/experiences`, `/skills`, `/projects` | ❌ | 🔒 | ❌ | ❌ | Bản ghi thuộc `currentCandidateId` |
-| `POST`/`PUT`/`DELETE` | `/api/candidate/certificates` | ❌ | ⚪ | ❌ | ❌ | Tồn tại trong Controller nhưng ngoài MVP lõi |
+| `POST`/`PUT`/`DELETE` | `/api/candidate/certificates` | ❌ | ⚪ | ❌ | ❌ | Đã gỡ khỏi Controller (ngoài MVP lõi) |
 | `GET` | `/api/candidate/jobs/suggestions` | ❌ | 🔒 | ❌ | ❌ | Theo CV active của `currentCandidateId` |
 | `POST` | `/api/candidate/jobs/{jobId}/preview-match` | ❌ | 🔒 | ❌ | ❌ | `cvId` truyền vào phải thuộc `currentCandidateId` |
 | `POST` | `/api/candidate/jobs/{jobId}/apply` | ❌ | 🔒 | ❌ | ❌ | `cvId` thuộc `currentCandidateId`; chống trùng `409` |

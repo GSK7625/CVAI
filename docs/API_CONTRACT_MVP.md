@@ -464,4 +464,4 @@ Bảng dưới đây đối chiếu trạng thái các endpoint ngoài phạm vi
 | `PUT /api/candidate/cvs/{id}/structured-data` & `/revert` | **Đã gỡ bỏ khỏi mã nguồn** | Phục vụ luồng soạn/chỉnh sửa CV trực tuyến — ngoài phạm vi MVP. |
 | `POST /api/candidate/jobs/{jobId}/save`, `GET /api/candidate/saved-jobs` | **Đã gỡ bỏ khỏi mã nguồn** | Tính năng lưu việc làm — ghi chú *có thể bổ sung sau*. |
 | `GET /api/employer/jobs/{jobId}/pipeline/export`, `analytics` | **Đã gỡ bỏ khỏi mã nguồn** | Báo cáo/xuất CSV nâng cao — không thuộc phạm vi MVP lõi. |
-| `POST/PUT/DELETE /api/candidate/certificates` | **Vẫn còn trong `CandidateProfileController`** | Không bắt buộc trong bản chốt MVP — khuyến nghị ẩn ở UI/tắt khi phát hành. |
+| `POST/PUT/DELETE /api/candidate/certificates` | **Đã gỡ bỏ khỏi `CandidateProfileController`** | Ngoài phạm vi MVP lõi (giữ bảng `Certificates` trong DB để tương thích schema). |

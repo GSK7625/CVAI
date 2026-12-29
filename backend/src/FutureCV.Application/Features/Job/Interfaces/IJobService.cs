@@ -55,5 +55,5 @@ public interface IJobService
         AdminJobFilterRequest filter, CancellationToken cancellationToken = default);
 
     Task<ServiceResult<bool>> ModerateJobAsync(
-        Guid adminUserId, Guid jobId, ApproveJobRequest request, CancellationToken cancellationToken = default);
+        Guid adminUserId, Guid jobId, ApproveJobRequest request, CancellationToken cancellationToken = default, string? ipAddress = null);
 }

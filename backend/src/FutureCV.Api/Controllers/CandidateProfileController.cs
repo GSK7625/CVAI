@@ -3,6 +3,7 @@ using FutureCV.Application.Features.Candidate.DTOs;
 using FutureCV.Application.Features.Candidate.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace FutureCV.Api.Controllers;
 
@@ -74,6 +75,7 @@ public class CandidateProfileController : ApiControllerBase
     // -------------------------------------------------------------------------
 
     [HttpPost("cvs")]
+    [EnableRateLimiting("ai-heavy")]
     [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(CvResponse))]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> UploadCv(
@@ -259,41 +261,6 @@ public class CandidateProfileController : ApiControllerBase
     public async Task<IActionResult> RemoveSkill(Guid skillId, CancellationToken cancellationToken)
     {
         var result = await _candidateService.RemoveSkillAsync(GetCurrentUserId(), skillId, cancellationToken);
-        return result.IsSuccess ? NoContent() : ToHttpResult(result);
-    }
-
-    // -------------------------------------------------------------------------
-    // Certificates (P2-UC04)
-    // -------------------------------------------------------------------------
-
-    [HttpPost("certificates")]
-    [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(CertificateResponse))]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> AddCertificate(
-        [FromBody] CertificateDto dto, CancellationToken cancellationToken)
-    {
-        var result = await _candidateService.AddCertificateAsync(GetCurrentUserId(), dto, cancellationToken);
-        return ToHttpResult(result, created: true);
-    }
-
-    [HttpPut("certificates/{id:guid}")]
-    [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(CertificateResponse))]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateCertificate(
-        Guid id, [FromBody] CertificateDto dto, CancellationToken cancellationToken)
-    {
-        var result = await _candidateService.UpdateCertificateAsync(GetCurrentUserId(), id, dto, cancellationToken);
-        return ToHttpResult(result);
-    }
-
-    [HttpDelete("certificates/{id:guid}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteCertificate(Guid id, CancellationToken cancellationToken)
-    {
-        var result = await _candidateService.DeleteCertificateAsync(GetCurrentUserId(), id, cancellationToken);
         return result.IsSuccess ? NoContent() : ToHttpResult(result);
     }
 

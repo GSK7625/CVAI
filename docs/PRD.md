@@ -38,7 +38,7 @@ AI Agent và lập trình viên **KHÔNG** triển khai hoặc khôi phục các
 - Chấm điểm chất lượng CV tổng quát (không gắn với JD cụ thể; bảng `CVEvaluations` đã bị xóa).
 - Tư vấn nghề nghiệp qua chatbot (`/api/v1/assistant/chat` đã gỡ bỏ).
 - Lưu việc làm (`SavedJob`; bảng `SavedJobs` đã bị xóa — có thể bổ sung giai đoạn sau).
-- Chứng chỉ (`Certificates`) đang tồn tại trong DB/Controller nhưng **ngoài phạm vi MVP lõi** (không mở rộng thêm UI/tính năng).
+- Chứng chỉ (`Certificates`) đã gỡ khỏi Controller API/UI, chỉ giữ bảng DB tương thích ngược và **ngoài phạm vi MVP lõi**.
 
 ---
 

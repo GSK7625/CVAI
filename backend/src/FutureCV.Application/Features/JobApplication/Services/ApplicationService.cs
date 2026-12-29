@@ -77,7 +77,7 @@ public class ApplicationService : IApplicationService
         if (job is null)
             return ServiceResult.NotFound<ApplyJobResponse>("Job not found.");
 
-        if (job.IsBanned || !job.IsActive || job.ApprovalStatus != JobApprovalStatus.Approved || (job.Deadline.HasValue && job.Deadline.Value < DateTime.UtcNow))
+        if (job.IsBanned || !job.IsActive || job.IsExpired || job.ApprovalStatus != JobApprovalStatus.Approved || (job.Deadline.HasValue && job.Deadline.Value < DateTime.UtcNow))
             return ServiceResult.Failure<ApplyJobResponse>("Job is closed, expired, banned, or not approved for applications.");
 
         // Check self-application (dual-role user cannot apply to own job or own company)
@@ -367,7 +367,7 @@ public class ApplicationService : IApplicationService
             .Include(j => j.Location)
             .Include(j => j.JobSkills)
                 .ThenInclude(js => js.Skill)
-            .Where(j => !j.IsDeleted && !j.IsBanned && j.IsActive && j.ApprovalStatus == JobApprovalStatus.Approved && (!j.Deadline.HasValue || j.Deadline.Value >= now))
+            .Where(j => !j.IsDeleted && !j.IsBanned && j.IsActive && !j.IsExpired && j.ApprovalStatus == JobApprovalStatus.Approved && (!j.Deadline.HasValue || j.Deadline.Value >= now))
             .ToListAsync(cancellationToken);
 
         // Load cached AI match results for candidate's active CV (unified with preview-match & ranking)
@@ -497,7 +497,7 @@ public class ApplicationService : IApplicationService
         if (job is null)
             return ServiceResult.NotFound<JobMatchPreviewResponse>("Job not found.");
 
-        if (job.IsBanned || !job.IsActive || job.ApprovalStatus != JobApprovalStatus.Approved)
+        if (job.IsBanned || !job.IsActive || job.IsExpired || job.ApprovalStatus != JobApprovalStatus.Approved || (job.Deadline.HasValue && job.Deadline.Value < DateTime.UtcNow))
             return ServiceResult.Failure<JobMatchPreviewResponse>("Job is closed, expired, or not approved for applications.", ServiceErrorType.Validation);
 
         CandidateCv? selectedCv = null;
