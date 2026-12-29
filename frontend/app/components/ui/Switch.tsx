@@ -36,7 +36,7 @@ export function Switch({
       onClick={() => !disabled && onChange(!checked)}
       className={cn(
         "group relative inline-flex shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2",
-        isSm ? "h-5 w-9 p-0.5" : "h-6 w-11 p-0.5",
+        isSm ? "h-6 w-10 p-0.5" : "h-6 w-11 p-0.5",
         checked ? "bg-gold" : "bg-navy/20 hover:bg-navy/30",
         disabled && "cursor-not-allowed opacity-50",
         className,
@@ -50,7 +50,7 @@ export function Switch({
           isSm ? "h-4 w-4" : "h-5 w-5",
           checked
             ? isSm
-              ? "translate-x-4"
+              ? "translate-x-5"
               : "translate-x-5"
             : "translate-x-0",
         )}

@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { useNavigate } from "react-router";
+import { Link } from "react-router";
 import { formatSalary } from "~/utils";
 import type { Job } from "~/features/candidate/types";
 import { cn } from "~/lib/cn";
@@ -13,65 +13,71 @@ export const JobCard = memo(function JobCard({
   job,
   className,
 }: JobCardProps) {
-  const navigate = useNavigate();
-
-  const handleCardClick = () => {
-    navigate(`/jobs/${job.id}`);
-  };
-
   return (
     <article
-      onClick={handleCardClick}
       className={cn(
-        "group relative flex h-[116px] w-full cursor-pointer items-center gap-3 rounded-xl border border-border-subtle bg-surface p-3 shadow-sm transition-all duration-200 hover:border-gold/60 hover:shadow-md",
+        "group relative min-h-[116px] w-full rounded-default border border-border-subtle bg-surface shadow-surface transition-[border-color,box-shadow] duration-200 hover:border-gold/60 hover:shadow-md",
         className,
       )}
     >
-      {/* Company Logo Avatar */}
-      <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border-subtle bg-surface-low p-1">
-        {job.companyLogo ? (
-          <img src={job.companyLogo} alt={job.company} className="h-full w-full object-contain" />
-        ) : (
-          <span className="text-base font-bold text-navy">
-            {job.company.charAt(0).toUpperCase()}
-          </span>
-        )}
-      </div>
+      <Link
+        to={`/jobs/${job.id}`}
+        className="flex h-full w-full items-center gap-3 rounded-default p-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+      >
+        {/* Company Logo Avatar */}
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-default border border-border-subtle bg-surface-low p-1">
+          {job.companyLogo ? (
+            <img
+              src={job.companyLogo}
+              alt={job.company}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-contain"
+            />
+          ) : (
+            <span className="text-base font-bold text-navy">
+              {job.company.charAt(0).toUpperCase()}
+            </span>
+          )}
+        </div>
 
-      {/* Content */}
-      <div className="flex h-full min-w-0 flex-grow flex-col justify-between py-0.5">
-        <div className="min-w-0">
-          <div className="flex min-h-[16px] items-center gap-1.5 flex-wrap">
-            {job.hot && (
-              <span className="rounded bg-danger/10 px-1.5 py-0.2 text-[10px] font-bold text-danger">
-                HOT
-              </span>
+        {/* Content */}
+        <div className="flex h-full min-w-0 flex-grow flex-col justify-between gap-2 py-0.5">
+          <div className="min-w-0">
+            {(job.hot || (job.salaryMin && job.salaryMin >= 20)) && (
+              <div className="flex min-h-[20px] flex-wrap items-center gap-1.5">
+                {job.hot && (
+                  <span className="rounded-tag bg-danger/10 px-1.5 py-0.5 text-label-sm font-bold text-danger">
+                    HOT
+                  </span>
+                )}
+                {job.salaryMin && job.salaryMin >= 20 ? (
+                  <span className="rounded-tag bg-success/10 px-1.5 py-0.5 text-label-sm font-bold text-success-text">
+                    TOP
+                  </span>
+                ) : null}
+              </div>
             )}
-            {job.salaryMin && job.salaryMin >= 20 ? (
-              <span className="rounded bg-success/15 px-1.5 py-0.2 text-[10px] font-bold text-success">
-                TOP
-              </span>
-            ) : null}
+
+            <h3 className="mt-0.5 line-clamp-1 text-label font-semibold text-navy transition-colors group-hover:text-gold-text">
+              {job.title}
+            </h3>
+
+            <p className="line-clamp-1 text-label-sm font-normal text-ink-muted">
+              {job.company}
+            </p>
           </div>
 
-          <h3 className="line-clamp-1 text-label font-semibold text-navy transition-colors group-hover:text-gold mt-0.5">
-            {job.title}
-          </h3>
-
-          <p className="line-clamp-1 text-[12px] text-ink-muted">
-            {job.company}
-          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="rounded-tag bg-surface-low px-2 py-0.5 text-label-sm font-semibold tabular-nums text-ink">
+              {formatSalary(job.salaryMin, job.salaryMax)}
+            </span>
+            <span className="rounded-tag bg-surface-low px-2 py-0.5 text-label-sm font-medium text-ink-muted">
+              {job.location}
+            </span>
+          </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="rounded bg-surface-low px-2 py-0.5 text-[11px] font-semibold text-ink">
-            {formatSalary(job.salaryMin, job.salaryMax)}
-          </span>
-          <span className="rounded bg-surface-low px-2 py-0.5 text-[11px] text-ink-muted">
-            {job.location}
-          </span>
-        </div>
-      </div>
+      </Link>
     </article>
   );
 });
