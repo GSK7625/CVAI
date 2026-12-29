@@ -77,7 +77,9 @@ builder.Services.AddAuthentication(options =>
             var userManager = context.HttpContext.RequestServices
                 .GetRequiredService<UserManager<AppUser>>();
             var user = await userManager.FindByIdAsync(userId);
-            if (user is null || user.IsDeleted ||
+            if (user is null ||
+                user.IsDeleted ||
+                (user.LockoutEnd.HasValue && user.LockoutEnd.Value > DateTimeOffset.UtcNow) ||
                 (!string.IsNullOrEmpty(user.SecurityStamp) &&
                  !string.Equals(user.SecurityStamp, stamp, StringComparison.Ordinal)))
             {
