@@ -141,48 +141,61 @@ export default function HomePage() {
       <section className="w-full bg-navy px-margin-mobile pb-14 pt-16 text-white md:px-margin-desktop">
         <div className="container-page mx-auto flex flex-col items-center">
           <motion.h1
-            {...(reduceMotion
-              ? {}
-              : {
-                  initial: { opacity: 0, y: 20 },
-                  animate: { opacity: 1, y: 0 },
-                  transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] as const },
-                })}
+            initial={{ opacity: 0.92, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
             className="max-w-4xl text-center text-display leading-tight md:text-display"
           >
             Tạo CV, Tìm việc làm, Tuyển dụng hiệu quả
           </motion.h1>
-          <p className="mt-4 text-body-lg text-white/70">
+          <motion.p
+            initial={{ opacity: 0.92, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.36, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
+            className="mt-4 text-body-lg text-white/70"
+          >
             Hàng nghìn cơ hội việc làm từ các doanh nghiệp uy tín trên toàn quốc.
-          </p>
+          </motion.p>
 
           {/* Search bar độc lập state */}
-          <JobSearchBar
-            keyword=""
-            locations={masterData?.locations ?? []}
-            loadingLocations={loadingMasterData}
-            className="mt-10 max-w-4xl"
-            onSubmit={(v) => {
-              const params = new URLSearchParams();
-              if (v.keyword) params.set("q", v.keyword);
-              if (v.locationId) params.set("locationId", v.locationId);
-              navigate(`/jobs${params.size ? `?${params}` : ""}`);
-            }}
-          />
+          <motion.div
+            initial={{ opacity: 0.94, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.09, ease: [0.16, 1, 0.3, 1] }}
+            className="mt-10 w-full max-w-4xl"
+          >
+            <JobSearchBar
+              keyword=""
+              locations={masterData?.locations ?? []}
+              loadingLocations={loadingMasterData}
+              onSubmit={(v) => {
+                const params = new URLSearchParams();
+                if (v.keyword) params.set("q", v.keyword);
+                if (v.locationId) params.set("locationId", v.locationId);
+                navigate(`/jobs${params.size ? `?${params}` : ""}`);
+              }}
+            />
+          </motion.div>
 
           {/* Categories + Banner 1 */}
           <div className="mt-10 grid w-full max-w-4xl grid-cols-1 gap-6 md:grid-cols-3">
             <div className="flex flex-col justify-between rounded-xl border border-white/20 bg-white/10 p-6 backdrop-blur-md">
               <h2 className="mb-4 text-body font-semibold text-white">Ngành nghề phổ biến</h2>
-              <ul className="flex flex-col gap-3">
+              <ul className="flex flex-col gap-1">
                 {popularCategories.map((cat) => (
                   <li key={cat.label}>
                     <Link
                       to={resolveCategoryHref(cat.label)}
-                      className="flex items-center gap-3 text-white/90 transition-colors hover:translate-x-1 hover:text-white"
+                      className="group -mx-2.5 flex rounded-default px-2.5 py-2 text-white/85 transition-[color,background-color] duration-200 ease-[var(--ease-out-expo)] hover:bg-white/10 hover:text-white"
                     >
-                      <cat.icon size={18} stroke={1.6} />
-                      {cat.label}
+                      <span className="flex items-center gap-3 transition-transform duration-200 ease-[var(--ease-out-expo)] group-hover:translate-x-1">
+                        <cat.icon
+                          size={18}
+                          stroke={1.6}
+                          className="shrink-0 text-white/70 transition-colors duration-200 group-hover:text-gold"
+                        />
+                        <span>{cat.label}</span>
+                      </span>
                     </Link>
                   </li>
                 ))}
@@ -256,17 +269,26 @@ export default function HomePage() {
                 <button
                   key={chip}
                   type="button"
+                  data-location-chip={chip}
+                  aria-pressed={isSelected}
                   onClick={() => {
                     setActiveChip(chip === "Tất cả" ? null : chip);
                     setPage(1);
                   }}
-                  className={`whitespace-nowrap rounded-full border px-4 py-2 text-label-sm transition-colors ${
+                  className={`relative overflow-hidden whitespace-nowrap rounded-full border px-4 py-2 text-label-sm transition-colors duration-200 ${
                     isSelected
-                      ? "border-navy bg-navy font-semibold text-white shadow-sm"
+                      ? "border-navy font-semibold text-white"
                       : "border-border-subtle bg-surface text-ink-variant hover:border-border-strong hover:bg-surface-low"
                   }`}
                 >
-                  {chip}
+                  {isSelected && (
+                    <motion.span
+                      layoutId="home-location-chip"
+                      transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+                      className="absolute inset-0 rounded-full bg-navy shadow-sm"
+                    />
+                  )}
+                  <span className="relative z-10">{chip}</span>
                 </button>
               );
             })}

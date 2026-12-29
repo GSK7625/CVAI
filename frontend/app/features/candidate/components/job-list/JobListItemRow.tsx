@@ -19,7 +19,7 @@ export const JobListItemRow = memo(function JobListItemRow({ job }: JobListItemR
   const companyInitial = job.company ? job.company.charAt(0).toUpperCase() : "J";
 
   return (
-    <article className="group relative rounded-default border border-border-subtle bg-surface p-5 shadow-surface transition-colors duration-200 hover:-translate-y-0.5 hover:border-navy hover:shadow-card">
+    <article className="group relative rounded-default border border-border-subtle bg-surface p-5 shadow-surface transition-[border-color,box-shadow] duration-200 hover:border-navy hover:shadow-overlay">
       <div className="flex flex-col gap-4 sm:flex-row">
         {/* Company Logo / Fallback */}
         <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-default border border-border-subtle bg-surface-low sm:h-20 sm:w-20">
