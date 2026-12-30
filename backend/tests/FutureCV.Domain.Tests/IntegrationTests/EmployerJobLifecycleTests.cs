@@ -172,4 +172,54 @@ public class EmployerJobLifecycleTests
         Assert.True(employerJobs.IsSuccess);
         Assert.Empty(employerJobs.Data!.Items);
     }
+
+    [Fact]
+    public async Task UpdateCompanyInfoAsync_AllowsTaxCodeUpdateWhenPending_BlocksWhenVerifiedOrDuplicate()
+    {
+        using var db = CreateDbContext();
+        var pendingEmployerUserId = Guid.NewGuid();
+        var verifiedEmployerUserId = Guid.NewGuid();
+
+        var pendingCompany = new Company { Name = "Google Signup Co", TaxCode = "TEMP_12345678", VerifiedStatus = CompanyVerificationStatus.Pending };
+        var duplicateCompany = new Company { Name = "Other Co", TaxCode = "0999888777", VerifiedStatus = CompanyVerificationStatus.Pending };
+        var verifiedCompany = new Company { Name = "Verified Co", TaxCode = "0111222333", VerifiedStatus = CompanyVerificationStatus.Verified };
+
+        db.Companies.AddRange(pendingCompany, duplicateCompany, verifiedCompany);
+        db.Employers.AddRange(
+            new Employer { UserId = pendingEmployerUserId, FullName = "Pending HR", CompanyId = pendingCompany.Id, Company = pendingCompany },
+            new Employer { UserId = verifiedEmployerUserId, FullName = "Verified HR", CompanyId = verifiedCompany.Id, Company = verifiedCompany });
+        await db.SaveChangesAsync();
+
+        var employerService = new EmployerService(db, new StubFileStorage());
+
+        // Pending company updates TEMP_ tax code to a valid unique tax code -> succeeds
+        var updatedTax = await employerService.UpdateCompanyInfoAsync(
+            pendingEmployerUserId,
+            new UpdateCompanyInfoRequest("Google Signup Co", "50-100", "IT", "https://signup.vn", "Hanoi", "Desc", "0109998888"));
+        Assert.True(updatedTax.IsSuccess);
+        Assert.Equal("0109998888", updatedTax.Data!.TaxCode);
+
+        // Pending company tries to use another company's tax code -> Conflict
+        var dupResult = await employerService.UpdateCompanyInfoAsync(
+            pendingEmployerUserId,
+            new UpdateCompanyInfoRequest("Google Signup Co", "50-100", "IT", "https://signup.vn", "Hanoi", "Desc", "0999888777"));
+        Assert.False(dupResult.IsSuccess);
+        Assert.Equal(ServiceErrorType.Conflict, dupResult.ErrorType);
+
+        // Verified company tries to change its tax code -> Validation failure, DB unchanged
+        var verifiedChange = await employerService.UpdateCompanyInfoAsync(
+            verifiedEmployerUserId,
+            new UpdateCompanyInfoRequest("Verified Co", "100-200", "FinTech", "https://verified.vn", "HCMC", "Desc", "0888777666"));
+        Assert.False(verifiedChange.IsSuccess);
+        Assert.Equal(ServiceErrorType.Validation, verifiedChange.ErrorType);
+        Assert.Equal("0111222333", (await db.Companies.AsNoTracking().SingleAsync(c => c.Id == verifiedCompany.Id)).TaxCode);
+
+        // Verified company updates name while passing the same tax code -> succeeds
+        var verifiedSame = await employerService.UpdateCompanyInfoAsync(
+            verifiedEmployerUserId,
+            new UpdateCompanyInfoRequest("Verified Co Renamed", "100-200", "FinTech", "https://verified.vn", "HCMC", "Desc", "0111222333"));
+        Assert.True(verifiedSame.IsSuccess);
+        Assert.Equal("Verified Co Renamed", verifiedSame.Data!.Name);
+        Assert.Equal("0111222333", verifiedSame.Data.TaxCode);
+    }
 }

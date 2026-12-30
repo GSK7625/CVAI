@@ -24,6 +24,22 @@ public class IdentityService : IIdentityService
         return user?.Email;
     }
 
+    public async Task<IReadOnlyDictionary<Guid, string?>> GetUserEmailsAsync(
+        IEnumerable<Guid> userIds,
+        CancellationToken cancellationToken = default)
+    {
+        var distinctIds = userIds.Distinct().ToList();
+        if (distinctIds.Count == 0)
+        {
+            return new Dictionary<Guid, string?>();
+        }
+
+        return await _userManager.Users
+            .AsNoTracking()
+            .Where(u => distinctIds.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.Email, cancellationToken);
+    }
+
     public async Task<PagedResult<IdentityUserInfo>> GetUsersAsync(
         UserQueryFilter filter, CancellationToken cancellationToken = default)
     {

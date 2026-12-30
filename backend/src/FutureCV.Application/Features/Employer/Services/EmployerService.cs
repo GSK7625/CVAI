@@ -176,7 +176,31 @@ public class EmployerService : IEmployerService
 
         var company = employer.Company;
 
-        // TaxCode and VerifiedStatus are intentionally excluded — cannot be changed by employer
+        // VerifiedStatus cannot be changed by employer; TaxCode can only be updated while unverified.
+        if (!string.IsNullOrWhiteSpace(request.TaxCode))
+        {
+            var normalizedTaxCode = request.TaxCode.Trim();
+            if (!string.Equals(company.TaxCode, normalizedTaxCode, StringComparison.OrdinalIgnoreCase))
+            {
+                if (company.VerifiedStatus == CompanyVerificationStatus.Verified)
+                {
+                    return ServiceResult.Failure<CompanyProfileResponse>(
+                        "Verified company tax code cannot be modified.",
+                        ServiceErrorType.Validation);
+                }
+
+                var taxCodeExists = await _context.Companies
+                    .AnyAsync(c => c.Id != company.Id && c.TaxCode == normalizedTaxCode, cancellationToken);
+                if (taxCodeExists)
+                {
+                    return ServiceResult.Conflict<CompanyProfileResponse>(
+                        "Tax code is already registered by another company.");
+                }
+
+                company.TaxCode = normalizedTaxCode;
+            }
+        }
+
         company.Name        = request.Name;
         company.Scale       = request.Scale;
         company.Industry    = request.Industry;
@@ -200,9 +224,10 @@ public class EmployerService : IEmployerService
             return ServiceResult.Failure<CompanyProfileResponse>("Employer has no linked company.");
 
         string newPublicUrl;
+        string newPublicId;
         try
         {
-            (newPublicUrl, _) = await _fileStorage.UploadAsync(
+            (newPublicUrl, newPublicId) = await _fileStorage.UploadAsync(
                 file.Stream, file.FileName, "logos/companies", cancellationToken);
         }
         catch (Exception ex)
@@ -212,7 +237,25 @@ public class EmployerService : IEmployerService
         }
 
         company.LogoUrl = newPublicUrl;
-        await _context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                await _fileStorage.DeleteAsync(newPublicId, cancellationToken);
+            }
+            catch
+            {
+                // Best effort cleanup — ignore deletion errors
+            }
+
+            return ServiceResult.Failure<CompanyProfileResponse>(
+                $"Failed to save company logo to database: {ex.Message}", ServiceErrorType.Infrastructure);
+        }
+
         return ServiceResult.Success(MapToCompanyResponse(company));
     }
 

@@ -144,4 +144,83 @@ public class EmployerApplicationPipelineTests
         Assert.Equal("Strong architecture skills", detail.Data.PrivateNotes);
         Assert.Equal("Hired", detail.Data.Status);
     }
+
+    private sealed class RecordingIdentityService(IReadOnlyDictionary<Guid, string?> emails) : IIdentityService
+    {
+        public int SingleCalls { get; private set; }
+        public int BatchCalls { get; private set; }
+
+        public Task<string?> GetUserEmailAsync(Guid userId, CancellationToken cancellationToken = default)
+        {
+            SingleCalls++;
+            return Task.FromResult(emails.GetValueOrDefault(userId));
+        }
+
+        public Task<IReadOnlyDictionary<Guid, string?>> GetUserEmailsAsync(
+            IEnumerable<Guid> userIds, CancellationToken cancellationToken = default)
+        {
+            BatchCalls++;
+            IReadOnlyDictionary<Guid, string?> map = userIds
+                .Distinct()
+                .ToDictionary(id => id, id => emails.GetValueOrDefault(id));
+            return Task.FromResult(map);
+        }
+
+        public Task<PagedResult<IdentityUserInfo>> GetUsersAsync(UserQueryFilter filter, CancellationToken cancellationToken = default)
+            => Task.FromResult(new PagedResult<IdentityUserInfo>([], 0, 1, 10));
+
+        public Task<ServiceResult<bool>> LockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
+            => Task.FromResult(ServiceResult.Success(true));
+
+        public Task<ServiceResult<bool>> UnlockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
+            => Task.FromResult(ServiceResult.Success(true));
+
+        public Task<AdminUserStatsDto> GetUserStatsAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult(new AdminUserStatsDto(0, 0, 0, 0, 0));
+    }
+
+    [Fact]
+    public async Task GetJobApplicationsAndDetail_PopulateCandidateEmails_UsingBatchLookup()
+    {
+        using var db = CreateDbContext();
+        var ownerUserId = Guid.NewGuid();
+        var aliceUserId = Guid.NewGuid();
+        var bobUserId = Guid.NewGuid();
+        var company = new Company { Name = "Acme", TaxCode = "111" };
+        var job = new Job { CompanyId = company.Id, PostedById = ownerUserId, Title = "Backend", Description = "Desc", ApprovalStatus = JobApprovalStatus.Approved };
+
+        var alice = new Candidate { UserId = aliceUserId, FullName = "Alice" };
+        var bob = new Candidate { UserId = bobUserId, FullName = "Bob" };
+        var aliceCv = new CandidateCv { CandidateId = alice.Id, Title = "Alice.pdf", IsPrimary = true };
+        var bobCv = new CandidateCv { CandidateId = bob.Id, Title = "Bob.pdf", IsPrimary = true };
+        var aliceApp = new JobApplication { CandidateId = alice.Id, JobId = job.Id, CvId = aliceCv.Id, MatchScore = 90, AppliedAt = DateTime.UtcNow };
+        var bobApp = new JobApplication { CandidateId = bob.Id, JobId = job.Id, CvId = bobCv.Id, MatchScore = 80, AppliedAt = DateTime.UtcNow.AddMinutes(-5) };
+
+        db.Companies.Add(company);
+        db.Employers.Add(new Employer { UserId = ownerUserId, FullName = "Owner", CompanyId = company.Id });
+        db.Jobs.Add(job);
+        db.Candidates.AddRange(alice, bob);
+        db.CandidateCvs.AddRange(aliceCv, bobCv);
+        db.Applications.AddRange(aliceApp, bobApp);
+        await db.SaveChangesAsync();
+
+        var identity = new RecordingIdentityService(new Dictionary<Guid, string?>
+        {
+            [aliceUserId] = "alice@example.com",
+            [bobUserId] = "bob@example.com",
+        });
+        var service = new ApplicationService(db, identity, new StubAiMatchingClient());
+
+        var list = await service.GetJobApplicationsAsync(ownerUserId, job.Id, new RecruiterApplicationFilterRequest());
+        Assert.True(list.IsSuccess);
+        Assert.Equal(2, list.Data!.Items.Count);
+        Assert.Equal("alice@example.com", list.Data.Items.Single(x => x.CandidateFullName == "Alice").CandidateEmail);
+        Assert.Equal("bob@example.com", list.Data.Items.Single(x => x.CandidateFullName == "Bob").CandidateEmail);
+        Assert.Equal(1, identity.BatchCalls);
+        Assert.Equal(0, identity.SingleCalls);
+
+        var detail = await service.GetApplicationDetailAsync(ownerUserId, aliceApp.Id);
+        Assert.True(detail.IsSuccess);
+        Assert.Equal("alice@example.com", detail.Data!.CandidateEmail);
+    }
 }
