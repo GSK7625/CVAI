@@ -48,6 +48,12 @@ class PyMuPdfDocumentParser(DocumentParserPort):
             ) from e
 
         try:
+            if doc.needs_pass:
+                raise DocumentParsingError(
+                    "PDF document is password-protected and cannot be parsed",
+                    details={"reason": "encrypted_pdf"},
+                )
+
             # 3. Page limit check (prevent denial of service)
             if doc.page_count > self.settings.max_pdf_pages:
                 raise DocumentPageLimitExceededError(
