@@ -1,7 +1,7 @@
 # Kế hoạch Triển khai (Implementation Plan) — FutureCV (Phạm vi MVP)
 
-> **Phiên bản tài liệu:** 1.1 (cập nhật tiến độ thực tế Giai đoạn 0–4)  
-> **Tài liệu liên quan:** [PRD.md](./PRD.md) · [BUSINESS_RULES.md](./BUSINESS_RULES.md) · [AUTHORIZATION_MATRIX.md](./AUTHORIZATION_MATRIX.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [API_CONTRACT_MVP.md](./API_CONTRACT_MVP.md) · [ERD_MVP.md](./ERD_MVP.md) · [TESTING_STRATEGY.md](./TESTING_STRATEGY.md)
+> **Phiên bản tài liệu:** 1.2 (đồng bộ kết quả kiểm thử Backend, AI Service, Evidence AI và tài liệu vận hành Giai đoạn 4)  
+> **Tài liệu liên quan:** [PRD.md](./PRD.md) · [BUSINESS_RULES.md](./BUSINESS_RULES.md) · [AUTHORIZATION_MATRIX.md](./AUTHORIZATION_MATRIX.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [API_CONTRACT_MVP.md](./API_CONTRACT_MVP.md) · [ERD_MVP.md](./ERD_MVP.md) · [TESTING_STRATEGY.md](./TESTING_STRATEGY.md) · [E2E_SMOKE_TEST_CHECKLIST.md](./E2E_SMOKE_TEST_CHECKLIST.md) · [DEPLOYMENT_RUNBOOK.md](./DEPLOYMENT_RUNBOOK.md) · [ERROR_HANDLING_GUIDE.md](./ERROR_HANDLING_GUIDE.md)
 
 Tài liệu này chia nhỏ lộ trình triển khai thành các giai đoạn độc lập, có thứ tự phụ thuộc rõ ràng và quy chuẩn giao việc từng task nhỏ cho AI Agent (Vibe Coding).
 
@@ -75,9 +75,9 @@ flowchart LR
 | ID | Nhiệm vụ | Trạng thái | Ghi chú |
 | :--- | :--- | :--- | :--- |
 | `T4.1` | Dọn đường dẫn API cũ ngoài MVP ở Frontend (`getAnalysis` đã xóa, xác nhận không còn UI `Certificates`) | ✅ Hoàn tất | Đã gỡ `getAnalysis` và sửa kiểu trả về `analyze` trong `candidateCvService.ts`; không còn UI tham chiếu `certificateApi`. |
-| `T4.2` | Bổ sung unit/integration/contract tests theo [TESTING_STRATEGY.md](./TESTING_STRATEGY.md) | ✅ Hoàn tất | Backend `162/162` pass (đã bổ sung Expiry Alignment, Ownership, Admin/AuditLog, Auth Session tests); Frontend `27/27` pass; còn `pytest`/`ruff`/`mypy` chờ cài dev tools vào `.venv`. |
-| `T4.3` | Kiểm thử luồng E2E xuyên suốt 3 vai trò trên môi trường thật & áp dụng migration PostgreSQL | 🟡 Đang hoàn thiện | Đã áp dụng toàn bộ migration lên PostgreSQL cục bộ và smoke-test `GET /health` (`HTTP 200 healthy`); còn smoke-test E2E 3 vai trò đầy đủ khi chạy kèm AI + Frontend. |
-| `T4.4` | Rà soát cấu hình production (`Program.cs`, CORS, Swagger, `InternalAi:ApiKey`) | ✅ Đã rà soát mã nguồn | `Program.cs` đã chặn thiếu `Cors:AllowedOrigins`/`FrontendUrl` ở non-dev, chỉ bật Swagger ở Development, bật `BannedUserMiddleware`, fail-closed `InternalAiController`; cần đảm bảo cấp biến môi trường thật khi deploy. |
+| `T4.2` | Bổ sung unit/integration/contract tests theo [TESTING_STRATEGY.md](./TESTING_STRATEGY.md) | ✅ Hoàn tất | Backend `225/225` pass (thêm `UnitTests/` cho Domain & Validators và 6 bộ Integration tests); `backend-ai/` `597/597` pass, `ruff check .` sạch, `mypy app` sạch (`69` files); `training/tests/` `123/123` pass (+ `56` subtests). |
+| `T4.3` | Kiểm thử luồng E2E xuyên suốt 3 vai trò trên môi trường thật & áp dụng migration PostgreSQL | ✅ Đã lập checklist | Đã hoàn tất [E2E_SMOKE_TEST_CHECKLIST.md](./E2E_SMOKE_TEST_CHECKLIST.md); migration PostgreSQL cục bộ và `GET /health` đã pass. Sẵn sàng chạy smoke-test thực tế khi khởi động đồng bộ cả 3 dịch vụ. |
+| `T4.4` | Rà soát cấu hình production (`Program.cs`, CORS, Swagger, `InternalAi:ApiKey`) | ✅ Hoàn tất tài liệu | Đã tổng hợp đầy đủ biến môi trường, quy trình migration, kiểm tra sau triển khai và rollback trong [DEPLOYMENT_RUNBOOK.md](./DEPLOYMENT_RUNBOOK.md) và chuẩn hóa mã lỗi tại [ERROR_HANDLING_GUIDE.md](./ERROR_HANDLING_GUIDE.md). |
 
 ---
 
