@@ -11,6 +11,7 @@
 
 import { useState } from "react";
 import { Link } from "react-router";
+import { AnimatePresence, motion } from "motion/react";
 import {
   IconFileTypePdf,
   IconStar,
@@ -18,7 +19,10 @@ import {
   IconPencil,
   IconCloudDownload,
   IconSearch,
+  IconLoader2,
 } from "@tabler/icons-react";
+import { buttonVariants } from "~/components/ui/Button";
+import { cn } from "~/lib/cn";
 import { CvPreviewButton } from "./CvPreviewButton";
 import { RenameInput } from "./RenameInput";
 import { DeleteConfirmBanner } from "./DeleteConfirmBanner";
@@ -31,12 +35,22 @@ interface CvCardProps {
   onCancelDelete?: () => void;
 }
 
-// ── Badge helpers ─────────────────────────────────────────────────────────────
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function formatUploadDate(raw: string): string {
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return "Chưa rõ ngày";
+  return parsed.toLocaleDateString("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
 
 function PrimaryBadge() {
   return (
-    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-label-sm font-bold bg-gold/15 text-gold border border-gold/30 shadow-xs">
-      <IconStar size={12} className="fill-gold" />
+    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-label-sm font-bold bg-gold/15 text-gold-text border border-gold/40">
+      <IconStar size={12} className="fill-gold-text text-gold-text" aria-hidden="true" />
       CV chính
     </span>
   );
@@ -47,24 +61,26 @@ function PrimaryBadge() {
 function DocumentThumbnail({ isPrimary }: { isPrimary: boolean }) {
   return (
     <div
-      className={`relative w-14 h-18 sm:w-16 sm:h-20 rounded-xl flex flex-col justify-between p-2 shrink-0 select-none overflow-hidden transition-transform duration-300 group-hover:scale-105 ${
-        isPrimary
-          ? "bg-gradient-to-b from-surface to-gold/5 border-2 border-gold/40 shadow-xs"
-          : "bg-surface border border-border-strong shadow-xs"
-      }`}
+      aria-hidden="true"
+      className={cn(
+        "relative w-14 h-18 sm:w-16 sm:h-20 rounded-default flex flex-col justify-between p-2 shrink-0 select-none overflow-hidden bg-surface border",
+        isPrimary ? "border-gold/50" : "border-border-strong",
+      )}
     >
       {/* Top document lines simulation */}
       <div className="space-y-1">
         <div className="flex items-center gap-1">
           <div
-            className={`w-3 h-3 rounded-full ${
-              isPrimary ? "bg-gold/40" : "bg-navy/20"
-            }`}
+            className={cn(
+              "w-3 h-3 rounded-full",
+              isPrimary ? "bg-gold/40" : "bg-navy/20",
+            )}
           />
           <div
-            className={`h-1.5 rounded-full flex-1 ${
-              isPrimary ? "bg-gold/30" : "bg-navy/15"
-            }`}
+            className={cn(
+              "h-1.5 rounded-full flex-1",
+              isPrimary ? "bg-gold/30" : "bg-navy/15",
+            )}
           />
         </div>
         <div className="h-1 w-4/5 rounded-full bg-border-strong" />
@@ -82,8 +98,8 @@ function DocumentThumbnail({ isPrimary }: { isPrimary: boolean }) {
 
       {/* Primary indicator ribbon corner */}
       {isPrimary && (
-        <div className="absolute top-0 right-0 w-4 h-4 bg-gold flex items-center justify-center rounded-bl-md shadow-xs">
-          <IconStar size={9} className="text-white fill-white" />
+        <div className="absolute top-0 right-0 w-4 h-4 bg-gold flex items-center justify-center rounded-bl-md">
+          <IconStar size={9} className="text-navy fill-navy" />
         </div>
       )}
     </div>
@@ -102,120 +118,125 @@ export function CvCard({
 
   const fileSizeKb = cv.fileSizeBytes ? Math.round(cv.fileSizeBytes / 1024) : null;
   const displayTitle = cv.title || "CV chưa đặt tên";
-  const uploadDate = new Date(cv.uploadedAt).toLocaleDateString("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  const uploadDate = formatUploadDate(cv.uploadedAt);
 
   return (
     <article
-      className={`group transition-colors duration-300 rounded-[1.75rem] p-1 ${
-        cv.isPrimary
-          ? "bg-gradient-to-br from-gold/30 via-gold/10 to-navy/5 border border-gold/40 shadow-sm"
-          : "bg-navy/5 border border-navy/10 hover:border-navy/20 hover:shadow-sm"
-      }`}
+      className={cn(
+        "group rounded-default border bg-surface p-5 shadow-surface space-y-4 transition-colors duration-200",
+        cv.isPrimary ? "border-gold/50" : "border-border-subtle hover:border-border-strong",
+      )}
     >
-      <div className="rounded-[calc(1.75rem-0.25rem)] bg-white p-5 space-y-4">
-        {/* Main Header / Info row */}
-        <div className="flex items-start gap-4">
-          {/* Document visual thumbnail */}
-          <DocumentThumbnail isPrimary={cv.isPrimary} />
+      {/* Main Header / Info row */}
+      <div className="flex items-start gap-4">
+        {/* Document visual thumbnail */}
+        <DocumentThumbnail isPrimary={cv.isPrimary} />
 
-          {/* Info Details */}
-          <div className="flex-1 min-w-0 space-y-2">
-            {/* Title & Rename */}
-            {isRenaming ? (
-              <RenameInput
-                initial={displayTitle}
-                cvId={cv.id}
-                onDone={() => setIsRenaming(false)}
-              />
-            ) : (
-              <div className="flex items-center gap-2 min-w-0">
-                <h3 className="text-base font-bold text-navy truncate leading-snug">
-                  {displayTitle}
-                </h3>
-                <button
-                  type="button"
-                  title="Đổi tên hồ sơ"
-                  onClick={() => setIsRenaming(true)}
-                  className="shrink-0 p-1.5 rounded-lg text-ink-muted hover:text-navy hover:bg-surface-low transition-colors"
-                >
-                  <IconPencil size={14} />
-                </button>
-              </div>
-            )}
-
-            {/* Meta tags */}
-            <div className="flex flex-wrap items-center gap-y-1 gap-x-2 text-xs text-ink-muted">
-              <span>Đã tải lên: {uploadDate}</span>
-              {fileSizeKb && (
-                <>
-                  <span>&middot;</span>
-                  <span>{fileSizeKb} KB</span>
-                </>
-              )}
-              {cv.isPrimary && (
-                <>
-                  <span>&middot;</span>
-                  <span className="text-gold font-semibold">Hồ sơ ứng tuyển chính</span>
-                </>
-              )}
+        {/* Info Details */}
+        <div className="flex-1 min-w-0 space-y-2">
+          {/* Title & Rename */}
+          {isRenaming ? (
+            <RenameInput
+              initial={displayTitle}
+              cvId={cv.id}
+              onDone={() => setIsRenaming(false)}
+            />
+          ) : (
+            <div className="flex items-center gap-1 min-w-0">
+              <h3 className="text-base font-bold text-navy truncate leading-snug">
+                {displayTitle}
+              </h3>
+              <button
+                type="button"
+                title="Đổi tên hồ sơ"
+                aria-label="Đổi tên hồ sơ"
+                onClick={() => setIsRenaming(true)}
+                className="inline-flex h-10 w-10 items-center justify-center shrink-0 rounded-default text-ink-muted hover:text-navy hover:bg-surface-low transition-colors"
+              >
+                <IconPencil size={16} aria-hidden="true" />
+              </button>
             </div>
+          )}
 
-            {/* Badges container */}
+          {/* Meta tags */}
+          <div className="flex flex-wrap items-center gap-y-1 gap-x-2 text-xs text-ink-muted tabular-nums">
+            <span>Đã tải lên: {uploadDate}</span>
+            {fileSizeKb !== null && (
+              <>
+                <span aria-hidden="true">&middot;</span>
+                <span>{fileSizeKb} KB</span>
+              </>
+            )}
+          </div>
+
+          {/* Primary badge */}
+          {cv.isPrimary && (
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-              {cv.isPrimary && <PrimaryBadge />}
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-label-sm font-medium bg-navy/5 text-navy border border-navy/10">
-                File PDF
-              </span>
+              <PrimaryBadge />
             </div>
-          </div>
-
-          {/* Quick tool icons */}
-          <div className="shrink-0 flex items-center gap-1">
-            {cv.fileUrl && (
-              <CvPreviewButton cvId={cv.id}
-                className="p-2 rounded-xl text-ink-muted hover:text-navy hover:bg-surface-low transition-colors">
-                <IconCloudDownload size={18} />
-              </CvPreviewButton>
-            )}
-            <button
-              type="button"
-              title="Xóa hồ sơ"
-              onClick={isDeleting ? onCancelDelete : onStartDelete}
-              className={`p-2 rounded-xl transition-colors ${
-                isDeleting
-                  ? "bg-danger/15 text-danger"
-                  : "text-ink-muted hover:text-danger hover:bg-danger/8"
-              }`}
-            >
-              <IconTrash size={18} />
-            </button>
-          </div>
+          )}
         </div>
 
-        {/* Delete Confirmation Alert (Lifted state) */}
-        {isDeleting && (
-          <DeleteConfirmBanner
-            cvId={cv.id}
-            title={displayTitle}
-            onCancel={onCancelDelete || (() => {})}
-          />
-        )}
-
-        {/* Action Button Bar */}
-        <div className="pt-3 border-t border-border-subtle flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              to="/jobs"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-border-strong bg-surface-low text-xs font-semibold text-navy hover:border-navy/30 hover:bg-surface transition-colors active:scale-[0.98]"
+        {/* Quick tool icons */}
+        <div className="shrink-0 flex items-center gap-1">
+          {cv.fileUrl && (
+            <CvPreviewButton
+              cvId={cv.id}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-default text-ink-muted hover:text-navy hover:bg-surface-low transition-colors disabled:opacity-60"
+              loadingContent={
+                <IconLoader2 size={18} className="animate-spin" aria-hidden="true" />
+              }
             >
-              <IconSearch size={14} className="text-gold" />
-              <span>So khớp với việc làm</span>
-            </Link>
-          </div>
+              <IconCloudDownload size={18} aria-hidden="true" />
+            </CvPreviewButton>
+          )}
+          <button
+            type="button"
+            title={isDeleting ? "Hủy xóa hồ sơ" : "Xóa hồ sơ"}
+            aria-label={isDeleting ? "Hủy xóa hồ sơ" : "Xóa hồ sơ"}
+            aria-expanded={isDeleting}
+            onClick={isDeleting ? onCancelDelete : onStartDelete}
+            className={cn(
+              "inline-flex h-10 w-10 items-center justify-center rounded-default transition-colors",
+              isDeleting
+                ? "bg-danger/15 text-danger"
+                : "text-ink-muted hover:text-danger hover:bg-danger/8",
+            )}
+          >
+            <IconTrash size={18} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {/* Delete Confirmation Alert (Lifted state) */}
+      <AnimatePresence initial={false}>
+        {isDeleting && (
+          <motion.div
+            key="delete-confirm"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+          >
+            <DeleteConfirmBanner
+              cvId={cv.id}
+              title={displayTitle}
+              onCancel={onCancelDelete || (() => {})}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Action Button Bar */}
+      <div className="pt-3 border-t border-border-subtle flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/jobs"
+            className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "min-h-10")}
+          >
+            <IconSearch size={15} className="text-gold-text" aria-hidden="true" />
+            <span>So khớp với việc làm</span>
+          </Link>
         </div>
       </div>
     </article>

@@ -9,18 +9,17 @@
 
 import { useState, useMemo } from "react";
 import { Link } from "react-router";
+import { AnimatePresence, motion } from "motion/react";
 import {
   IconFolderOpen,
   IconPlus,
-  IconTemplate,
   IconRefresh,
   IconCloudUpload,
-  IconSearch,
   IconX,
   IconAlertCircle,
-  IconSparkles,
   IconCheck,
 } from "@tabler/icons-react";
+import { Button } from "~/components/ui/Button";
 import { useCandidateCvs } from "../../hooks/useCandidateCvs";
 import { CvCard } from "./CvCard";
 import { CvUploadZone } from "./CvUploadZone";
@@ -28,87 +27,42 @@ import { CvCockpitSkeleton } from "./CvCockpitSkeleton";
 import { CvMetricsDeck } from "./CvMetricsDeck";
 import { CvInsightsAside } from "./CvInsightsAside";
 
-// ── Rich Empty States ─────────────────────────────────────────────────────────
-
-function EmptySearchResults({ onReset }: { onReset: () => void }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-border-strong bg-surface py-14 px-6 text-center">
-      <div className="w-14 h-14 rounded-2xl bg-navy/5 flex items-center justify-center">
-        <IconSearch size={28} className="text-ink-muted" />
-      </div>
-      <div>
-        <h3 className="text-base font-bold text-ink">Không tìm thấy hồ sơ phù hợp</h3>
-        <p className="mt-1 text-xs text-ink-muted max-w-sm mx-auto leading-relaxed">
-          Không có CV nào khớp với từ khóa tìm kiếm hoặc bộ lọc hiện tại của bạn.
-        </p>
-      </div>
-      <button
-        type="button"
-        onClick={onReset}
-        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-navy/20 bg-surface-low text-xs font-semibold text-navy hover:bg-navy/5 transition-colors"
-      >
-        <IconRefresh size={14} />
-        <span>Xem tất cả CV</span>
-      </button>
-    </div>
-  );
-}
+// ── Rich Empty State ──────────────────────────────────────────────────────────
 
 function EmptyStateNoCV({ onUploadClick }: { onUploadClick: () => void }) {
   return (
-    <div className="rounded-[2rem] p-1 bg-gradient-to-br from-gold/20 via-navy/5 to-surface-low border border-navy/10 shadow-sm">
-      <div className="rounded-[calc(2rem-0.25rem)] bg-white p-6 sm:p-10 space-y-8 text-center">
-        <div className="max-w-md mx-auto space-y-2.5">
-          <div className="w-16 h-16 rounded-2xl bg-navy/8 flex items-center justify-center mx-auto text-navy">
-            <IconFolderOpen size={32} />
-          </div>
-          <h2 className="text-xl sm:text-2xl font-bold text-navy tracking-tight">
-            Kho hồ sơ của bạn đang trống
-          </h2>
-          <p className="text-xs sm:text-sm text-ink-variant leading-relaxed">
-            Tải lên bản CV cá nhân dạng PDF (tối đa 5MB) để hệ thống trích xuất dữ liệu và đối chiếu với các vị trí tuyển dụng.
-          </p>
+    <div className="rounded-default border border-border-subtle bg-surface p-8 sm:p-10 shadow-surface text-center space-y-6">
+      <div className="max-w-md mx-auto space-y-3">
+        <div className="w-14 h-14 rounded-default bg-navy/8 text-navy flex items-center justify-center mx-auto">
+          <IconFolderOpen size={28} aria-hidden="true" />
         </div>
+        <h2 className="text-xl sm:text-2xl font-bold text-navy tracking-tight text-balance">
+          Kho hồ sơ của bạn đang trống
+        </h2>
+        <p className="text-sm text-ink-variant leading-relaxed">
+          Tải lên bản CV cá nhân dạng PDF (tối đa 5MB) để hệ thống trích xuất dữ liệu và đối chiếu với các vị trí tuyển dụng.
+        </p>
+      </div>
 
-        {/* Pathway Cards */}
-        <div className="grid grid-cols-1 gap-4 mx-auto text-left max-w-md">
-          {/* Pathway 1: Upload */}
-          <div className="rounded-2xl border border-border-strong bg-surface-low p-5 flex flex-col justify-between space-y-4 hover:border-gold/50 transition-colors">
-            <div className="space-y-2">
-              <div className="w-10 h-10 rounded-xl bg-navy text-white flex items-center justify-center">
-                <IconCloudUpload size={20} />
-              </div>
-              <h3 className="text-sm font-bold text-navy">Tải lên file PDF có sẵn</h3>
-              <p className="text-xs text-ink-muted leading-relaxed">
-                Tải lên bản CV cá nhân dạng PDF (dung lượng tối đa 5MB). Sau khi tải lên, bạn có thể chọn việc làm để xem mức độ phù hợp và kỹ năng còn thiếu.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onUploadClick}
-              className="inline-flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-secondary transition-colors active:scale-[0.98]"
-            >
-              <IconCloudUpload size={15} />
-              <span>Tải file PDF lên</span>
-            </button>
-          </div>
-        </div>
+      <Button variant="primary" size="md" onClick={onUploadClick}>
+        <IconCloudUpload size={18} aria-hidden="true" />
+        <span>Tải lên CV PDF</span>
+      </Button>
 
-        {/* Value props bullets */}
-        <div className="pt-4 border-t border-border-subtle max-w-xl mx-auto flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-ink-muted">
-          <span className="inline-flex items-center gap-1.5">
-            <IconCheck size={14} className="text-success" />
-            Phân tích điểm hồ sơ tự động
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <IconCheck size={14} className="text-success" />
-            Đồng bộ ứng tuyển 1-chạm
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <IconCheck size={14} className="text-success" />
-            Bảo mật thông tin cá nhân
-          </span>
-        </div>
+      {/* Value props bullets */}
+      <div className="pt-5 border-t border-border-subtle max-w-xl mx-auto flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-ink-muted">
+        <span className="inline-flex items-center gap-1.5">
+          <IconCheck size={14} className="text-success-text" aria-hidden="true" />
+          Trích xuất kỹ năng &amp; đối chiếu JD
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <IconCheck size={14} className="text-success-text" aria-hidden="true" />
+          Đồng bộ ứng tuyển 1-chạm
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <IconCheck size={14} className="text-success-text" aria-hidden="true" />
+          Lưu trữ riêng tư &amp; bảo mật
+        </span>
       </div>
     </div>
   );
@@ -119,34 +73,20 @@ function EmptyStateNoCV({ onUploadClick }: { onUploadClick: () => void }) {
 export function CvManagementView() {
   const { data: cvs = [], isLoading, isError, refetch, isFetching } = useCandidateCvs();
   const [showUpload, setShowUpload] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeTab, setActiveTab] = useState<"all" | "primary">("all");
   const [deletingCvId, setDeletingCvId] = useState<string | null>(null);
 
   const primaryCv = cvs.find((cv) => cv.isPrimary);
 
-  // Filtered CVs
-  const filteredCvs = useMemo(() => {
-    let list = [...cvs];
-
-    // Filter by tab
-    if (activeTab === "primary") {
-      list = list.filter((cv) => cv.isPrimary);
-    }
-
-    // Filter by search query
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      list = list.filter((cv) => (cv.title || "").toLowerCase().includes(q));
-    }
-
-    // Sort: primary first, then newest
-    return list.sort((a, b) => {
-      if (a.isPrimary) return -1;
-      if (b.isPrimary) return 1;
-      return new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime();
-    });
-  }, [cvs, activeTab, searchQuery]);
+  // Sort: primary first, then newest
+  const sortedCvs = useMemo(
+    () =>
+      [...cvs].sort((a, b) => {
+        if (a.isPrimary) return -1;
+        if (b.isPrimary) return 1;
+        return (Date.parse(b.uploadedAt) || 0) - (Date.parse(a.uploadedAt) || 0);
+      }),
+    [cvs],
+  );
 
   if (isLoading) {
     return (
@@ -161,14 +101,20 @@ export function CvManagementView() {
       {/* ── Page Header ──────────────────────────────────────────── */}
       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-5 border-b border-navy/10 pb-6">
         <div className="space-y-1.5">
-          <nav className="flex items-center gap-2 text-xs text-ink-muted mb-1.5">
-            <Link to="/" className="hover:text-navy transition-colors">
-              Trang chủ
-            </Link>
-            <span>/</span>
-            <span className="font-semibold text-navy">Hồ sơ ứng tuyển</span>
+          <nav aria-label="Breadcrumb">
+            <ol className="flex items-center gap-2 text-xs text-ink-muted mb-1.5">
+              <li>
+                <Link to="/" className="hover:text-navy transition-colors">
+                  Trang chủ
+                </Link>
+              </li>
+              <li aria-hidden="true">/</li>
+              <li aria-current="page" className="font-semibold text-navy">
+                Hồ sơ ứng tuyển
+              </li>
+            </ol>
           </nav>
-          <h1 className="text-2xl sm:text-3xl font-bold text-navy tracking-tight">
+          <h1 className="text-headline-md md:text-headline font-bold text-navy tracking-tight text-balance">
             CV của tôi
           </h1>
           <p className="text-sm text-ink-variant max-w-2xl leading-relaxed">
@@ -181,21 +127,28 @@ export function CvManagementView() {
           <button
             type="button"
             title="Làm mới dữ liệu"
+            aria-label="Làm mới dữ liệu"
             onClick={() => refetch()}
             disabled={isFetching}
-            className="p-2.5 rounded-xl border border-border-strong bg-surface text-ink-muted hover:text-navy hover:bg-surface-low transition-colors disabled:opacity-50 shadow-xs"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-default border border-border-strong bg-surface text-ink-muted hover:text-navy hover:bg-surface-low transition-colors disabled:opacity-50"
           >
-            <IconRefresh size={18} className={isFetching ? "animate-spin" : ""} />
+            <IconRefresh
+              size={18}
+              aria-hidden="true"
+              className={isFetching ? "animate-spin" : ""}
+            />
           </button>
 
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="md"
             onClick={() => setShowUpload((v) => !v)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-secondary transition-colors active:scale-[0.98] shadow-xs"
+            aria-expanded={showUpload}
+            aria-controls="cv-upload-drawer"
           >
-            <IconPlus size={16} />
+            <IconPlus size={16} aria-hidden="true" />
             <span>{cvs.length === 0 ? "Tải lên CV PDF" : "Thay thế CV PDF"}</span>
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -203,60 +156,73 @@ export function CvManagementView() {
       <CvMetricsDeck cvs={cvs} primaryCv={primaryCv} />
 
       {/* ── Main Split Layout (8 / 4 Grid) ────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:h-[750px]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* ── Left Column: CV List & Management (8 cols) ──────────── */}
-        <div className="lg:col-span-8 flex flex-col space-y-6 min-h-0 h-full">
+        <section aria-labelledby="cv-list-heading" className="lg:col-span-8 space-y-6">
+          <h2 id="cv-list-heading" className="sr-only">
+            Danh sách CV hiện hành
+          </h2>
+
           {/* Smart Upload Zone Drawer */}
-          {showUpload && (
-            <section className="rounded-2xl border border-gold/30 bg-gold/5 p-5 space-y-4 shadow-xs">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-navy flex items-center gap-2">
-                  <IconCloudUpload size={18} className="text-gold" />
-                  Tải lên hồ sơ CV mới
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setShowUpload(false)}
-                  className="p-1.5 rounded-lg text-ink-muted hover:text-navy hover:bg-surface transition-colors"
-                >
-                  <IconX size={16} />
-                </button>
-              </div>
-              <CvUploadZone
-                onUploaded={() => {
-                  setShowUpload(false);
-                  refetch();
-                }}
-              />
-            </section>
-          )}
+          <AnimatePresence initial={false}>
+            {showUpload && (
+              <motion.div
+                key="cv-upload-drawer"
+                id="cv-upload-drawer"
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
+                className="rounded-default border border-gold/40 bg-surface p-5 shadow-surface space-y-4"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-sm font-bold text-navy flex items-center gap-2">
+                    <IconCloudUpload size={18} className="text-gold-text" aria-hidden="true" />
+                    Tải lên hồ sơ CV mới
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowUpload(false)}
+                    aria-label="Đóng khung tải lên CV"
+                    title="Đóng khung tải lên CV"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-default text-ink-muted hover:text-navy hover:bg-surface-low transition-colors shrink-0"
+                  >
+                    <IconX size={18} aria-hidden="true" />
+                  </button>
+                </div>
+                <CvUploadZone
+                  onUploaded={() => {
+                    setShowUpload(false);
+                    refetch();
+                  }}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* CV Items List (Lifted delete state) */}
           {isError ? (
-            <div className="rounded-2xl border border-danger/20 bg-danger/5 p-8 text-center space-y-3">
-              <IconAlertCircle size={32} className="text-danger mx-auto opacity-70" />
+            <div
+              role="alert"
+              className="rounded-default border border-danger/25 bg-danger/5 p-8 text-center space-y-3"
+            >
+              <IconAlertCircle size={32} className="text-danger mx-auto opacity-80" aria-hidden="true" />
               <p className="text-sm font-semibold text-danger">Không thể tải danh sách hồ sơ.</p>
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => refetch()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-danger/30 bg-surface text-xs font-semibold text-danger hover:bg-danger/8 transition-colors"
+                className="min-h-10 border-danger/40 text-danger hover:bg-danger hover:text-white"
               >
-                <IconRefresh size={14} />
+                <IconRefresh size={14} aria-hidden="true" />
                 <span>Thử lại</span>
-              </button>
+              </Button>
             </div>
           ) : cvs.length === 0 ? (
             <EmptyStateNoCV onUploadClick={() => setShowUpload(true)} />
-          ) : filteredCvs.length === 0 ? (
-            <EmptySearchResults
-              onReset={() => {
-                setSearchQuery("");
-                setActiveTab("all");
-              }}
-            />
           ) : (
-            <div className="space-y-4 overflow-y-auto pr-1.5 pb-2 flex-1 min-h-0 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-navy/20 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-navy/30">
-              {filteredCvs.map((cv) => (
+            <div className="space-y-4">
+              {sortedCvs.map((cv) => (
                 <CvCard
                   key={cv.id}
                   cv={cv}
@@ -267,7 +233,7 @@ export function CvManagementView() {
               ))}
             </div>
           )}
-        </div>
+        </section>
 
         {/* ── Right Column: Insights & Career Hub (4 cols) ─────────── */}
         <CvInsightsAside />
