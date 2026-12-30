@@ -62,7 +62,6 @@ public class CandidateService : ICandidateService
             .Include(c => c.Experiences.Where(e => !e.IsDeleted))
             .Include(c => c.Skills)
                 .ThenInclude(cs => cs.Skill)
-            .Include(c => c.Certificates.Where(cert => !cert.IsDeleted))
             .Include(c => c.Projects.Where(p => !p.IsDeleted))
             .Include(c => c.CVs.Where(cv => !cv.IsDeleted))
             .FirstOrDefaultAsync(c => c.UserId == userId && !c.IsDeleted, cancellationToken);
@@ -667,61 +666,6 @@ public class CandidateService : ICandidateService
     }
 
     // -------------------------------------------------------------------------
-    // Certificates (P2-UC04)
-    // -------------------------------------------------------------------------
-
-    public async Task<ServiceResult<CertificateResponse>> AddCertificateAsync(
-        Guid userId, CertificateDto dto, CancellationToken cancellationToken = default)
-    {
-        var candidate = await FindByUserIdAsync(userId, cancellationToken);
-        if (candidate is null)
-            return ServiceResult.NotFound<CertificateResponse>("Candidate profile not found.");
-
-        var cert = new Certificate
-        {
-            CandidateId = candidate.Id,
-            Name = dto.Name,
-            Organization = dto.Organization,
-            IssueDate = dto.IssueDate,
-            ExpirationDate = dto.ExpirationDate,
-            CredentialUrl = dto.CredentialUrl,
-            Description = dto.Description,
-        };
-
-        _context.Certificates.Add(cert);
-        await _context.SaveChangesAsync(cancellationToken);
-        return ServiceResult.Success(MapToCertificateResponse(cert));
-    }
-
-    public async Task<ServiceResult<CertificateResponse>> UpdateCertificateAsync(
-        Guid userId, Guid certificateId, CertificateDto dto, CancellationToken cancellationToken = default)
-    {
-        var (cert, error) = await FindCertificateWithOwnershipAsync(userId, certificateId, cancellationToken);
-        if (error is not null) return error;
-
-        cert!.Name = dto.Name;
-        cert.Organization = dto.Organization;
-        cert.IssueDate = dto.IssueDate;
-        cert.ExpirationDate = dto.ExpirationDate;
-        cert.CredentialUrl = dto.CredentialUrl;
-        cert.Description = dto.Description;
-
-        await _context.SaveChangesAsync(cancellationToken);
-        return ServiceResult.Success(MapToCertificateResponse(cert));
-    }
-
-    public async Task<ServiceResult<bool>> DeleteCertificateAsync(
-        Guid userId, Guid certificateId, CancellationToken cancellationToken = default)
-    {
-        var (cert, error) = await FindCertificateWithOwnershipAsync(userId, certificateId, cancellationToken);
-        if (error is not null) return ServiceResult.Failure<bool>(error.ErrorMessage!, error.ErrorType);
-
-        cert!.IsDeleted = true;
-        await _context.SaveChangesAsync(cancellationToken);
-        return ServiceResult.Success(true);
-    }
-
-    // -------------------------------------------------------------------------
     // Projects (P2-UC04)
     // -------------------------------------------------------------------------
 
@@ -987,24 +931,6 @@ public class CandidateService : ICandidateService
         return (cv, null);
     }
 
-    private async Task<(Certificate? cert, ServiceResult<CertificateResponse>? error)>
-        FindCertificateWithOwnershipAsync(Guid userId, Guid certId, CancellationToken ct)
-    {
-        var candidate = await FindByUserIdAsync(userId, ct);
-        if (candidate is null)
-            return (null, ServiceResult.NotFound<CertificateResponse>("Candidate profile not found."));
-
-        var cert = await _context.Certificates
-            .FirstOrDefaultAsync(c => c.Id == certId && !c.IsDeleted, ct);
-        if (cert is null)
-            return (null, ServiceResult.NotFound<CertificateResponse>("Certificate not found."));
-
-        if (cert.CandidateId != candidate.Id)
-            return (null, ServiceResult.Forbidden<CertificateResponse>("Access denied."));
-
-        return (cert, null);
-    }
-
     private async Task<(Project? project, ServiceResult<ProjectResponse>? error)>
         FindProjectWithOwnershipAsync(Guid userId, Guid projectId, CancellationToken ct)
     {
@@ -1052,7 +978,7 @@ public class CandidateService : ICandidateService
         Educations = c.Educations.Select(MapToEducationResponse).ToList(),
         Experiences = c.Experiences.Select(MapToExperienceResponse).ToList(),
         Skills = c.Skills.Select(cs => MapToSkillResponse(cs, cs.Skill)).ToList(),
-        Certificates = c.Certificates.Select(MapToCertificateResponse).ToList(),
+        Certificates = [],
         Projects = c.Projects.Select(MapToProjectResponse).ToList(),
         CVs = c.CVs.Select(MapToCvResponse).ToList(),
     };
@@ -1069,9 +995,6 @@ public class CandidateService : ICandidateService
     private static CvResponse MapToCvResponse(CandidateCv cv) => new(
         cv.Id, cv.CandidateId, cv.Title, cv.FileUrl, cv.FileType,
         cv.FileSizeBytes, cv.IsPrimary, cv.CreatedAt);
-
-    private static CertificateResponse MapToCertificateResponse(Certificate c) => new(
-        c.Id, c.Name, c.Organization, c.IssueDate, c.ExpirationDate, c.CredentialUrl, c.Description);
 
     private static ProjectResponse MapToProjectResponse(Project p) => new(
         p.Id, p.Name, p.Role, p.StartDate, p.EndDate, p.IsCurrent, p.ProjectUrl, p.Description);

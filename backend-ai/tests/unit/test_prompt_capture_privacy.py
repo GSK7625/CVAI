@@ -19,7 +19,7 @@ from app.application.ranking_service import RankingService
 from app.application.text_sanitization import EMAIL_REDACTED_TOKEN, PHONE_REDACTED_TOKEN
 from app.contracts.cv import EducationItem, ProjectItem, StructuredCv, WorkExperienceItem
 from app.contracts.job import StructuredJob
-from app.contracts.matching import CandidateItem, CandidateRankRequest, MatchResult
+from app.contracts.matching import CandidateItem, CandidateRankRequest
 from app.infrastructure.embeddings.providers.mock_provider import MockEmbeddingProvider
 from app.infrastructure.llm.providers.mock_provider import MockLlmProvider
 from app.ports.document_parser import DocumentParserPort

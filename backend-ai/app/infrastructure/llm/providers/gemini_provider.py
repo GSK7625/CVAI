@@ -84,7 +84,8 @@ def _convert_to_gemini_schema(raw_schema: dict[str, Any]) -> dict[str, Any]:
             return [convert(x) for x in node]
         return node
 
-    return convert(schema)
+    converted = convert(schema)
+    return converted if isinstance(converted, dict) else {}
 
 
 class GeminiLlmProvider(LlmPort):
