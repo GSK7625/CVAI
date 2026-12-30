@@ -1045,29 +1045,53 @@ public class ApplicationService : IApplicationService
         var pageIndex = filter.PageIndex < 1 ? 1 : filter.PageIndex;
         var pageSize = filter.PageSize is < 1 or > 100 ? 10 : filter.PageSize;
 
-        var items = await query
+        var rawItems = await query
             .OrderByDescending(a => a.MatchScore.HasValue)
             .ThenByDescending(a => a.MatchScore)
             .ThenByDescending(a => a.AppliedAt)
             .Skip((pageIndex - 1) * pageSize)
             .Take(pageSize)
-            .Select(a => new RecruiterApplicationListResponse(
+            .Select(a => new
+            {
                 a.Id,
                 a.CandidateId,
+                CandidateUserId = a.Candidate.UserId,
                 a.Candidate.FullName,
                 a.Candidate.AvatarUrl,
                 a.Candidate.Phone,
-                null, // email omitted here or populated if joined with AppUser
                 a.CvId,
-                a.Cv.Title,
-                a.Cv.FileUrl,
-                a.Status.ToString(),
+                CvTitle = a.Cv.Title,
+                CvFileUrl = a.Cv.FileUrl,
+                Status = a.Status.ToString(),
+                a.Rating,
+                a.EvaluationLabel,
+                a.MatchScore,
+                a.AppliedAt
+            })
+            .ToListAsync(cancellationToken);
+
+        var candidateEmails = await _identityService.GetUserEmailsAsync(
+            rawItems.Select(x => x.CandidateUserId),
+            cancellationToken);
+
+        var items = rawItems
+            .Select(a => new RecruiterApplicationListResponse(
+                a.Id,
+                a.CandidateId,
+                a.FullName,
+                a.AvatarUrl,
+                a.Phone,
+                candidateEmails.GetValueOrDefault(a.CandidateUserId),
+                a.CvId,
+                a.CvTitle,
+                a.CvFileUrl,
+                a.Status,
                 a.Rating,
                 a.EvaluationLabel,
                 a.MatchScore,
                 a.AppliedAt
             ))
-            .ToListAsync(cancellationToken);
+            .ToList();
 
         return ServiceResult.Success(new PagedResult<RecruiterApplicationListResponse>(items, totalCount, pageIndex, pageSize));
     }
@@ -1078,7 +1102,8 @@ public class ApplicationService : IApplicationService
         var (application, error) = await FindApplicationWithRecruiterOwnershipAsync(userId, applicationId, cancellationToken);
         if (error is not null) return error;
 
-        var matchedSkills = DeserializeSkillList(application!.MatchedSkillsJson);
+        var candidateEmail = await _identityService.GetUserEmailAsync(application!.Candidate.UserId, cancellationToken);
+        var matchedSkills = DeserializeSkillList(application.MatchedSkillsJson);
         var missingSkills = DeserializeSkillList(application.MissingSkillsJson);
 
         var timeline = application.StatusHistories
@@ -1094,7 +1119,7 @@ public class ApplicationService : IApplicationService
             application.Candidate.FullName,
             application.Candidate.AvatarUrl,
             application.Candidate.Phone,
-            null,
+            candidateEmail,
             application.Candidate.Address,
             application.CvId,
             application.Cv.Title,
