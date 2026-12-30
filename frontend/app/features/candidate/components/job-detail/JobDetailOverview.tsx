@@ -1,6 +1,6 @@
 /**
  * @file JobDetailOverview.tsx
- * @description Bảng tóm tắt các thông số chính của công việc (lương, kinh nghiệm, cấp bậc, hình thức, số lượng).
+ * @description Bảng tóm tắt các thông số chính và kỹ năng yêu cầu của công việc.
  */
 
 import {
@@ -11,6 +11,7 @@ import {
   IconClock,
   IconUsers,
 } from "@tabler/icons-react";
+import { Badge } from "~/components/ui/Badge";
 import { formatSalary } from "~/utils";
 import type { Job } from "../../types";
 
@@ -25,58 +26,63 @@ export function JobDetailOverview({ job }: JobDetailOverviewProps) {
       label: "Mức lương",
       value: formatSalary(job.salaryMin, job.salaryMax),
       highlight: true,
+      numeric: true,
     },
     {
       icon: IconMapPin,
       label: "Địa điểm",
       value: job.location,
+      numeric: false,
     },
     {
       icon: IconBriefcase,
       label: "Kinh nghiệm",
       value: job.experience,
+      numeric: true,
     },
     {
       icon: IconAward,
       label: "Cấp bậc",
       value: job.level || "Tất cả cấp bậc",
+      numeric: false,
     },
     {
       icon: IconClock,
       label: "Hình thức làm việc",
       value: job.jobType || "Toàn thời gian",
+      numeric: false,
     },
     {
       icon: IconUsers,
       label: "Số lượng tuyển",
       value: job.quantity || "Chưa xác định",
+      numeric: true,
     },
   ];
 
   return (
-    <div className="rounded-xl border border-border-subtle bg-surface p-6 shadow-surface">
-      <h2 className="text-headline-md font-bold text-navy mb-4">Thông tin chung</h2>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <section className="rounded-default border border-border-subtle bg-surface p-6 shadow-surface">
+      <h2 className="mb-4 text-headline-md font-bold text-navy">
+        Thông tin chung
+      </h2>
+      <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item, idx) => (
-          <div
-            key={idx}
-            className="flex items-start gap-3 rounded-lg border border-border-subtle bg-surface-low p-3.5"
-          >
+          <div key={idx} className="flex items-start gap-3">
             <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-default ${
                 item.highlight
-                  ? "bg-gold/15 text-gold"
-                  : "bg-surface text-navy"
+                  ? "bg-gold/15 text-gold-text"
+                  : "bg-surface-low text-navy"
               }`}
             >
-              <item.icon size={20} stroke={1.8} />
+              <item.icon size={20} stroke={1.8} aria-hidden="true" />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <span className="text-label-sm text-ink-muted">{item.label}</span>
               <p
-                className={`mt-0.5 truncate text-body-sm font-semibold ${
-                  item.highlight ? "text-gold" : "text-navy"
-                }`}
+                className={`mt-0.5 break-words text-body-sm font-semibold leading-snug ${
+                  item.highlight ? "text-gold-text" : "text-navy"
+                } ${item.numeric ? "tabular-nums" : ""}`}
               >
                 {item.value}
               </p>
@@ -92,16 +98,17 @@ export function JobDetailOverview({ job }: JobDetailOverviewProps) {
           </span>
           <div className="mt-2 flex flex-wrap gap-2">
             {job.skills.map((skill, idx) => (
-              <span
+              <Badge
                 key={idx}
-                className="inline-flex items-center rounded-default border border-border-subtle bg-surface-low px-2.5 py-1 text-label-sm font-medium text-navy"
+                variant="neutral"
+                className="px-2.5 py-1 text-label-sm font-medium"
               >
                 {skill}
-              </span>
+              </Badge>
             ))}
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }
