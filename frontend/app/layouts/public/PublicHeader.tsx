@@ -179,15 +179,17 @@ export const PublicHeader = memo(function PublicHeader() {
         <div className="hidden items-center gap-5 md:flex">
           {user ? (
             <>
-              <button
-                type="button"
-                aria-label="Thông báo"
-                className="relative flex h-10 w-10 items-center justify-center rounded-default text-navy transition-colors hover:bg-surface-low hover:text-gold-text"
-              >
-                <IconBell size={22} stroke={1.6} />
-              </button>
               {user.role === "candidate" ? (
-                <CandidateProfileMenu variant="light" />
+                <>
+                  <Link
+                    to="/candidate/notifications"
+                    aria-label="Thông báo"
+                    className="relative flex h-11 w-11 items-center justify-center rounded-default text-navy transition-colors hover:bg-surface-low hover:text-gold-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                  >
+                    <IconBell size={22} stroke={1.6} aria-hidden="true" />
+                  </Link>
+                  <CandidateProfileMenu variant="light" />
+                </>
               ) : (
                 <div className="flex items-center gap-3">
                   <Avatar name={user.fullName || user.email || "U"} size="md" />
