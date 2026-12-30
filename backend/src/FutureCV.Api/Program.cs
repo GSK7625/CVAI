@@ -231,7 +231,6 @@ app.UseCors("FrontendCors");
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
-app.UseMiddleware<BannedUserMiddleware>();
 app.MapHealthChecks("/health", new HealthCheckOptions
 {
     ResponseWriter = async (context, report) =>
