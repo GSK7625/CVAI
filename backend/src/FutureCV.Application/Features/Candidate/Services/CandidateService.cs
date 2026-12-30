@@ -351,6 +351,9 @@ public class CandidateService : ICandidateService
             fileBytes = ms.ToArray();
         }
 
+        if (fileBytes.Length < 5 || !fileBytes.AsSpan(0, 5).SequenceEqual("%PDF-"u8))
+            return ServiceResult.Failure<CvResponse>("Only valid PDF files are accepted.");
+
         string publicUrl, publicId;
         try
         {

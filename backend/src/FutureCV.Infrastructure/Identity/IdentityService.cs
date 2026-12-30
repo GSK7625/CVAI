@@ -97,6 +97,9 @@ public class IdentityService : IIdentityService
         if (targetUser is null)
             return ServiceResult.NotFound<bool>("Target user not found.");
 
+        if (await _userManager.IsInRoleAsync(targetUser, "Admin"))
+            return ServiceResult.Failure<bool>("Cannot lock a system Admin account.");
+
         if (!targetUser.LockoutEnabled)
         {
             var enableLockoutResult = await _userManager.SetLockoutEnabledAsync(targetUser, true);

@@ -716,6 +716,8 @@ public class AuthService : IAuthService
                 string.Join("; ", updateResult.Errors.Select(e => e.Description)));
         }
 
+        await _userManager.UpdateSecurityStampAsync(user);
+
         // Revoke all active refresh tokens immediately (BR-07 / Session Invalidation)
         var activeTokens = await _context.RefreshTokens
             .Where(t => t.UserId == targetUserId && t.RevokedAt == null)
@@ -726,6 +728,14 @@ public class AuthService : IAuthService
             token.RevokedAt = DateTimeOffset.UtcNow;
         }
 
+        _context.AuditLogs.Add(new AuditLog
+        {
+            UserId = currentAdminId,
+            Action = "User.Disabled",
+            EntityType = "User",
+            EntityId = targetUserId.ToString(),
+        });
+
         await _context.SaveChangesAsync(cancellationToken);
 
         return ServiceResult.Success(
@@ -734,6 +744,7 @@ public class AuthService : IAuthService
 
     public async Task<ServiceResult<MessageResponse>> EnableUserAsync(
         Guid userId,
+        Guid? currentAdminId = null,
         CancellationToken cancellationToken = default)
     {
         var user = await _userManager.FindByIdAsync(userId.ToString());
@@ -756,6 +767,18 @@ public class AuthService : IAuthService
         {
             return ServiceResult.InfrastructureError<MessageResponse>(
                 string.Join("; ", updateResult.Errors.Select(e => e.Description)));
+        }
+
+        if (currentAdminId.HasValue && currentAdminId.Value != Guid.Empty)
+        {
+            _context.AuditLogs.Add(new AuditLog
+            {
+                UserId = currentAdminId.Value,
+                Action = "User.Enabled",
+                EntityType = "User",
+                EntityId = userId.ToString(),
+            });
+            await _context.SaveChangesAsync(cancellationToken);
         }
 
         return ServiceResult.Success(

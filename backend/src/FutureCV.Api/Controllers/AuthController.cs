@@ -20,6 +20,7 @@ public class AuthController : ApiControllerBase
     /// <summary>Register a new Candidate account and automatically log in.</summary>
     [HttpPost("register/candidate")]
     [AllowAnonymous]
+    [EnableRateLimiting("auth-strict")]
     [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(AuthResponse))]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -32,6 +33,7 @@ public class AuthController : ApiControllerBase
     /// <summary>Register a new Employer account and automatically log in.</summary>
     [HttpPost("register/employer")]
     [AllowAnonymous]
+    [EnableRateLimiting("auth-strict")]
     [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(AuthResponse))]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -125,6 +127,7 @@ public class AuthController : ApiControllerBase
     /// </summary>
     [HttpPost("reset-password")]
     [AllowAnonymous]
+    [EnableRateLimiting("auth-strict")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(MessageResponse))]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken cancellationToken)
@@ -179,13 +182,17 @@ public class AuthController : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> EnableUser([FromRoute] Guid userId, CancellationToken cancellationToken)
     {
-        var result = await _authService.EnableUserAsync(userId, cancellationToken);
+        var currentAdminId = GetCurrentUserId();
+        if (currentAdminId == Guid.Empty) return Unauthorized();
+
+        var result = await _authService.EnableUserAsync(userId, currentAdminId, cancellationToken);
         return ToHttpResult(result);
     }
 
     /// <summary>Log in using Google ID Token.</summary>
     [HttpPost("google/login")]
     [AllowAnonymous]
+    [EnableRateLimiting("auth-strict")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(AuthResponse))]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -201,6 +208,7 @@ public class AuthController : ApiControllerBase
     /// <summary>Register a Candidate using Google ID Token.</summary>
     [HttpPost("google/register/candidate")]
     [AllowAnonymous]
+    [EnableRateLimiting("auth-strict")]
     [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(AuthResponse))]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -215,6 +223,7 @@ public class AuthController : ApiControllerBase
     /// <summary>Register an Employer using Google ID Token and additional profile data.</summary>
     [HttpPost("google/register/employer")]
     [AllowAnonymous]
+    [EnableRateLimiting("auth-strict")]
     [ProducesResponseType(StatusCodes.Status201Created, Type = typeof(AuthResponse))]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

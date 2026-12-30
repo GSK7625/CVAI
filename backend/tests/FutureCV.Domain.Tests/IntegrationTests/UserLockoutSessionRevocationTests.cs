@@ -192,4 +192,109 @@ public class UserLockoutSessionRevocationTests
         Assert.Equal(ServiceErrorType.Forbidden, refreshResult.ErrorType);
         Assert.True(cookies.DeleteCount > deleteCountBefore);
     }
+
+    [Fact]
+    public async Task LockUserAsync_WhenTargetIsAdmin_IsRejected_WithoutLockingOrAuditLog()
+    {
+        var (provider, _) = BuildTestProvider();
+        using var _ = provider;
+        using var scope = provider.CreateScope();
+
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        await roleManager.CreateAsync(new IdentityRole<Guid>("Admin"));
+
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var adminService = scope.ServiceProvider.GetRequiredService<IAdminService>();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        var targetAdmin = new AppUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = "target-admin@example.com",
+            Email = "target-admin@example.com",
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow,
+            IsDeleted = false,
+        };
+        var createResult = await userManager.CreateAsync(targetAdmin, "Password123");
+        Assert.True(createResult.Succeeded);
+        await userManager.AddToRoleAsync(targetAdmin, "Admin");
+
+        var actingAdminId = Guid.NewGuid();
+        var lockResult = await adminService.LockUserAsync(actingAdminId, targetAdmin.Id, "Test", "127.0.0.1");
+
+        Assert.False(lockResult.IsSuccess);
+
+        var reloadedTarget = await userManager.FindByIdAsync(targetAdmin.Id.ToString());
+        Assert.NotNull(reloadedTarget);
+        Assert.Null(reloadedTarget!.LockoutEnd);
+
+        var lockAudit = await db.AuditLogs.AnyAsync(a =>
+            a.Action == "User.Locked" &&
+            a.EntityType == "User" &&
+            a.EntityId == targetAdmin.Id.ToString());
+        Assert.False(lockAudit);
+    }
+
+    [Fact]
+    public async Task DisableUserAsync_And_EnableUserAsync_RotateSecurityStamp_AndWriteAuditLogs()
+    {
+        var (provider, _) = BuildTestProvider();
+        using var _ = provider;
+        using var scope = provider.CreateScope();
+
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        await roleManager.CreateAsync(new IdentityRole<Guid>("Candidate"));
+
+        var auth = scope.ServiceProvider.GetRequiredService<IAuthService>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        var reg = await auth.RegisterCandidateAsync(new RegisterCandidateRequest
+        {
+            Email = "disable-enable@example.com",
+            Password = "Password123",
+            ConfirmPassword = "Password123",
+            FullName = "Disable Enable User",
+        });
+        Assert.True(reg.IsSuccess);
+
+        var user = await userManager.FindByEmailAsync("disable-enable@example.com");
+        Assert.NotNull(user);
+        var originalStamp = user!.SecurityStamp;
+        var adminId = Guid.NewGuid();
+
+        var disableResult = await auth.DisableUserAsync(user.Id, adminId);
+        Assert.True(disableResult.IsSuccess);
+
+        var disabledUser = await userManager.FindByIdAsync(user.Id.ToString());
+        Assert.NotNull(disabledUser);
+        Assert.True(disabledUser!.IsDeleted);
+        Assert.NotEqual(originalStamp, disabledUser.SecurityStamp);
+
+        var tokens = await db.RefreshTokens.Where(t => t.UserId == user.Id).ToListAsync();
+        Assert.NotEmpty(tokens);
+        Assert.All(tokens, t => Assert.NotNull(t.RevokedAt));
+
+        var disableAudit = await db.AuditLogs.SingleOrDefaultAsync(a =>
+            a.UserId == adminId &&
+            a.Action == "User.Disabled" &&
+            a.EntityType == "User" &&
+            a.EntityId == user.Id.ToString());
+        Assert.NotNull(disableAudit);
+
+        var enableResult = await auth.EnableUserAsync(user.Id, adminId);
+        Assert.True(enableResult.IsSuccess);
+
+        var enabledUser = await userManager.FindByIdAsync(user.Id.ToString());
+        Assert.NotNull(enabledUser);
+        Assert.False(enabledUser!.IsDeleted);
+
+        var enableAudit = await db.AuditLogs.SingleOrDefaultAsync(a =>
+            a.UserId == adminId &&
+            a.Action == "User.Enabled" &&
+            a.EntityType == "User" &&
+            a.EntityId == user.Id.ToString());
+        Assert.NotNull(enableAudit);
+    }
 }

@@ -21,5 +21,5 @@ public interface IAuthService
     Task<ServiceResult<MessageResponse>> ResetPasswordAsync(ResetPasswordRequest request, CancellationToken cancellationToken = default);
     Task<ServiceResult<AuthResponse>> ChangePasswordAsync(Guid userId, ChangePasswordRequest request, CancellationToken cancellationToken = default);
     Task<ServiceResult<MessageResponse>> DisableUserAsync(Guid targetUserId, Guid currentAdminId, CancellationToken cancellationToken = default);
-    Task<ServiceResult<MessageResponse>> EnableUserAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<ServiceResult<MessageResponse>> EnableUserAsync(Guid userId, Guid? currentAdminId = null, CancellationToken cancellationToken = default);
 }
