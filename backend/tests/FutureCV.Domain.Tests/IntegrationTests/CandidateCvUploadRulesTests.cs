@@ -178,4 +178,49 @@ public class CandidateCvUploadRulesTests
         Assert.True(deleted.IsSuccess);
         Assert.Contains("cv-pub-1", storage.DeletedDocuments);
     }
+
+    [Fact]
+    public async Task UploadCvAsync_WithInvalidPdfMagicBytes_IsRejected_AndKeepsExistingActiveCv()
+    {
+        using var db = CreateDbContext();
+        var storage = new RecordingFileStorage();
+        var userId = Guid.NewGuid();
+        var candidate = new Candidate { UserId = userId, FullName = "Candidate" };
+        var existingCv = new CandidateCv
+        {
+            CandidateId = candidate.Id,
+            Title = "Original.pdf",
+            FileUrl = "https://res.cloudinary.com/test/orig.pdf",
+            PublicId = "orig-pub",
+            IsPrimary = true,
+        };
+        db.Candidates.Add(candidate);
+        db.CandidateCvs.Add(existingCv);
+        await db.SaveChangesAsync();
+
+        var service = new CandidateService(db, storage, new StubIdentityService());
+
+        var spoofedBytes = Encoding.UTF8.GetBytes("MZ\u0090\0not-a-pdf");
+        using var spoofedStream = new MemoryStream(spoofedBytes);
+        var spoofedUpload = new FileUploadRequest(spoofedStream, "fake.pdf", "application/pdf", spoofedBytes.Length);
+        var spoofedResult = await service.UploadCvAsync(userId, spoofedUpload, "Fake CV");
+
+        Assert.False(spoofedResult.IsSuccess);
+        Assert.Equal(ServiceErrorType.Validation, spoofedResult.ErrorType);
+        Assert.Equal(0, storage.UploadCalls);
+
+        var shortBytes = Encoding.UTF8.GetBytes("abc");
+        using var shortStream = new MemoryStream(shortBytes);
+        var shortUpload = new FileUploadRequest(shortStream, "tiny.pdf", "application/pdf", shortBytes.Length);
+        var shortResult = await service.UploadCvAsync(userId, shortUpload, "Tiny CV");
+
+        Assert.False(shortResult.IsSuccess);
+        Assert.Equal(ServiceErrorType.Validation, shortResult.ErrorType);
+        Assert.Equal(0, storage.UploadCalls);
+
+        var active = await db.CandidateCvs.Where(c => c.CandidateId == candidate.Id && !c.IsDeleted).ToListAsync();
+        Assert.Single(active);
+        Assert.Equal(existingCv.Id, active[0].Id);
+        Assert.True(active[0].IsPrimary);
+    }
 }
