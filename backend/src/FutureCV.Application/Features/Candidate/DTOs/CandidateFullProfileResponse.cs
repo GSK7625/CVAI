@@ -25,7 +25,7 @@ public sealed class CandidateFullProfileResponse
     public IReadOnlyList<EducationResponse> Educations { get; init; } = [];
     public IReadOnlyList<ExperienceResponse> Experiences { get; init; } = [];
     public IReadOnlyList<CandidateSkillResponse> Skills { get; init; } = [];
-    public IReadOnlyList<CertificateResponse> Certificates { get; init; } = [];
+    public IReadOnlyList<object> Certificates { get; init; } = [];
     public IReadOnlyList<ProjectResponse> Projects { get; init; } = [];
     public IReadOnlyList<CvResponse> CVs { get; init; } = [];
 

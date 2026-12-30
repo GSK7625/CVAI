@@ -31,7 +31,6 @@ public class ApplicationDbContext
     public DbSet<CandidateSkill> CandidateSkills => Set<CandidateSkill>();
     public DbSet<CandidateCv> CandidateCvs => Set<CandidateCv>();
     public DbSet<CvParser> CvParsers => Set<CvParser>();
-    public DbSet<Certificate> Certificates => Set<Certificate>();
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
