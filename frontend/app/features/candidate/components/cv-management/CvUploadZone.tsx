@@ -8,6 +8,7 @@
 import { useRef, useState, useCallback } from "react";
 import { useNavigate } from "react-router";
 import { IconCloudUpload, IconFileTypePdf, IconX } from "@tabler/icons-react";
+import { Button } from "~/components/ui/Button";
 import { useUploadCandidateCv } from "../../hooks/useCandidateCvs";
 import { validateCvFile, cvTitleFromFile } from "~/utils";
 import { useAuthStore } from "~/stores/useAuthStore";
@@ -83,27 +84,33 @@ export function CvUploadZone({ onUploaded }: CvUploadZoneProps) {
         tabIndex={0}
         aria-label="Khu vực tải lên CV PDF"
         onClick={() => inputRef.current?.click()}
-        onKeyDown={(e) => e.key === "Enter" && inputRef.current?.click()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            inputRef.current?.click();
+          }
+        }}
         onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
-        className={`group relative flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed cursor-pointer transition-colors duration-200 py-10 px-6 text-center
+        className={`group relative flex flex-col items-center justify-center gap-3 rounded-default border-2 border-dashed cursor-pointer transition-colors duration-200 py-10 px-6 text-center
           ${dragOver
-            ? "border-gold bg-gold/8 scale-[1.01]"
+            ? "border-gold bg-gold/8"
             : "border-border-strong bg-surface-low hover:border-navy/30 hover:bg-surface"
           }`}
       >
-        <div className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors
+        <div className={`w-12 h-12 rounded-default flex items-center justify-center transition-colors
           ${dragOver ? "bg-gold/20" : "bg-surface-high group-hover:bg-navy/8"}`}>
           <IconCloudUpload
             size={24}
-            className={`transition-colors ${dragOver ? "text-gold" : "text-ink-muted group-hover:text-navy"}`}
+            aria-hidden="true"
+            className={`transition-colors ${dragOver ? "text-gold-text" : "text-ink-muted group-hover:text-navy"}`}
           />
         </div>
         <div>
           <p className="text-sm font-semibold text-ink">
             Kéo thả file vào đây hoặc{" "}
-            <span className="text-gold underline underline-offset-2">bấm chọn file</span>
+            <span className="text-gold-text underline underline-offset-2">bấm chọn file</span>
           </p>
           <p className="mt-1 text-xs text-ink-muted">Chỉ file PDF, tối đa 5MB</p>
         </div>
@@ -122,34 +129,39 @@ export function CvUploadZone({ onUploaded }: CvUploadZoneProps) {
 
       {/* Validation error */}
       {validationError && (
-        <p className="text-xs text-danger font-medium px-1">{validationError}</p>
+        <p role="alert" className="text-xs text-danger font-medium px-1">
+          {validationError}
+        </p>
       )}
 
       {/* Selected file preview */}
       {selected && (
-        <div className="flex items-center gap-3 rounded-xl border border-border-strong bg-surface p-3">
-          <IconFileTypePdf size={20} className="text-danger shrink-0" />
+        <div className="flex items-center gap-3 rounded-default border border-border-strong bg-surface p-3">
+          <IconFileTypePdf size={20} className="text-danger shrink-0" aria-hidden="true" />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-ink truncate">{selected.name}</p>
-            <p className="text-label-sm text-ink-muted">
+            <p className="text-label-sm text-ink-muted tabular-nums">
               {(selected.size / 1024).toFixed(0)} KB
             </p>
           </div>
           <button
             type="button"
             onClick={() => setSelected(null)}
-            className="p-1 rounded-md text-ink-muted hover:text-danger hover:bg-danger/8 transition-colors"
+            aria-label="Bỏ chọn tệp"
+            title="Bỏ chọn tệp"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-default text-ink-muted hover:text-danger hover:bg-danger/8 transition-colors shrink-0"
           >
-            <IconX size={14} />
+            <IconX size={16} aria-hidden="true" />
           </button>
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
             onClick={handleUpload}
             disabled={uploadMutation.isPending}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-secondary transition-colors active:scale-[0.97] disabled:opacity-60 whitespace-nowrap"
+            className="min-h-10 shrink-0"
           >
             {uploadMutation.isPending ? "Đang tải lên..." : "Tải lên"}
-          </button>
+          </Button>
         </div>
       )}
     </div>
