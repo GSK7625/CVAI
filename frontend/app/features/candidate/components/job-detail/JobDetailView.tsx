@@ -4,14 +4,14 @@
  * @architecture Feature UI container kết nối useJobDetail hook và các dumb subcomponents.
  */
 
-import { useState } from "react";
+import { useEffect } from "react";
 import { Link } from "react-router";
 import { IconChevronRight, IconFileText } from "@tabler/icons-react";
 import { useJobDetail } from "../../hooks/useJobDetail";
 import { useUIStore } from "~/stores/useUIStore";
 import { QueryBoundary } from "~/components/shared";
 import { EmptyState } from "~/components/ui/EmptyState";
-import { Button } from "~/components/ui/Button";
+import { buttonVariants } from "~/components/ui/Button";
 import { JobDetailHeader } from "./JobDetailHeader";
 import { JobDetailOverview } from "./JobDetailOverview";
 import { JobDetailContent } from "./JobDetailContent";
@@ -26,28 +26,38 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
   const query = useJobDetail(jobId);
   const showToast = useUIStore((s) => s.showToast);
 
-  const handleShare = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText(window.location.href);
-      showToast("Đã sao chép liên kết việc làm vào bộ nhớ tạm!", "success");
-    } else {
-      showToast(`Chia sẻ: ${window.location.href}`, "info");
+  useEffect(() => {
+    if (query.data?.title) {
+      document.title = `${query.data.title} | FutureCV`;
     }
+  }, [query.data?.title]);
+
+  const handleShare = async () => {
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard) {
+        await navigator.clipboard.writeText(window.location.href);
+        showToast("Đã sao chép liên kết việc làm vào bộ nhớ tạm!", "success");
+        return;
+      }
+    } catch {
+      // Clipboard denied or unavailable -> fallback toast below
+    }
+    showToast(`Chia sẻ: ${window.location.href}`, "info");
   };
 
   return (
-    <div className="container-page mx-auto pb-16 pt-4">
+    <div className="container-page mx-auto px-margin-mobile pb-16 pt-6 md:px-margin-desktop">
       <QueryBoundary
         isLoading={query.isLoading}
         error={query.error}
         onRetry={query.refetch}
         skeleton={
           <div className="flex flex-col gap-6 animate-pulse">
-            <div className="h-6 w-72 rounded bg-surface-low" />
-            <div className="h-44 rounded-xl bg-surface-low" />
+            <div className="h-6 w-72 rounded-tag bg-surface-low" />
+            <div className="h-44 rounded-default bg-surface-low" />
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="h-96 rounded-xl bg-surface-low lg:col-span-8" />
-              <div className="h-96 rounded-xl bg-surface-low lg:col-span-4" />
+              <div className="h-96 rounded-default bg-surface-low lg:col-span-8" />
+              <div className="h-96 rounded-default bg-surface-low lg:col-span-4" />
             </div>
           </div>
         }
@@ -55,38 +65,58 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
         {query.data ? (
           <div className="flex flex-col gap-6">
             {/* Breadcrumb Navigation */}
-            <nav
-              className="flex flex-wrap items-center gap-2 text-label-sm text-ink-muted"
-              aria-label="Breadcrumb"
-            >
-              <Link to="/" className="transition-colors hover:text-navy">
-                Trang chủ
-              </Link>
-              <IconChevronRight size={14} className="text-ink-muted" />
-              <Link to="/jobs" className="transition-colors hover:text-navy">
-                Việc làm
-              </Link>
-              {query.data.categories?.[0] && (
-                <>
-                  <IconChevronRight size={14} className="text-ink-muted" />
-                  <Link
-                    to={`/jobs?q=${encodeURIComponent(query.data.categories[0])}`}
-                    className="transition-colors hover:text-navy"
-                  >
-                    {query.data.categories[0]}
+            <nav aria-label="Breadcrumb">
+              <ol className="flex flex-wrap items-center gap-2 text-label-sm text-ink-muted">
+                <li>
+                  <Link to="/" className="transition-colors hover:text-navy">
+                    Trang chủ
                   </Link>
-                </>
-              )}
-              <IconChevronRight size={14} className="text-ink-muted" />
-              <span className="line-clamp-1 font-semibold text-navy">
-                {query.data.title}
-              </span>
+                </li>
+                <li aria-hidden="true">
+                  <IconChevronRight size={14} className="text-ink-muted" />
+                </li>
+                <li>
+                  <Link to="/jobs" className="transition-colors hover:text-navy">
+                    Việc làm
+                  </Link>
+                </li>
+                {query.data.categories?.[0] && (
+                  <>
+                    <li aria-hidden="true">
+                      <IconChevronRight size={14} className="text-ink-muted" />
+                    </li>
+                    <li>
+                      <Link
+                        to={
+                          query.data.categoryId
+                            ? `/jobs?categoryId=${encodeURIComponent(query.data.categoryId)}`
+                            : `/jobs?category=${encodeURIComponent(query.data.categories[0])}`
+                        }
+                        className="transition-colors hover:text-navy"
+                      >
+                        {query.data.categories[0]}
+                      </Link>
+                    </li>
+                  </>
+                )}
+                <li aria-hidden="true">
+                  <IconChevronRight size={14} className="text-ink-muted" />
+                </li>
+                <li
+                  aria-current="page"
+                  className="line-clamp-1 font-semibold text-navy"
+                >
+                  {query.data.title}
+                </li>
+              </ol>
             </nav>
 
             {/* Header Banner */}
             <JobDetailHeader
               job={query.data}
-              onShare={handleShare}
+              onShare={() => {
+                void handleShare();
+              }}
             />
 
             {/* Content & Sidebar Grid */}
@@ -97,8 +127,8 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
                 <JobDetailContent job={query.data} />
               </div>
 
-              {/* Right Column: Company Info + Similar Jobs */}
-              <aside className="flex flex-col gap-6 lg:col-span-4">
+              {/* Right Column: Sticky Company Info + Similar Jobs */}
+              <aside className="flex flex-col gap-6 lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
                 <JobDetailCompanyCard job={query.data} />
                 <JobDetailSimilarJobs
                   jobId={query.data.id}
@@ -109,12 +139,15 @@ export function JobDetailView({ jobId }: JobDetailViewProps) {
           </div>
         ) : (
           <EmptyState
-            icon={<IconFileText size={48} stroke={1.2} />}
+            icon={<IconFileText size={48} stroke={1.2} aria-hidden="true" />}
             title="Không tìm thấy thông tin việc làm"
             description="Công việc này có thể đã hết hạn hoặc tạm dừng nhận hồ sơ ứng tuyển."
             action={
-              <Link to="/jobs">
-                <Button variant="primary">Xem các việc làm khác</Button>
+              <Link
+                to="/jobs"
+                className={buttonVariants({ variant: "primary" })}
+              >
+                Xem các việc làm khác
               </Link>
             }
           />
