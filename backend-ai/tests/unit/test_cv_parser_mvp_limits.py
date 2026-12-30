@@ -64,8 +64,10 @@ def test_corrupt_pdf_with_valid_magic_prefix_is_rejected():
 def test_encrypted_pdf_is_rejected():
     parser = PyMuPdfDocumentParser(settings=Settings())
     locked = _build_pdf(pages=1, text="Private CV", password="secret")  # noqa: S106
-    with pytest.raises(ValueError, match="encrypted"):
+    with pytest.raises(DocumentParsingError) as exc_info:
         parser._sync_parse(locked)
+    assert exc_info.value.error_code == "INVALID_DOCUMENT"
+    assert exc_info.value.details["reason"] == "encrypted_pdf"
 
 
 def test_non_pdf_docx_magic_bytes_are_rejected():
