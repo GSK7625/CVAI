@@ -319,6 +319,12 @@ public class CandidateProfileController : ApiControllerBase
         if (file.Length > CvMaxSizeBytes)
             return BadRequest(new { message = "CV file size must not exceed 5 MB." });
 
+        using var headerStream = file.OpenReadStream();
+        Span<byte> header = stackalloc byte[5];
+        var bytesRead = headerStream.Read(header);
+        if (bytesRead < 5 || !header.SequenceEqual("%PDF-"u8))
+            return BadRequest(new { message = "Only valid PDF files are accepted." });
+
         return null;
     }
 }
