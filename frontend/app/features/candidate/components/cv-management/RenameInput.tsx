@@ -47,6 +47,7 @@ export function RenameInput({ initial, cvId, onDone }: RenameInputProps) {
       <div className="flex items-center gap-2 min-w-0">
         <input
           ref={inputRef}
+          aria-label="Tên mới cho CV"
           value={value}
           onChange={(e) => {
             setValue(e.target.value);
@@ -58,32 +59,38 @@ export function RenameInput({ initial, cvId, onDone }: RenameInputProps) {
           }}
           placeholder="Nhập tên mới cho CV..."
           disabled={renameMutation.isPending}
-          className="flex-1 min-w-0 rounded-xl border border-gold/50 bg-surface px-3 py-1.5 text-sm font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-gold/30 disabled:opacity-50"
+          className="h-10 flex-1 min-w-0 rounded-default border border-gold/50 bg-surface px-3 text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-gold disabled:opacity-50"
         />
         <button
           type="button"
           title="Lưu tên mới"
+          aria-label="Lưu tên mới"
           onClick={handleSubmit}
           disabled={renameMutation.isPending}
-          className="p-1.5 rounded-xl bg-success/15 text-success hover:bg-success/25 transition-colors disabled:opacity-50 shrink-0"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-default bg-success/15 text-success-text hover:bg-success/25 transition-colors disabled:opacity-50 shrink-0"
         >
           {renameMutation.isPending ? (
-            <IconLoader2 size={16} className="animate-spin" />
+            <IconLoader2 size={16} className="animate-spin" aria-hidden="true" />
           ) : (
-            <IconCheck size={16} />
+            <IconCheck size={16} aria-hidden="true" />
           )}
         </button>
         <button
           type="button"
-          title="Hủy"
+          title="Hủy đổi tên"
+          aria-label="Hủy đổi tên"
           onClick={onDone}
           disabled={renameMutation.isPending}
-          className="p-1.5 rounded-xl bg-surface-high text-ink-muted hover:bg-border-strong transition-colors shrink-0"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-default bg-surface-high text-ink-muted hover:bg-border-strong transition-colors shrink-0"
         >
-          <IconX size={16} />
+          <IconX size={16} aria-hidden="true" />
         </button>
       </div>
-      {error && <p className="text-label-sm text-danger font-medium px-1">{error}</p>}
+      {error && (
+        <p role="alert" className="text-label-sm text-danger font-medium px-1">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

@@ -2,8 +2,8 @@ import { useState, type ReactNode } from "react";
 import { useUIStore } from "~/stores/useUIStore";
 import { candidateCvService } from "../../services/candidateCvService";
 
-export function CvPreviewButton({ cvId, className, children }: {
-  cvId: string; className?: string; children: ReactNode;
+export function CvPreviewButton({ cvId, className, children, loadingContent }: {
+  cvId: string; className?: string; children: ReactNode; loadingContent?: ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
   const showToast = useUIStore(state => state.showToast);
@@ -32,6 +32,15 @@ export function CvPreviewButton({ cvId, className, children }: {
     title="Xem trước CV PDF" aria-label="Xem trước CV PDF" aria-busy={busy}
     onKeyDown={event => event.stopPropagation()}
     onClick={event => { event.stopPropagation(); void preview(); }}>
-    {busy ? "Đang mở…" : children}
+    {busy
+      ? loadingContent
+        ? (
+          <>
+            {loadingContent}
+            <span className="sr-only">Đang mở CV PDF</span>
+          </>
+        )
+        : "Đang mở…"
+      : children}
   </button>;
 }
