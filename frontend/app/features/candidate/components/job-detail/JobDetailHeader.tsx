@@ -1,6 +1,6 @@
 /**
  * @file JobDetailHeader.tsx
- * @description Banner thông tin chính của công việc (tiêu đề, công ty, lương, nút ứng tuyển/lưu).
+ * @description Banner thông tin chính của công việc (tiêu đề, công ty, lương, nút ứng tuyển/chia sẻ).
  */
 
 import { Link } from "react-router";
@@ -13,6 +13,8 @@ import {
 } from "@tabler/icons-react";
 import { formatSalary } from "~/utils";
 import { CompanyLogo } from "~/components/shared/CompanyLogo";
+import { buttonVariants } from "~/components/ui/Button";
+import { cn } from "~/lib/cn";
 import type { Job } from "../../types";
 
 interface JobDetailHeaderProps {
@@ -20,62 +22,83 @@ interface JobDetailHeaderProps {
   onShare: () => void;
 }
 
-export function JobDetailHeader({
-  job,
-  onShare,
-}: JobDetailHeaderProps) {
-  return (
-    <div className="relative overflow-hidden rounded-xl border border-border-subtle bg-surface p-6 shadow-surface sm:p-8">
-      {/* Decorative gold ambient glow */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-12 -top-12 h-64 w-64 rounded-full bg-gold/5 blur-2xl"
-      />
+function formatDeadline(deadline?: string): string | null {
+  if (!deadline) return null;
+  const parsed = new Date(deadline);
+  if (!Number.isNaN(parsed.getTime())) {
+    return parsed.toLocaleDateString("vi-VN");
+  }
+  const trimmed = deadline.trim();
+  return trimmed || null;
+}
 
-      <div className="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+export function JobDetailHeader({ job, onShare }: JobDetailHeaderProps) {
+  const formattedDeadline = formatDeadline(job.deadline);
+
+  return (
+    <div className="rounded-default border border-border-subtle bg-surface p-6 shadow-surface sm:p-8">
+      <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
         {/* Left: Logo & Job Info */}
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
           <CompanyLogo src={job.companyLogo} name={job.company} size="lg" />
 
-          <div className="flex flex-col">
-            <div className="mb-1 flex items-center gap-2 flex-wrap">
+          <div className="flex min-w-0 flex-col">
+            <div className="mb-1 flex flex-wrap items-center gap-2">
               <span className="text-label-sm font-semibold uppercase tracking-wider text-ink-muted">
                 {job.company}
               </span>
               {job.verified && (
-                <span className="flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-label-sm font-semibold text-success-text">
-                  <IconCheck size={12} stroke={2.5} /> Đã xác thực
+                <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-label-sm font-semibold text-success-text">
+                  <IconCheck size={12} stroke={2.5} aria-hidden="true" /> Đã xác thực
                 </span>
               )}
               {import.meta.env.DEV && job.isDemoFallback && (
-                <span className="flex items-center gap-1 rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-label-sm font-semibold text-warning-text">
-                  <span className="h-1.5 w-1.5 rounded-full bg-warning animate-pulse" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-label-sm font-semibold text-warning-text">
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-warning"
+                    aria-hidden="true"
+                  />
                   Dữ liệu Demo (Backend offline)
                 </span>
               )}
             </div>
 
-            <h1 className="text-xl font-bold leading-snug text-navy sm:text-2xl lg:text-3xl">
+            <h1 className="text-headline-md font-bold text-balance text-navy md:text-headline">
               {job.title}
             </h1>
 
             {/* Metadata Pills */}
             <div className="mt-4 flex flex-wrap items-center gap-2.5">
-              <span className="flex items-center gap-1.5 rounded-lg border border-gold/40 bg-gold/10 px-3 py-1.5 text-label-sm font-bold text-gold">
+              <span className="inline-flex items-center gap-1.5 rounded-tag border border-gold/40 bg-gold/15 px-3 py-1.5 text-label-sm font-bold tabular-nums text-gold-text">
                 {formatSalary(job.salaryMin, job.salaryMax)}
               </span>
-              <span className="flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-low px-3 py-1.5 text-label-sm font-medium text-ink-variant">
-                <IconMapPin size={15} stroke={1.8} className="text-ink-muted" />
+              <span className="inline-flex items-center gap-1.5 rounded-tag border border-border-subtle bg-surface-low px-3 py-1.5 text-label-sm font-medium text-ink-variant">
+                <IconMapPin
+                  size={15}
+                  stroke={1.8}
+                  className="shrink-0 text-ink-muted"
+                  aria-hidden="true"
+                />
                 {job.location}
               </span>
-              <span className="flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-low px-3 py-1.5 text-label-sm font-medium text-ink-variant">
-                <IconBriefcase size={15} stroke={1.8} className="text-ink-muted" />
+              <span className="inline-flex items-center gap-1.5 rounded-tag border border-border-subtle bg-surface-low px-3 py-1.5 text-label-sm font-medium tabular-nums text-ink-variant">
+                <IconBriefcase
+                  size={15}
+                  stroke={1.8}
+                  className="shrink-0 text-ink-muted"
+                  aria-hidden="true"
+                />
                 {job.experience}
               </span>
-              {job.deadline && (
-                <span className="flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-low px-3 py-1.5 text-label-sm font-medium text-ink-variant">
-                  <IconCalendar size={15} stroke={1.8} className="text-ink-muted" />
-                  Hạn nộp: {new Date(job.deadline).toLocaleDateString("vi-VN")}
+              {formattedDeadline && (
+                <span className="inline-flex items-center gap-1.5 rounded-tag border border-border-subtle bg-surface-low px-3 py-1.5 text-label-sm font-medium tabular-nums text-ink-variant">
+                  <IconCalendar
+                    size={15}
+                    stroke={1.8}
+                    className="shrink-0 text-ink-muted"
+                    aria-hidden="true"
+                  />
+                  Hạn nộp: {formattedDeadline}
                 </span>
               )}
             </div>
@@ -86,7 +109,10 @@ export function JobDetailHeader({
         <div className="flex items-center gap-3 self-stretch sm:self-auto lg:shrink-0">
           <Link
             to={`/jobs/${job.id}/apply`}
-            className="flex flex-1 items-center justify-center gap-2 rounded-default bg-gold px-6 py-3 text-label font-bold text-navy shadow-sm transition-[background-color,transform] hover:bg-gold-hover active:scale-[0.98] sm:flex-initial"
+            className={cn(
+              buttonVariants({ variant: "accent", size: "md" }),
+              "flex-1 font-bold sm:flex-initial",
+            )}
           >
             Ứng tuyển ngay
           </Link>
@@ -94,9 +120,9 @@ export function JobDetailHeader({
             type="button"
             onClick={onShare}
             aria-label="Chia sẻ liên kết việc làm"
-            className="flex h-11 w-11 items-center justify-center rounded-default border border-border-subtle bg-surface text-ink-muted transition-colors hover:border-navy hover:text-navy"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-default border border-border-subtle bg-surface text-ink-muted transition-colors hover:border-navy hover:text-navy"
           >
-            <IconShare size={20} stroke={1.8} />
+            <IconShare size={20} stroke={1.8} aria-hidden="true" />
           </button>
         </div>
       </div>
