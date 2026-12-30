@@ -69,16 +69,6 @@ public interface ICandidateService
     Task<ServiceResult<CvResponse>> AnalyzeCvAsync(
         Guid userId, Guid cvId, CancellationToken cancellationToken = default);
 
-    // --- Certificates ---
-    Task<ServiceResult<CertificateResponse>> AddCertificateAsync(
-        Guid userId, CertificateDto dto, CancellationToken cancellationToken = default);
-
-    Task<ServiceResult<CertificateResponse>> UpdateCertificateAsync(
-        Guid userId, Guid certificateId, CertificateDto dto, CancellationToken cancellationToken = default);
-
-    Task<ServiceResult<bool>> DeleteCertificateAsync(
-        Guid userId, Guid certificateId, CancellationToken cancellationToken = default);
-
     // --- Projects ---
     Task<ServiceResult<ProjectResponse>> AddProjectAsync(
         Guid userId, ProjectDto dto, CancellationToken cancellationToken = default);

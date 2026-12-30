@@ -267,57 +267,6 @@ namespace FutureCV.Infrastructure.Persistence.Migrations
                     b.ToTable("CandidateSkills", (string)null);
                 });
 
-            modelBuilder.Entity("FutureCV.Domain.Entities.Certificate", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("CandidateId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("CredentialUrl")
-                        .HasColumnType("text");
-
-                    b.Property<Guid?>("CvId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Description")
-                        .HasColumnType("text");
-
-                    b.Property<DateTime?>("ExpirationDate")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("boolean");
-
-                    b.Property<DateTime?>("IssueDate")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)");
-
-                    b.Property<string>("Organization")
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CandidateId");
-
-                    b.HasIndex("CvId");
-
-                    b.ToTable("Certificates", (string)null);
-                });
-
             modelBuilder.Entity("FutureCV.Domain.Entities.Company", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1466,24 +1415,6 @@ namespace FutureCV.Infrastructure.Persistence.Migrations
                     b.Navigation("Skill");
                 });
 
-            modelBuilder.Entity("FutureCV.Domain.Entities.Certificate", b =>
-                {
-                    b.HasOne("FutureCV.Domain.Entities.Candidate", "Candidate")
-                        .WithMany("Certificates")
-                        .HasForeignKey("CandidateId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("FutureCV.Domain.Entities.CandidateCv", "Cv")
-                        .WithMany()
-                        .HasForeignKey("CvId")
-                        .OnDelete(DeleteBehavior.SetNull);
-
-                    b.Navigation("Candidate");
-
-                    b.Navigation("Cv");
-                });
-
             modelBuilder.Entity("FutureCV.Domain.Entities.CvParser", b =>
                 {
                     b.HasOne("FutureCV.Domain.Entities.CandidateCv", "Cv")
@@ -1779,8 +1710,6 @@ namespace FutureCV.Infrastructure.Persistence.Migrations
                     b.Navigation("Applications");
 
                     b.Navigation("CVs");
-
-                    b.Navigation("Certificates");
 
                     b.Navigation("Educations");
 

@@ -177,7 +177,7 @@ Dựa trên các thực thể hiện có tại `backend/src/FutureCV.Domain/Enti
 | **04. Quản lý tuyển dụng & AI Matching** | `JobApplication` (`MatchScore`, `MatchExplanation`, `MatchedSkillsJson`, `MissingSkillsJson`) và *(đề xuất bổ sung)* `JobMatchCache` cho các cặp chưa ứng tuyển | Lưu kết quả so khớp cặp `(CV, JD)` phục vụ cả xếp hạng ứng viên và giải thích/gợi ý việc làm; nhà tuyển dụng có thể ghi `Rating`, `EvaluationLabel`, `PrivateNotes`. |
 | **05. Quản trị hệ thống** | `AuditLog`, `JobReport`, cùng các trường kiểm duyệt/khóa trên `Job` (`ApprovalStatus`, `IsBanned`, `RejectionReason`, `BannedReason`) và `User` | Kiểm duyệt tin tuyển dụng, khóa tài khoản vi phạm và truy vết thao tác quản trị. |
 
-> **Trạng thái các bảng ngoài MVP:** Hai bảng `CVEvaluations` (chấm điểm CV tổng quát) và `SavedJobs` (lưu việc làm) đã được loại bỏ khỏi Domain và cơ sở dữ liệu ở migration `20261228144408_DropNonMvpTables.cs` (không còn trong `FutureCV.Domain/Entities/` hay `ApplicationDbContext.cs`). Hiện chỉ còn thực thể `Certificate` (`Certificates`) tồn tại trong DB nhưng nằm ngoài phạm vi MVP lõi.
+> **Trạng thái các bảng ngoài MVP:** Hai bảng `CVEvaluations` (chấm điểm CV tổng quát) và `SavedJobs` (lưu việc làm) đã được loại bỏ ở migration `20261228144408_DropNonMvpTables.cs`; bảng `Certificates` đã được loại bỏ hoàn toàn khỏi Domain và cơ sở dữ liệu ở migration `DropCertificatesTable`.
 
 ### 5.2. Sơ đồ quan hệ thực thể cốt lõi (ERD — Phạm vi MVP)
 
@@ -384,7 +384,7 @@ flowchart LR
 | Hạng mục | Hiện trạng trong mã nguồn | Định hướng xử lý cho MVP |
 | :--- | :--- | :--- |
 | **1. Tồn tại song song 2 dịch vụ AI** | Có đồng thời 2 dịch vụ chưa hợp nhất route:<br>• `backend-ai` (cổng `8000`): `/health`, `/ready`, `/api/v1/cv/analyze`, `/api/v1/cv/analyze-text`, `/api/v1/cv/improve`, `/api/v1/job/match`, `/api/v1/candidates/rank` *(đã loại bỏ chatbot)*.<br>• `training/lightweight_cv` (cổng `8001`, cờ `EvidenceAi:Enabled`): `/health`, `/extract-pdf`, `/jobs/prepare`, `/review`. | Chốt **một hợp đồng API AI thống nhất** đứng sau ASP.NET Core (chọn 1 engine chính hoặc bọc sau một Adapter nội bộ) để đảm bảo cùng một kết quả điểm số và giải thích được dùng nhất quán cho cả gợi ý việc làm, giải thích kỹ năng thiếu và xếp hạng ứng viên. |
-| **2. Các tính năng ngoài phạm vi MVP** | `CV Builder`, `CVEvaluations`, `SavedJobs` và `Chatbot` (`/api/v1/assistant/chat`) đã được dọn dẹp ở commit `8e0769e` và migration `20261228144408_DropNonMvpTables`. Ba API `POST/PUT/DELETE /api/candidate/certificates` cũng đã được gỡ khỏi `CandidateProfileController`; hiện chỉ còn bảng `Certificates` trong DB để tương thích ngược. | Giữ nguyên trạng thái ẩn/gỡ trên API và UI cho `Certificate`; duy trì ràng buộc nghiệp vụ mỗi ứng viên chỉ có **1 CV PDF active** (tải mới sẽ thay thế CV hiện tại). |
+| **2. Các tính năng ngoài phạm vi MVP** | `CV Builder`, `CVEvaluations`, `SavedJobs` và `Chatbot` (`/api/v1/assistant/chat`) đã được dọn dẹp ở commit `8e0769e` và migration `20261228144408_DropNonMvpTables`. Thực thể, service, cấu hình EF Core và bảng `Certificates` cũng đã được gỡ bỏ hoàn toàn qua migration `DropCertificatesTable`. | Duy trì phạm vi MVP tinh gọn; đảm bảo ràng buộc nghiệp vụ mỗi ứng viên chỉ có **1 CV PDF active** (tải mới sẽ thay thế CV hiện tại). |
 
 ### 8.3. Các hạng mục khuyến nghị hoàn thiện tiếp theo
 1. Đặc tả chi tiết hợp đồng API thống nhất giữa `FutureCV.Api` và `AI Service` (chuẩn hóa schema đầu ra cho `AI CV Parser` và `AI Matching Engine`).
