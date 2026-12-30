@@ -214,8 +214,8 @@ public class EmployerApplicationPipelineTests
         var list = await service.GetJobApplicationsAsync(ownerUserId, job.Id, new RecruiterApplicationFilterRequest());
         Assert.True(list.IsSuccess);
         Assert.Equal(2, list.Data!.Items.Count);
-        Assert.Equal("alice@example.com", list.Data.Items.Single(x => x.CandidateName == "Alice").CandidateEmail);
-        Assert.Equal("bob@example.com", list.Data.Items.Single(x => x.CandidateName == "Bob").CandidateEmail);
+        Assert.Equal("alice@example.com", list.Data.Items.Single(x => x.CandidateFullName == "Alice").CandidateEmail);
+        Assert.Equal("bob@example.com", list.Data.Items.Single(x => x.CandidateFullName == "Bob").CandidateEmail);
         Assert.Equal(1, identity.BatchCalls);
         Assert.Equal(0, identity.SingleCalls);
 
