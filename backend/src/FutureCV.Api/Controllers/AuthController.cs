@@ -182,7 +182,10 @@ public class AuthController : ApiControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> EnableUser([FromRoute] Guid userId, CancellationToken cancellationToken)
     {
-        var result = await _authService.EnableUserAsync(userId, cancellationToken);
+        var currentAdminId = GetCurrentUserId();
+        if (currentAdminId == Guid.Empty) return Unauthorized();
+
+        var result = await _authService.EnableUserAsync(userId, currentAdminId, cancellationToken);
         return ToHttpResult(result);
     }
 
