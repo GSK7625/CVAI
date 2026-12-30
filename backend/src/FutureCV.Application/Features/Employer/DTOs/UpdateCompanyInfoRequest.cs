@@ -6,4 +6,5 @@ public sealed record UpdateCompanyInfoRequest(
     string? Industry,
     string? WebsiteUrl,
     string? Address,
-    string? Description);
+    string? Description,
+    string? TaxCode = null);

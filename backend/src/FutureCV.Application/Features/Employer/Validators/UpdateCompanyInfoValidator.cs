@@ -23,5 +23,9 @@ public class UpdateCompanyInfoValidator : AbstractValidator<UpdateCompanyInfoReq
             .Must(url => Uri.TryCreate(url, UriKind.Absolute, out _))
             .WithMessage("Website URL must be a valid URL.")
             .When(x => !string.IsNullOrWhiteSpace(x.WebsiteUrl));
+
+        RuleFor(x => x.TaxCode)
+            .MaximumLength(50).WithMessage("Tax code must not exceed 50 characters.")
+            .When(x => !string.IsNullOrWhiteSpace(x.TaxCode));
     }
 }
