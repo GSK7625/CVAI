@@ -160,6 +160,7 @@ public class CandidateProfileController : ApiControllerBase
     }
 
     [HttpPost("cvs/{id:guid}/analyze")]
+    [EnableRateLimiting("ai-heavy")]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(CvResponse))]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
