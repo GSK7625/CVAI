@@ -333,8 +333,9 @@ public class UserLockoutSessionRevocationTests
             Password = "Password123",
             ConfirmPassword = "Password123",
             FullName = "Emp 1",
+            Gender = "Male",
+            Phone = "0912345678",
             CompanyName = "Test Co",
-            TaxCode = "0102030499",
         })).IsSuccess);
 
         var cand1 = await userManager.FindByEmailAsync("cand1@example.com");

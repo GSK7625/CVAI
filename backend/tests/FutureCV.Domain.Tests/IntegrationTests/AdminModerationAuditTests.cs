@@ -269,8 +269,8 @@ public class AdminModerationAuditTests
         var companies = await service.GetCompaniesAsync(new CompanyQueryFilter());
         Assert.True(companies.IsSuccess);
         Assert.Equal(2, companies.Data!.Items.Count);
-        Assert.Contains(companies.Data.Items, c => c.EmployerEmail == "hr1@example.com");
-        Assert.Contains(companies.Data.Items, c => c.EmployerEmail == "hr2@example.com");
+        Assert.Contains(companies.Data.Items, c => c.Email == "hr1@example.com");
+        Assert.Contains(companies.Data.Items, c => c.Email == "hr2@example.com");
         Assert.Equal(1, identity.BatchCalls);
         Assert.Equal(0, identity.SingleCalls);
 
