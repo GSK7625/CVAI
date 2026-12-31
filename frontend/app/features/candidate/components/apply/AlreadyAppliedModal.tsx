@@ -5,6 +5,7 @@
  */
 
 import { Modal } from "~/components/ui";
+import { Button } from "~/components/ui/Button";
 
 interface AlreadyAppliedModalProps {
   open: boolean;
@@ -27,20 +28,12 @@ export function AlreadyAppliedModal({
           Hồ sơ của bạn đang được nhà tuyển dụng xem xét.
         </p>
         <div className="mt-6 flex flex-col sm:flex-row justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 py-2.5 rounded-full border border-navy/20 text-xs font-semibold text-navy hover:bg-navy/5"
-          >
+          <Button variant="secondary" size="sm" className="min-h-10" onClick={onClose}>
             Đóng
-          </button>
-          <button
-            type="button"
-            onClick={onNavigateApplications}
-            className="px-6 py-2.5 rounded-full bg-navy text-xs font-semibold text-white hover:bg-navy-secondary"
-          >
+          </Button>
+          <Button variant="primary" size="sm" className="min-h-10" onClick={onNavigateApplications}>
             Đến danh sách ứng tuyển
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>
