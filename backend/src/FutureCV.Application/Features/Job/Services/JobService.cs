@@ -370,17 +370,44 @@ public class JobService : IJobService
     public async Task<ServiceResult<JobDetailResponse>> GetJobDetailAsync(
         Guid jobId, bool incrementView = true, CancellationToken cancellationToken = default)
     {
-        var job = await _context.Jobs
-            .FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
-
-        if (job is null || job.IsBanned)
-            return ServiceResult.NotFound<JobDetailResponse>("Job not found.");
-
-        // Automatically increment view count
         if (incrementView)
         {
-            job.ViewCount++;
-            await _context.SaveChangesAsync(cancellationToken);
+            var isInMemory = string.Equals(
+                _context.Database.ProviderName,
+                "Microsoft.EntityFrameworkCore.InMemory",
+                StringComparison.Ordinal);
+
+            if (!isInMemory)
+            {
+                var updated = await _context.Jobs
+                    .Where(j => j.Id == jobId && !j.IsDeleted && !j.IsBanned)
+                    .ExecuteUpdateAsync(
+                        setters => setters.SetProperty(j => j.ViewCount, j => j.ViewCount + 1),
+                        cancellationToken);
+
+                if (updated == 0)
+                    return ServiceResult.NotFound<JobDetailResponse>("Job not found.");
+            }
+            else
+            {
+                var job = await _context.Jobs
+                    .FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted && !j.IsBanned, cancellationToken);
+
+                if (job is null)
+                    return ServiceResult.NotFound<JobDetailResponse>("Job not found.");
+
+                job.ViewCount++;
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+        }
+        else
+        {
+            var exists = await _context.Jobs
+                .AsNoTracking()
+                .AnyAsync(j => j.Id == jobId && !j.IsDeleted && !j.IsBanned, cancellationToken);
+
+            if (!exists)
+                return ServiceResult.NotFound<JobDetailResponse>("Job not found.");
         }
 
         return await GetJobDetailInternalAsync(jobId, cancellationToken);
