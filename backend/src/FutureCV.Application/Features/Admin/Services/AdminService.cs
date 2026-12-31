@@ -157,13 +157,9 @@ public class AdminService : IAdminService
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
-        // Fetch user emails for each employer
+        // Fetch user emails for each employer in a single batch query
         var userIds = results.Select(r => r.employer.UserId).Distinct().ToList();
-        var userEmails = new Dictionary<Guid, string?>();
-        foreach (var uid in userIds)
-        {
-            userEmails[uid] = await _identityService.GetUserEmailAsync(uid, cancellationToken);
-        }
+        var userEmails = await _identityService.GetUserEmailsAsync(userIds, cancellationToken);
 
         var items = results.Select(r => new AdminCompanyProfileResponse(
             r.company.Id,
@@ -478,13 +474,9 @@ public class AdminService : IAdminService
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
-        // Fetch reporter emails
+        // Fetch reporter emails in a single batch query
         var reporterUserIds = reports.Select(r => r.ReporterUserId).Distinct().ToList();
-        var userEmails = new Dictionary<Guid, string?>();
-        foreach (var uid in reporterUserIds)
-        {
-            userEmails[uid] = await _identityService.GetUserEmailAsync(uid, cancellationToken);
-        }
+        var userEmails = await _identityService.GetUserEmailsAsync(reporterUserIds, cancellationToken);
 
         var items = reports.Select(r => new JobReportResponse(
             r.Id,
