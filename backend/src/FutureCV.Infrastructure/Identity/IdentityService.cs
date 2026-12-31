@@ -1,6 +1,7 @@
 using FutureCV.Application.Common.Interfaces;
 using FutureCV.Application.Common.Models;
 using FutureCV.Application.Features.Admin.DTOs;
+using FutureCV.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,10 +13,12 @@ namespace FutureCV.Infrastructure.Identity;
 public class IdentityService : IIdentityService
 {
     private readonly UserManager<AppUser> _userManager;
+    private readonly ApplicationDbContext _context;
 
-    public IdentityService(UserManager<AppUser> userManager)
+    public IdentityService(UserManager<AppUser> userManager, ApplicationDbContext context)
     {
         _userManager = userManager;
+        _context = context;
     }
 
     public async Task<string?> GetUserEmailAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -66,12 +69,14 @@ public class IdentityService : IIdentityService
                 : query.Where(u => u.LockoutEnd == null || u.LockoutEnd <= now);
         }
 
-        // 3. Role filter
+        // 3. Role filter (SQL subquery instead of loading all role members into memory)
         if (!string.IsNullOrWhiteSpace(filter.Role))
         {
-            var roleName = filter.Role.Trim();
-            var usersInRole = await _userManager.GetUsersInRoleAsync(roleName);
-            var userIdsInRole = usersInRole.Select(u => u.Id).ToList();
+            var normalizedRole = filter.Role.Trim().ToUpperInvariant();
+            var userIdsInRole = from ur in _context.UserRoles.AsNoTracking()
+                                join r in _context.Roles.AsNoTracking() on ur.RoleId equals r.Id
+                                where r.NormalizedName == normalizedRole
+                                select ur.UserId;
 
             query = query.Where(u => userIdsInRole.Contains(u.Id));
         }
@@ -84,19 +89,33 @@ public class IdentityService : IIdentityService
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
-        var items = new List<IdentityUserInfo>();
+        // Fetch roles for the current page in a single join query (avoids N+1 GetRolesAsync calls)
+        var pageUserIds = users.Select(u => u.Id).ToList();
+        var userRoleRows = pageUserIds.Count == 0
+            ? []
+            : await (from ur in _context.UserRoles.AsNoTracking()
+                     join r in _context.Roles.AsNoTracking() on ur.RoleId equals r.Id
+                     where pageUserIds.Contains(ur.UserId) && r.Name != null
+                     select new { ur.UserId, RoleName = r.Name! })
+                .ToListAsync(cancellationToken);
+
+        var rolesByUserId = userRoleRows
+            .GroupBy(x => x.UserId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(x => x.RoleName).ToList());
+
+        var items = new List<IdentityUserInfo>(users.Count);
         var nowCheck = DateTimeOffset.UtcNow;
 
         foreach (var u in users)
         {
-            var roles = await _userManager.GetRolesAsync(u);
+            var roles = rolesByUserId.GetValueOrDefault(u.Id) ?? [];
             var isLocked = u.LockoutEnd.HasValue && u.LockoutEnd.Value > nowCheck;
 
             items.Add(new IdentityUserInfo(
                 u.Id,
                 u.Email ?? string.Empty,
                 u.PhoneNumber,
-                roles.ToList(),
+                roles,
                 isLocked,
                 u.LockoutEnd,
                 u.CreatedAt
@@ -161,20 +180,29 @@ public class IdentityService : IIdentityService
         var now = DateTimeOffset.UtcNow;
         var thirtyDaysAgo = now.AddDays(-30);
 
-        var totalUsers = await _userManager.Users.CountAsync(cancellationToken);
-        var lockedUsersCount = await _userManager.Users
-            .CountAsync(u => u.LockoutEnd != null && u.LockoutEnd > now, cancellationToken);
-        var newUsersLast30Days = await _userManager.Users
-            .CountAsync(u => u.CreatedAt >= thirtyDaysAgo, cancellationToken);
+        var userAgg = await _userManager.Users
+            .AsNoTracking()
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                TotalUsers = g.Count(),
+                LockedUsersCount = g.Count(u => u.LockoutEnd != null && u.LockoutEnd > now),
+                NewUsersLast30Days = g.Count(u => u.CreatedAt >= thirtyDaysAgo),
+            })
+            .FirstOrDefaultAsync(cancellationToken);
 
-        var candidateUsers = await _userManager.GetUsersInRoleAsync("Candidate");
-        var employerUsers = await _userManager.GetUsersInRoleAsync("Employer");
+        var roleCounts = await (from ur in _context.UserRoles.AsNoTracking()
+                                join r in _context.Roles.AsNoTracking() on ur.RoleId equals r.Id
+                                where r.NormalizedName == "CANDIDATE" || r.NormalizedName == "EMPLOYER"
+                                group ur by r.NormalizedName! into g
+                                select new { NormalizedName = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.NormalizedName, x => x.Count, cancellationToken);
 
         return new AdminUserStatsDto(
-            totalUsers,
-            candidateUsers.Count,
-            employerUsers.Count,
-            lockedUsersCount,
-            newUsersLast30Days);
+            userAgg?.TotalUsers ?? 0,
+            roleCounts.GetValueOrDefault("CANDIDATE"),
+            roleCounts.GetValueOrDefault("EMPLOYER"),
+            userAgg?.LockedUsersCount ?? 0,
+            userAgg?.NewUsersLast30Days ?? 0);
     }
 }
