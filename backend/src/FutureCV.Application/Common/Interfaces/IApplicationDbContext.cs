@@ -38,5 +38,6 @@ public interface IApplicationDbContext
 
 
     Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade Database { get; }
+    Task<int> IncrementJobViewCountAsync(Guid jobId, CancellationToken cancellationToken = default);
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

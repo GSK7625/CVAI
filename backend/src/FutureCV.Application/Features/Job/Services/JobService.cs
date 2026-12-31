@@ -372,33 +372,9 @@ public class JobService : IJobService
     {
         if (incrementView)
         {
-            var isInMemory = string.Equals(
-                _context.Database.ProviderName,
-                "Microsoft.EntityFrameworkCore.InMemory",
-                StringComparison.Ordinal);
-
-            if (!isInMemory)
-            {
-                var updated = await _context.Jobs
-                    .Where(j => j.Id == jobId && !j.IsDeleted && !j.IsBanned)
-                    .ExecuteUpdateAsync(
-                        setters => setters.SetProperty(j => j.ViewCount, j => j.ViewCount + 1),
-                        cancellationToken);
-
-                if (updated == 0)
-                    return ServiceResult.NotFound<JobDetailResponse>("Job not found.");
-            }
-            else
-            {
-                var job = await _context.Jobs
-                    .FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted && !j.IsBanned, cancellationToken);
-
-                if (job is null)
-                    return ServiceResult.NotFound<JobDetailResponse>("Job not found.");
-
-                job.ViewCount++;
-                await _context.SaveChangesAsync(cancellationToken);
-            }
+            var updated = await _context.IncrementJobViewCountAsync(jobId, cancellationToken);
+            if (updated == 0)
+                return ServiceResult.NotFound<JobDetailResponse>("Job not found.");
         }
         else
         {

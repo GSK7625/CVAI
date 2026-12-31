@@ -46,6 +46,29 @@ public class ApplicationDbContext
     public DbSet<JobReport> JobReports => Set<JobReport>();
 
 
+    public async Task<int> IncrementJobViewCountAsync(Guid jobId, CancellationToken cancellationToken = default)
+    {
+        if (Database.IsRelational())
+        {
+            return await Jobs
+                .Where(j => j.Id == jobId && !j.IsDeleted && !j.IsBanned)
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(j => j.ViewCount, j => j.ViewCount + 1),
+                    cancellationToken);
+        }
+
+        var job = await Jobs
+            .FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted && !j.IsBanned, cancellationToken);
+        if (job is null)
+        {
+            return 0;
+        }
+
+        job.ViewCount++;
+        await SaveChangesAsync(cancellationToken);
+        return 1;
+    }
+
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         var now = DateTime.UtcNow;
