@@ -297,4 +297,61 @@ public class UserLockoutSessionRevocationTests
             a.EntityId == user.Id.ToString());
         Assert.NotNull(enableAudit);
     }
+
+    [Fact]
+    public async Task IdentityService_GetUsersAndStats_FilterByRoleAndCountWithoutNPlusOne()
+    {
+        var (provider, _) = BuildTestProvider();
+        using var _ = provider;
+        using var scope = provider.CreateScope();
+
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        await roleManager.CreateAsync(new IdentityRole<Guid>("Candidate"));
+        await roleManager.CreateAsync(new IdentityRole<Guid>("Employer"));
+
+        var auth = scope.ServiceProvider.GetRequiredService<IAuthService>();
+        var identityService = scope.ServiceProvider.GetRequiredService<IIdentityService>();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+
+        Assert.True((await auth.RegisterCandidateAsync(new RegisterCandidateRequest
+        {
+            Email = "cand1@example.com",
+            Password = "Password123",
+            ConfirmPassword = "Password123",
+            FullName = "Cand 1",
+        })).IsSuccess);
+        Assert.True((await auth.RegisterCandidateAsync(new RegisterCandidateRequest
+        {
+            Email = "cand2@example.com",
+            Password = "Password123",
+            ConfirmPassword = "Password123",
+            FullName = "Cand 2",
+        })).IsSuccess);
+        Assert.True((await auth.RegisterEmployerAsync(new RegisterEmployerRequest
+        {
+            Email = "emp1@example.com",
+            Password = "Password123",
+            ConfirmPassword = "Password123",
+            FullName = "Emp 1",
+            Gender = "Male",
+            Phone = "0912345678",
+            CompanyName = "Test Co",
+        })).IsSuccess);
+
+        var cand1 = await userManager.FindByEmailAsync("cand1@example.com");
+        Assert.NotNull(cand1);
+        Assert.True((await identityService.LockUserAsync(cand1!.Id)).IsSuccess);
+
+        var filtered = await identityService.GetUsersAsync(
+            new FutureCV.Application.Features.Admin.DTOs.UserQueryFilter(Role: "Candidate"));
+        Assert.Equal(2, filtered.TotalCount);
+        Assert.All(filtered.Items, u => Assert.Contains("Candidate", u.Roles));
+
+        var stats = await identityService.GetUserStatsAsync();
+        Assert.Equal(3, stats.TotalUsers);
+        Assert.Equal(2, stats.TotalCandidates);
+        Assert.Equal(1, stats.TotalEmployers);
+        Assert.Equal(1, stats.LockedUsersCount);
+        Assert.Equal(3, stats.NewUsersLast30Days);
+    }
 }

@@ -157,13 +157,9 @@ public class AdminService : IAdminService
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
-        // Fetch user emails for each employer
+        // Fetch user emails for each employer in a single batch query
         var userIds = results.Select(r => r.employer.UserId).Distinct().ToList();
-        var userEmails = new Dictionary<Guid, string?>();
-        foreach (var uid in userIds)
-        {
-            userEmails[uid] = await _identityService.GetUserEmailAsync(uid, cancellationToken);
-        }
+        var userEmails = await _identityService.GetUserEmailsAsync(userIds, cancellationToken);
 
         var items = results.Select(r => new AdminCompanyProfileResponse(
             r.company.Id,
@@ -350,86 +346,112 @@ public class AdminService : IAdminService
         // 1. User stats via IIdentityService
         var userStats = await _identityService.GetUserStatsAsync(cancellationToken);
 
-        // 2. Company stats
-        var totalCompanies = await _context.Companies.CountAsync(c => !c.IsDeleted, cancellationToken);
-        var verifiedCompanies = await _context.Companies
-            .CountAsync(c => !c.IsDeleted && c.VerifiedStatus == CompanyVerificationStatus.Verified, cancellationToken);
-        var pendingCompanies = await _context.Companies
-            .CountAsync(c => !c.IsDeleted && c.VerifiedStatus == CompanyVerificationStatus.Pending, cancellationToken);
-        var rejectedCompanies = await _context.Companies
-            .CountAsync(c => !c.IsDeleted && c.VerifiedStatus == CompanyVerificationStatus.Rejected, cancellationToken);
+        // 2. Company stats (1 GroupBy query)
+        var companiesByStatus = await _context.Companies
+            .AsNoTracking()
+            .Where(c => !c.IsDeleted)
+            .GroupBy(c => c.VerifiedStatus)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Status, x => x.Count, cancellationToken);
 
         var companyStats = new AdminCompanyStatsDto(
-            totalCompanies,
-            verifiedCompanies,
-            pendingCompanies,
-            rejectedCompanies);
+            companiesByStatus.Values.Sum(),
+            companiesByStatus.GetValueOrDefault(CompanyVerificationStatus.Verified),
+            companiesByStatus.GetValueOrDefault(CompanyVerificationStatus.Pending),
+            companiesByStatus.GetValueOrDefault(CompanyVerificationStatus.Rejected));
 
-        // 3. Job stats
-        var totalJobs = await _context.Jobs.CountAsync(j => !j.IsDeleted, cancellationToken);
-        var activeJobs = await _context.Jobs
-            .CountAsync(j => !j.IsDeleted && j.IsActive && !j.IsBanned && j.ApprovalStatus == JobApprovalStatus.Approved, cancellationToken);
-        var pendingJobs = await _context.Jobs
-            .CountAsync(j => !j.IsDeleted && j.ApprovalStatus == JobApprovalStatus.Pending, cancellationToken);
-        var rejectedJobs = await _context.Jobs
-            .CountAsync(j => !j.IsDeleted && j.ApprovalStatus == JobApprovalStatus.Rejected, cancellationToken);
-        var bannedJobs = await _context.Jobs
-            .CountAsync(j => !j.IsDeleted && j.IsBanned, cancellationToken);
+        // 3. Job stats (1 aggregate query)
         var now = DateTime.UtcNow;
-        var expiredJobs = await _context.Jobs
-            .CountAsync(j => !j.IsDeleted && j.Deadline.HasValue && j.Deadline.Value < now, cancellationToken);
+        var jobAgg = await _context.Jobs
+            .AsNoTracking()
+            .Where(j => !j.IsDeleted)
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                Total = g.Count(),
+                Active = g.Count(j => j.IsActive && !j.IsBanned && j.ApprovalStatus == JobApprovalStatus.Approved),
+                Pending = g.Count(j => j.ApprovalStatus == JobApprovalStatus.Pending),
+                Rejected = g.Count(j => j.ApprovalStatus == JobApprovalStatus.Rejected),
+                Banned = g.Count(j => j.IsBanned),
+                Expired = g.Count(j => j.Deadline.HasValue && j.Deadline.Value < now),
+            })
+            .FirstOrDefaultAsync(cancellationToken);
 
         var jobStats = new AdminJobStatsDto(
-            totalJobs,
-            activeJobs,
-            pendingJobs,
-            rejectedJobs,
-            bannedJobs,
-            expiredJobs);
+            jobAgg?.Total ?? 0,
+            jobAgg?.Active ?? 0,
+            jobAgg?.Pending ?? 0,
+            jobAgg?.Rejected ?? 0,
+            jobAgg?.Banned ?? 0,
+            jobAgg?.Expired ?? 0);
 
-        // 4. Application stats
-        var totalApplications = await _context.Applications.CountAsync(a => !a.IsDeleted, cancellationToken);
-        var appliedCount = await _context.Applications.CountAsync(a => !a.IsDeleted && a.Status == ApplicationStatus.Applied, cancellationToken);
-        var screeningCount = await _context.Applications.CountAsync(a => !a.IsDeleted && a.Status == ApplicationStatus.Screening, cancellationToken);
-        var interviewCount = await _context.Applications.CountAsync(a => !a.IsDeleted && a.Status == ApplicationStatus.Interview, cancellationToken);
-        var offerCount = await _context.Applications.CountAsync(a => !a.IsDeleted && a.Status == ApplicationStatus.Offer, cancellationToken);
-        var hiredCount = await _context.Applications.CountAsync(a => !a.IsDeleted && a.Status == ApplicationStatus.Hired, cancellationToken);
-        var rejectedAppsCount = await _context.Applications.CountAsync(a => !a.IsDeleted && a.Status == ApplicationStatus.Rejected, cancellationToken);
-        var withdrawnCount = await _context.Applications.CountAsync(a => !a.IsDeleted && a.Status == ApplicationStatus.Withdrawn, cancellationToken);
+        // 4. Application stats (1 GroupBy query)
+        var appsByStatus = await _context.Applications
+            .AsNoTracking()
+            .Where(a => !a.IsDeleted)
+            .GroupBy(a => a.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Status, x => x.Count, cancellationToken);
 
         var appStats = new AdminApplicationStatsDto(
-            totalApplications,
-            appliedCount,
-            screeningCount,
-            interviewCount,
-            offerCount,
-            hiredCount,
-            rejectedAppsCount,
-            withdrawnCount);
+            appsByStatus.Values.Sum(),
+            appsByStatus.GetValueOrDefault(ApplicationStatus.Applied),
+            appsByStatus.GetValueOrDefault(ApplicationStatus.Screening),
+            appsByStatus.GetValueOrDefault(ApplicationStatus.Interview),
+            appsByStatus.GetValueOrDefault(ApplicationStatus.Offer),
+            appsByStatus.GetValueOrDefault(ApplicationStatus.Hired),
+            appsByStatus.GetValueOrDefault(ApplicationStatus.Rejected),
+            appsByStatus.GetValueOrDefault(ApplicationStatus.Withdrawn));
 
         // 5. Pending reports count
         var pendingReportsCount = await _context.JobReports
+            .AsNoTracking()
             .CountAsync(r => !r.IsDeleted && r.Status == JobReportStatus.Pending, cancellationToken);
 
-        // 6. Monthly trend (last 6 months)
-        var monthlyTrends = new List<MonthlyTrendDto>();
-        var nowUtc = DateTime.UtcNow;
+        // 6. Monthly trend (last 6 months — 4 GroupBy queries instead of 24)
+        var currentMonthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var windowStart = currentMonthStart.AddMonths(-5);
+        var windowEnd = currentMonthStart.AddMonths(1);
+
+        var jobsByMonth = await _context.Jobs
+            .AsNoTracking()
+            .Where(j => !j.IsDeleted && j.CreatedAt >= windowStart && j.CreatedAt < windowEnd)
+            .GroupBy(j => new { j.CreatedAt.Year, j.CreatedAt.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
+            .ToDictionaryAsync(x => (x.Year, x.Month), x => x.Count, cancellationToken);
+
+        var appsByMonth = await _context.Applications
+            .AsNoTracking()
+            .Where(a => !a.IsDeleted && a.AppliedAt >= windowStart && a.AppliedAt < windowEnd)
+            .GroupBy(a => new { a.AppliedAt.Year, a.AppliedAt.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
+            .ToDictionaryAsync(x => (x.Year, x.Month), x => x.Count, cancellationToken);
+
+        var candidatesByMonth = await _context.Candidates
+            .AsNoTracking()
+            .Where(c => !c.IsDeleted && c.CreatedAt >= windowStart && c.CreatedAt < windowEnd)
+            .GroupBy(c => new { c.CreatedAt.Year, c.CreatedAt.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
+            .ToDictionaryAsync(x => (x.Year, x.Month), x => x.Count, cancellationToken);
+
+        var employersByMonth = await _context.Employers
+            .AsNoTracking()
+            .Where(e => !e.IsDeleted && e.CreatedAt >= windowStart && e.CreatedAt < windowEnd)
+            .GroupBy(e => new { e.CreatedAt.Year, e.CreatedAt.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
+            .ToDictionaryAsync(x => (x.Year, x.Month), x => x.Count, cancellationToken);
+
+        var monthlyTrends = new List<MonthlyTrendDto>(6);
         for (int i = 5; i >= 0; i--)
         {
-            var monthStart = new DateTime(nowUtc.Year, nowUtc.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(-i);
-            var monthEnd = monthStart.AddMonths(1);
-            var monthLabel = monthStart.ToString("yyyy-MM");
-
-            var newJobs = await _context.Jobs
-                .CountAsync(j => !j.IsDeleted && j.CreatedAt >= monthStart && j.CreatedAt < monthEnd, cancellationToken);
-            var newApps = await _context.Applications
-                .CountAsync(a => !a.IsDeleted && a.AppliedAt >= monthStart && a.AppliedAt < monthEnd, cancellationToken);
-            var newCandidates = await _context.Candidates
-                .CountAsync(c => !c.IsDeleted && c.CreatedAt >= monthStart && c.CreatedAt < monthEnd, cancellationToken);
-            var newEmployers = await _context.Employers
-                .CountAsync(e => !e.IsDeleted && e.CreatedAt >= monthStart && e.CreatedAt < monthEnd, cancellationToken);
-
-            monthlyTrends.Add(new MonthlyTrendDto(monthLabel, newCandidates + newEmployers, newJobs, newApps));
+            var monthStart = currentMonthStart.AddMonths(-i);
+            var key = (monthStart.Year, monthStart.Month);
+            var newUsers = candidatesByMonth.GetValueOrDefault(key) + employersByMonth.GetValueOrDefault(key);
+            monthlyTrends.Add(new MonthlyTrendDto(
+                monthStart.ToString("yyyy-MM"),
+                newUsers,
+                jobsByMonth.GetValueOrDefault(key),
+                appsByMonth.GetValueOrDefault(key)));
         }
 
         var response = new AdminDashboardStatsResponse(
@@ -478,13 +500,9 @@ public class AdminService : IAdminService
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
-        // Fetch reporter emails
+        // Fetch reporter emails in a single batch query
         var reporterUserIds = reports.Select(r => r.ReporterUserId).Distinct().ToList();
-        var userEmails = new Dictionary<Guid, string?>();
-        foreach (var uid in reporterUserIds)
-        {
-            userEmails[uid] = await _identityService.GetUserEmailAsync(uid, cancellationToken);
-        }
+        var userEmails = await _identityService.GetUserEmailsAsync(reporterUserIds, cancellationToken);
 
         var items = reports.Select(r => new JobReportResponse(
             r.Id,

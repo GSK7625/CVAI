@@ -20,6 +20,8 @@ using Microsoft.Extensions.Options;
 
 public class ApplicationService : IApplicationService
 {
+    private const int MaxSuggestionCandidatePool = 200;
+
     private readonly IApplicationDbContext _context;
     private readonly IIdentityService _identityService;
     private readonly IAiMatchingClient _aiMatchingClient;
@@ -368,6 +370,8 @@ public class ApplicationService : IApplicationService
             .Include(j => j.JobSkills)
                 .ThenInclude(js => js.Skill)
             .Where(j => !j.IsDeleted && !j.IsBanned && j.IsActive && !j.IsExpired && j.ApprovalStatus == JobApprovalStatus.Approved && (!j.Deadline.HasValue || j.Deadline.Value >= now))
+            .OrderByDescending(j => j.CreatedAt)
+            .Take(MaxSuggestionCandidatePool)
             .ToListAsync(cancellationToken);
 
         // Load cached AI match results for candidate's active CV (unified with preview-match & ranking)

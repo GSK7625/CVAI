@@ -370,17 +370,20 @@ public class JobService : IJobService
     public async Task<ServiceResult<JobDetailResponse>> GetJobDetailAsync(
         Guid jobId, bool incrementView = true, CancellationToken cancellationToken = default)
     {
-        var job = await _context.Jobs
-            .FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
-
-        if (job is null || job.IsBanned)
-            return ServiceResult.NotFound<JobDetailResponse>("Job not found.");
-
-        // Automatically increment view count
         if (incrementView)
         {
-            job.ViewCount++;
-            await _context.SaveChangesAsync(cancellationToken);
+            var updated = await _context.IncrementJobViewCountAsync(jobId, cancellationToken);
+            if (updated == 0)
+                return ServiceResult.NotFound<JobDetailResponse>("Job not found.");
+        }
+        else
+        {
+            var exists = await _context.Jobs
+                .AsNoTracking()
+                .AnyAsync(j => j.Id == jobId && !j.IsDeleted && !j.IsBanned, cancellationToken);
+
+            if (!exists)
+                return ServiceResult.NotFound<JobDetailResponse>("Job not found.");
         }
 
         return await GetJobDetailInternalAsync(jobId, cancellationToken);
