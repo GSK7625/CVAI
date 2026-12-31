@@ -222,4 +222,33 @@ public class EmployerJobLifecycleTests
         Assert.Equal("Verified Co Renamed", verifiedSame.Data!.Name);
         Assert.Equal("0111222333", verifiedSame.Data.TaxCode);
     }
+
+    [Fact]
+    public async Task GetJobDetailAsync_IncrementsViewCountOnlyWhenRequested_AndHidesBannedJobs()
+    {
+        using var db = CreateDbContext();
+        var company = new Company { Name = "Views Co", TaxCode = "0505050505", VerifiedStatus = CompanyVerificationStatus.Verified };
+        var job = new Job { CompanyId = company.Id, PostedById = Guid.NewGuid(), Title = "QA", Description = "Desc", ApprovalStatus = JobApprovalStatus.Approved, IsActive = true, ViewCount = 0 };
+        var bannedJob = new Job { CompanyId = company.Id, PostedById = Guid.NewGuid(), Title = "Banned", Description = "Desc", ApprovalStatus = JobApprovalStatus.Approved, IsBanned = true, ViewCount = 5 };
+        db.Companies.Add(company);
+        db.Jobs.AddRange(job, bannedJob);
+        await db.SaveChangesAsync();
+
+        var jobService = new JobService(db);
+
+        var noInc = await jobService.GetJobDetailAsync(job.Id, incrementView: false);
+        Assert.True(noInc.IsSuccess);
+        Assert.Equal(0, noInc.Data!.ViewCount);
+
+        var inc1 = await jobService.GetJobDetailAsync(job.Id, incrementView: true);
+        var inc2 = await jobService.GetJobDetailAsync(job.Id, incrementView: true);
+        Assert.True(inc1.IsSuccess);
+        Assert.True(inc2.IsSuccess);
+        Assert.Equal(2, inc2.Data!.ViewCount);
+        Assert.Equal(2, (await db.Jobs.AsNoTracking().SingleAsync(j => j.Id == job.Id)).ViewCount);
+
+        var bannedResult = await jobService.GetJobDetailAsync(bannedJob.Id, incrementView: true);
+        Assert.False(bannedResult.IsSuccess);
+        Assert.Equal(ServiceErrorType.NotFound, bannedResult.ErrorType);
+    }
 }
