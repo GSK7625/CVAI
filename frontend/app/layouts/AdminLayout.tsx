@@ -7,7 +7,6 @@ import {
   IconBuildingSkyscraper,
   IconBriefcase,
   IconFileText,
-  IconSettings,
   IconLogout,
   IconMenu2,
   IconX,
@@ -30,7 +29,6 @@ const navItems = [
   { to: "/admin/companies", label: "Công ty", icon: IconBuildingSkyscraper },
   { to: "/admin/jobs", label: "Tin tuyển dụng", icon: IconBriefcase },
   { to: "/admin/audit-logs", label: "Nhật ký", icon: IconFileText },
-  { to: "/admin/config", label: "Cấu hình", icon: IconSettings },
 ];
 
 /** Layout cho khu vực Admin */

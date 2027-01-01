@@ -536,7 +536,7 @@ public class ApplicationService : IApplicationService
             job.Id,
             job.Title,
             selectedCv.Id,
-            selectedCv.Title,
+            selectedCv.Title ?? string.Empty,
             score,
             matchedSkills,
             missingSkills,

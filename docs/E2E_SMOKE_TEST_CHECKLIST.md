@@ -76,6 +76,18 @@ Checklist này dùng để xác minh nhanh luồng nghiệp vụ đầu-cuối (
 
 ---
 
+## 4.1. Kết quả kiểm thử tự động trước phiên E2E
+
+| Phân hệ | Lệnh kiểm chứng | Kết quả | Ghi chú |
+| :--- | :--- | :--- | :--- |
+| **Backend (.NET 8)** | `dotnet build backend/FutureCV.sln --nologo` & `dotnet test backend/FutureCV.sln` | ✅ **234/234 passed** (0 failed, 0 skipped) | Đã kiểm chứng trên nhánh `feature/backend-demo-hardening` (`0` lỗi biên dịch). |
+| **Frontend (React 19 / TS)** | `npm run typecheck`, `npm run build`, `npm test` | ✅ **Typecheck PASS · Build SPA PASS · 42/42 passed** | Trên `origin/main` trước PR 1/2: 30/30 passed (thiếu 3 file test trong `scripts.test`); PR 1 & PR 2 đã chạy đủ 9/9 file test. |
+| **Stateless AI (`backend-ai/`)** | `pytest -q`, `ruff check .`, `mypy app` | ✅ **597/597 passed** · **Ruff sạch** · **Mypy sạch (69 files)** | 1 deprecation warning từ `starlette.testclient`. |
+| **Evidence AI (`training/tests/`)** | `pytest training/tests -q` | ✅ **123/123 passed** (+ **56 subtests passed**) | 2 warnings (Starlette deprecation + sklearn `ConvergenceWarning`). |
+| **Tổng cộng** | — | ✅ **996 automated tests** (+ 56 subtests) passed | Chưa chạy phiên đăng nhập E2E thủ công đầy đủ 3 vai trò khi quay demo — ghi nhận tại mục 5 bên dưới. |
+
+---
+
 ## 5. Biên bản xác nhận nhanh
 
 | Ngày kiểm thử | Người thực hiện | Môi trường | Phiên bản commit | Kết quả (`Pass`/`Fail`) | Ghi chú / Lỗi tồn đọng |
