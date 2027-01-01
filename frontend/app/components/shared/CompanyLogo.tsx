@@ -46,6 +46,7 @@ export function CompanyLogo({
 }: CompanyLogoProps) {
   const [logoError, setLogoError] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
+  const trimmedSrc = src?.trim() || undefined;
 
   useEffect(() => {
     setLogoError(false);
@@ -53,7 +54,7 @@ export function CompanyLogo({
     if (img && img.complete && img.naturalWidth === 0) {
       setLogoError(true);
     }
-  }, [src]);
+  }, [trimmedSrc]);
 
   const config = SIZE_CONFIG[size];
   const initial = name.trim().charAt(0).toUpperCase() || "C";
@@ -66,10 +67,10 @@ export function CompanyLogo({
         className,
       )}
     >
-      {src && !logoError ? (
+      {trimmedSrc && !logoError ? (
         <img
           ref={imgRef}
-          src={src}
+          src={trimmedSrc}
           alt={name}
           width={config.dimension}
           height={config.dimension}
