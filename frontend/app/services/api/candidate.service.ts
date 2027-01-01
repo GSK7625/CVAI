@@ -14,9 +14,6 @@ import type {
   SkillDto,
   CreateSkillDto,
   UpdateSkillDto,
-  CertificateDto,
-  CreateCertificateDto,
-  UpdateCertificateDto,
   ProjectDto,
   CreateProjectDto,
   UpdateProjectDto,
@@ -37,7 +34,6 @@ export const candidateProfileApi = {
       educations: EducationDto[];
       experiences: ExperienceDto[];
       skills: SkillDto[];
-      certificates: CertificateDto[];
       projects: ProjectDto[];
     }>("/api/candidate/profile/full", { auth: true }),
 
@@ -181,35 +177,6 @@ export const skillApi = {
 
   delete: (id: string) =>
     fetcher<void>(`/api/candidate/skills/${id}`, {
-      method: "DELETE",
-      auth: true,
-    }),
-};
-
-// ============================================
-// CERTIFICATES
-// ============================================
-
-export const certificateApi = {
-  getAll: () =>
-    fetcher<CertificateDto[]>("/api/candidate/certificates", { auth: true }),
-
-  create: (dto: CreateCertificateDto) =>
-    fetcher<CertificateDto>("/api/candidate/certificates", {
-      method: "POST",
-      body: dto,
-      auth: true,
-    }),
-
-  update: (id: string, dto: UpdateCertificateDto) =>
-    fetcher<CertificateDto>(`/api/candidate/certificates/${id}`, {
-      method: "PUT",
-      body: dto,
-      auth: true,
-    }),
-
-  delete: (id: string) =>
-    fetcher<void>(`/api/candidate/certificates/${id}`, {
       method: "DELETE",
       auth: true,
     }),
