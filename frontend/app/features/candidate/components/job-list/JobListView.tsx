@@ -18,6 +18,7 @@ import { JobListPagination } from "./JobListPagination";
 import { MobileFilterSheet } from "./MobileFilterSheet";
 import { JobSearchHero } from "./JobSearchHero";
 import { JobSortSelect } from "./JobSortSelect";
+import { JobSuggestionsSection } from "./JobSuggestionsSection";
 import { useJobMasterData } from "../../hooks/useJobMasterData";
 import type { LookupOption } from "../../types";
 
@@ -250,6 +251,8 @@ export function JobListView() {
       />
 
       <div className="container-page mx-auto px-margin-mobile pb-10 pt-8 md:px-margin-desktop">
+      {!hasActiveFilters && page === 1 && <JobSuggestionsSection />}
+
       {/* Control Bar (Total Count, Mobile Filter Button, Sort Dropdown) */}
       <div className="flex flex-col justify-between gap-4 border-b border-border-subtle pb-4 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-3">
