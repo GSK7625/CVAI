@@ -3,8 +3,16 @@
  * @description Khu vực "Việc làm gợi ý cho CV của bạn" dành riêng cho ứng viên đã đăng nhập.
  */
 
+import { useState } from "react";
 import { Link } from "react-router";
-import { IconArrowRight, IconMapPin, IconRefresh, IconSparkles } from "@tabler/icons-react";
+import {
+  IconArrowRight,
+  IconChevronLeft,
+  IconChevronRight,
+  IconMapPin,
+  IconRefresh,
+  IconSparkles,
+} from "@tabler/icons-react";
 import { useAuthStore } from "~/stores/useAuthStore";
 import { Badge } from "~/components/ui/Badge";
 import { Button } from "~/components/ui/Button";
@@ -36,7 +44,8 @@ function SuggestionCardSkeleton() {
 
 export function JobSuggestionsSection() {
   const role = useAuthStore((s) => s.user?.role);
-  const query = useJobSuggestions(1, 3);
+  const [page, setPage] = useState(1);
+  const query = useJobSuggestions(page, 3);
 
   if (role !== "candidate") return null;
 
@@ -104,8 +113,13 @@ export function JobSuggestionsSection() {
           </Link>
         </div>
       ) : (
-        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-          {query.data.items.map((item) => {
+        <>
+          <div
+            className={`mt-4 grid grid-cols-1 gap-4 transition-opacity duration-200 md:grid-cols-3 ${
+              query.isFetching && !query.isLoading ? "opacity-60" : "opacity-100"
+            }`}
+          >
+            {query.data.items.map((item) => {
             const matchedPreview = item.matchedSkills.slice(0, 2);
             const missingPreview = item.missingSkills.slice(0, 2);
 
@@ -188,7 +202,38 @@ export function JobSuggestionsSection() {
               </article>
             );
           })}
-        </div>
+          </div>
+
+          {query.data.totalPages > 1 && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-3">
+              <span className="text-label-sm tabular-nums text-ink-muted">
+                Trang {query.data.page} / {query.data.totalPages} ({query.data.total} việc làm gợi ý)
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={!query.data.hasPreviousPage || query.isFetching}
+                  className="gap-1"
+                >
+                  <IconChevronLeft size={15} stroke={1.8} aria-hidden="true" />
+                  Trang trước
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setPage((p) => p + 1)}
+                  disabled={!query.data.hasNextPage || query.isFetching}
+                  className="gap-1"
+                >
+                  Trang sau
+                  <IconChevronRight size={15} stroke={1.8} aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </section>
   );

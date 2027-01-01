@@ -15,6 +15,7 @@ export function useJobSuggestions(page = 1, pageSize = 3) {
     queryKey: candidateQueryKeys.jobs.suggestions(page, pageSize),
     queryFn: ({ signal }) => jobService().suggestions(page, pageSize, signal),
     enabled: role === "candidate",
+    placeholderData: (prev) => prev,
     staleTime: 60_000,
     retry: false,
   });
