@@ -146,7 +146,7 @@ export function ApplicationsView() {
 
         <Link
           to="/jobs"
-          className="self-start sm:self-center inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-navy/20 bg-surface-low text-xs font-semibold text-navy hover:bg-navy/5 transition-all active:scale-[0.98]"
+          className="self-start sm:self-center inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-navy/20 bg-surface-low text-xs font-semibold text-navy hover:bg-navy/5 transition-colors active:scale-[0.98]"
         >
           <IconSearch size={15} />
           <span>Tìm thêm việc làm</span>
@@ -162,7 +162,7 @@ export function ApplicationsView() {
               key={tab.key}
               type="button"
               onClick={() => handleTabChange(tab.key)}
-              className={`px-4 py-2 rounded-full text-xs font-semibold shrink-0 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+              className={`px-4 py-2 rounded-full text-xs font-semibold shrink-0 transition-colors duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
                 isActive
                   ? "bg-navy text-white shadow-sm"
                   : "bg-surface-low/80 text-ink-variant hover:bg-navy/5 hover:text-navy"
@@ -285,7 +285,7 @@ export function ApplicationsView() {
               type="button"
               disabled={withdrawMutation.isPending}
               onClick={handleConfirmQuickWithdraw}
-              className="px-5 py-2 rounded-full bg-rose-600 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+              className="px-5 py-2 rounded-full bg-danger text-xs font-semibold text-white hover:bg-danger-hover disabled:opacity-50"
             >
               {withdrawMutation.isPending ? "Đang xử lý..." : "Xác nhận rút đơn"}
             </button>

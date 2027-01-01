@@ -60,24 +60,11 @@ const sharedViewport = { once: true, margin: "-64px" } as const;
 
 const AnimatedJobCard = memo(function AnimatedJobCard({
   job,
-  index,
 }: {
   job: Job;
-  index: number;
+  index?: number;
 }) {
-  const reduceMotion = useReducedMotion();
-  if (reduceMotion) return <JobCard job={job} />;
-  return (
-    <motion.div
-      variants={fadeUp}
-      custom={index}
-      initial="hidden"
-      whileInView="visible"
-      viewport={sharedViewport}
-    >
-      <JobCard job={job} />
-    </motion.div>
-  );
+  return <JobCard job={job} />;
 });
 
 export default function HomePage() {
@@ -154,48 +141,61 @@ export default function HomePage() {
       <section className="w-full bg-navy px-margin-mobile pb-14 pt-16 text-white md:px-margin-desktop">
         <div className="container-page mx-auto flex flex-col items-center">
           <motion.h1
-            {...(reduceMotion
-              ? {}
-              : {
-                  initial: { opacity: 0, y: 20 },
-                  animate: { opacity: 1, y: 0 },
-                  transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] as const },
-                })}
+            initial={{ opacity: 0.92, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
             className="max-w-4xl text-center text-display leading-tight md:text-display"
           >
             Tạo CV, Tìm việc làm, Tuyển dụng hiệu quả
           </motion.h1>
-          <p className="mt-4 text-body-lg text-white/70">
+          <motion.p
+            initial={{ opacity: 0.92, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.36, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
+            className="mt-4 text-body-lg text-white/70"
+          >
             Hàng nghìn cơ hội việc làm từ các doanh nghiệp uy tín trên toàn quốc.
-          </p>
+          </motion.p>
 
           {/* Search bar độc lập state */}
-          <JobSearchBar
-            keyword=""
-            locations={masterData?.locations ?? []}
-            loadingLocations={loadingMasterData}
-            className="mt-10 max-w-4xl"
-            onSubmit={(v) => {
-              const params = new URLSearchParams();
-              if (v.keyword) params.set("q", v.keyword);
-              if (v.locationId) params.set("locationId", v.locationId);
-              navigate(`/jobs${params.size ? `?${params}` : ""}`);
-            }}
-          />
+          <motion.div
+            initial={{ opacity: 0.94, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.09, ease: [0.16, 1, 0.3, 1] }}
+            className="mt-10 w-full max-w-4xl"
+          >
+            <JobSearchBar
+              keyword=""
+              locations={masterData?.locations ?? []}
+              loadingLocations={loadingMasterData}
+              onSubmit={(v) => {
+                const params = new URLSearchParams();
+                if (v.keyword) params.set("q", v.keyword);
+                if (v.locationId) params.set("locationId", v.locationId);
+                navigate(`/jobs${params.size ? `?${params}` : ""}`);
+              }}
+            />
+          </motion.div>
 
           {/* Categories + Banner 1 */}
           <div className="mt-10 grid w-full max-w-4xl grid-cols-1 gap-6 md:grid-cols-3">
             <div className="flex flex-col justify-between rounded-xl border border-white/20 bg-white/10 p-6 backdrop-blur-md">
-              <h3 className="mb-4 font-semibold text-white">Ngành nghề phổ biến</h3>
-              <ul className="flex flex-col gap-3">
+              <h2 className="mb-4 text-body font-semibold text-white">Ngành nghề phổ biến</h2>
+              <ul className="flex flex-col gap-1">
                 {popularCategories.map((cat) => (
                   <li key={cat.label}>
                     <Link
                       to={resolveCategoryHref(cat.label)}
-                      className="flex items-center gap-3 text-white/90 transition-all hover:translate-x-1 hover:text-white"
+                      className="group -mx-2.5 flex rounded-default px-2.5 py-2 text-white/85 transition-[color,background-color] duration-200 ease-[var(--ease-out-expo)] hover:bg-white/10 hover:text-white"
                     >
-                      <cat.icon size={18} stroke={1.6} />
-                      {cat.label}
+                      <span className="flex items-center gap-3 transition-transform duration-200 ease-[var(--ease-out-expo)] group-hover:translate-x-1">
+                        <cat.icon
+                          size={18}
+                          stroke={1.6}
+                          className="shrink-0 text-white/70 transition-colors duration-200 group-hover:text-gold"
+                        />
+                        <span>{cat.label}</span>
+                      </span>
                     </Link>
                   </li>
                 ))}
@@ -230,7 +230,7 @@ export default function HomePage() {
             <div className="flex items-center gap-4">
               <Link
                 to="/jobs"
-                className="text-label font-semibold text-navy transition-colors hover:text-gold"
+                className="text-label font-semibold text-navy transition-colors hover:text-gold-text"
               >
                 Xem tất cả
               </Link>
@@ -240,18 +240,18 @@ export default function HomePage() {
                   aria-label="Trang trước"
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page <= 1}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-border-strong bg-surface text-ink-variant transition-colors hover:border-navy hover:text-navy disabled:cursor-not-allowed disabled:opacity-30"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-border-strong bg-surface text-ink-variant transition-colors hover:border-navy hover:text-navy disabled:cursor-not-allowed disabled:opacity-30"
                 >
-                  <IconChevronLeft size={16} />
+                  <IconChevronLeft size={18} />
                 </button>
                 <button
                   type="button"
                   aria-label="Trang sau"
                   onClick={() => setPage((p) => p + 1)}
                   disabled={page >= Math.ceil((featuredJobs?.total ?? 8) / 8)}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-border-strong bg-surface text-ink-variant transition-colors hover:border-navy hover:text-navy disabled:cursor-not-allowed disabled:opacity-30"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-border-strong bg-surface text-ink-variant transition-colors hover:border-navy hover:text-navy disabled:cursor-not-allowed disabled:opacity-30"
                 >
-                  <IconChevronRight size={16} />
+                  <IconChevronRight size={18} />
                 </button>
               </div>
             </div>
@@ -269,17 +269,26 @@ export default function HomePage() {
                 <button
                   key={chip}
                   type="button"
+                  data-location-chip={chip}
+                  aria-pressed={isSelected}
                   onClick={() => {
                     setActiveChip(chip === "Tất cả" ? null : chip);
                     setPage(1);
                   }}
-                  className={`whitespace-nowrap rounded-full border px-4 py-1.5 text-label-sm transition-all ${
+                  className={`relative overflow-hidden whitespace-nowrap rounded-full border px-4 py-2 text-label-sm transition-colors duration-200 ${
                     isSelected
-                      ? "border-navy bg-navy font-semibold text-white shadow-sm"
+                      ? "border-navy font-semibold text-white"
                       : "border-border-subtle bg-surface text-ink-variant hover:border-border-strong hover:bg-surface-low"
                   }`}
                 >
-                  {chip}
+                  {isSelected && (
+                    <motion.span
+                      layoutId="home-location-chip"
+                      transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+                      className="absolute inset-0 rounded-full bg-navy shadow-sm"
+                    />
+                  )}
+                  <span className="relative z-10">{chip}</span>
                 </button>
               );
             })}
@@ -298,12 +307,14 @@ export default function HomePage() {
             <div className="w-full shrink-0 lg:w-[250px]">
               <Link
                 to="/jobs"
-                className="group relative block h-full overflow-hidden rounded-xl bg-surface shadow-sm transition-all duration-300 hover:shadow-md"
+                className="group relative block h-full overflow-hidden rounded-lg bg-surface shadow-surface transition-shadow duration-200 hover:shadow-overlay"
               >
                 <img
                   src="/banner2.png"
                   alt="2000+ Việc làm phổ thông thu nhập hấp dẫn"
-                  className="h-full w-full object-cover rounded-xl"
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full rounded-lg object-cover"
                 />
               </Link>
             </div>
@@ -316,11 +327,11 @@ export default function HomePage() {
               aria-label="Trang trước"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page <= 1}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-border-strong bg-surface text-ink-variant transition-colors hover:border-navy hover:text-navy disabled:cursor-not-allowed disabled:opacity-30"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-border-strong bg-surface text-ink-variant transition-colors hover:border-navy hover:text-navy disabled:cursor-not-allowed disabled:opacity-30"
             >
-              <IconChevronLeft size={16} />
+              <IconChevronLeft size={18} />
             </button>
-            <span className="text-label-sm font-medium text-ink-muted">
+            <span className="text-label-sm font-medium tabular-nums text-ink-muted">
               {page} / {Math.max(1, Math.ceil((featuredJobs?.total ?? 8) / 8))} trang
             </span>
             <button
@@ -328,9 +339,9 @@ export default function HomePage() {
               aria-label="Trang sau"
               onClick={() => setPage((p) => p + 1)}
               disabled={page >= Math.max(1, Math.ceil((featuredJobs?.total ?? 8) / 8))}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-border-strong bg-surface text-ink-variant transition-colors hover:border-navy hover:text-navy disabled:cursor-not-allowed disabled:opacity-30"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-border-strong bg-surface text-ink-variant transition-colors hover:border-navy hover:text-navy disabled:cursor-not-allowed disabled:opacity-30"
             >
-              <IconChevronRight size={16} />
+              <IconChevronRight size={18} />
             </button>
           </div>
         </div>
@@ -339,21 +350,13 @@ export default function HomePage() {
       {/* ── Công ty nổi bật ────────────────────────────────── */}
       <section className="w-full bg-background py-14">
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-          <motion.div
-            variants={fadeUp}
-            custom={0}
-            initial="hidden"
-            whileInView="visible"
-            viewport={sharedViewport}
-          >
-            <h2 className="mb-8 text-center text-headline text-navy">Công ty nổi bật</h2>
-          </motion.div>
+          <h2 className="mb-8 text-center text-headline text-navy">Công ty nổi bật</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {loadingHighlights ? (
               Array.from({ length: 4 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="h-[210px] animate-pulse rounded-xl border border-border-subtle bg-surface p-4"
+                  className="h-[144px] animate-pulse rounded-default border border-border-subtle bg-surface p-4"
                 />
               ))
             ) : featuredCompanies.length === 0 ? (
@@ -361,40 +364,39 @@ export default function HomePage() {
                 Chưa có doanh nghiệp nào đang mở tuyển dụng.
               </p>
             ) : (
-              featuredCompanies.map((company, i) => (
-                <motion.article
+              featuredCompanies.map((company) => (
+                <article
                   key={company.id}
-                  variants={fadeUp}
-                  custom={i + 1}
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={sharedViewport}
-                  className="group flex h-[210px] flex-col justify-between rounded-xl border border-border-subtle bg-surface p-4 text-center shadow-sm transition-all hover:border-gold/60 hover:shadow-md"
+                  className="group flex min-h-[144px] flex-col justify-between gap-4 rounded-default border border-border-subtle bg-surface p-4 text-left shadow-surface transition-[border-color,box-shadow] duration-200 hover:border-gold/60 hover:shadow-md"
                 >
-                  <div className="flex flex-col items-center">
-                    <div className="mb-2.5 flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl border border-border-subtle bg-surface-low p-1.5">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-default border border-border-subtle bg-surface-low p-1.5">
                       {company.logoUrl ? (
                         <img
                           src={company.logoUrl}
                           alt={company.name}
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-contain"
                         />
                       ) : (
-                        <IconDeviceDesktop size={26} stroke={1.4} className="text-ink-muted" />
+                        <IconDeviceDesktop size={24} stroke={1.4} className="text-ink-muted" />
                       )}
                     </div>
-                    <h3 className="mb-1 line-clamp-1 text-label font-bold text-navy">{company.name}</h3>
-                    <p className="line-clamp-1 text-label-sm text-ink-muted">
-                      {company.industry || "Doanh nghiệp tuyển dụng"}
-                    </p>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="line-clamp-1 text-label font-bold text-navy">{company.name}</h3>
+                      <p className="mt-0.5 line-clamp-1 text-label-sm font-normal text-ink-muted">
+                        {company.industry || "Doanh nghiệp tuyển dụng"}
+                      </p>
+                    </div>
                   </div>
                   <Link
                     to={`/jobs?q=${encodeURIComponent(company.name)}`}
-                    className="w-full rounded-lg bg-navy-secondary/10 px-3 py-2 text-label-sm font-semibold text-navy transition-colors hover:bg-navy-secondary/20"
+                    className="inline-flex min-h-10 w-full items-center justify-center rounded-default bg-navy-secondary/10 px-3 py-2 text-label-sm font-semibold tabular-nums text-navy transition-colors hover:bg-navy-secondary/20"
                   >
-                    {formatNumber(company.openJobsCount)} Việc làm đang tuyển
+                    {formatNumber(company.openJobsCount)} việc làm đang tuyển
                   </Link>
-                </motion.article>
+                </article>
               ))
             )}
           </div>
@@ -404,21 +406,13 @@ export default function HomePage() {
       {/* ── Top ngành nghề nổi bật ──────────────────────────── */}
       <section className="w-full bg-surface py-14">
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-          <motion.div
-            variants={fadeUp}
-            custom={0}
-            initial="hidden"
-            whileInView="visible"
-            viewport={sharedViewport}
-          >
-            <h2 className="mb-8 text-center text-headline text-navy">Top ngành nghề nổi bật</h2>
-          </motion.div>
+          <h2 className="mb-8 text-center text-headline text-navy">Top ngành nghề nổi bật</h2>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 md:grid-cols-4">
             {loadingHighlights ? (
               Array.from({ length: 8 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="h-[116px] animate-pulse rounded-xl border border-border-subtle bg-surface-low p-3"
+                  className="h-[116px] animate-pulse rounded-default border border-border-subtle bg-surface-low p-3"
                 />
               ))
             ) : topCategories.length === 0 ? (
@@ -426,34 +420,26 @@ export default function HomePage() {
                 Chưa có ngành nghề nào có tin tuyển dụng đang mở.
               </p>
             ) : (
-              topCategories.map((cat, i) => {
+              topCategories.map((cat) => {
                 const CategoryIcon = pickCategoryIcon(cat.name);
                 return (
-                  <motion.div
+                  <Link
                     key={cat.id}
-                    variants={fadeUp}
-                    custom={i + 1}
-                    initial="hidden"
-                    whileInView="visible"
-                    viewport={sharedViewport}
+                    to={`/jobs?categoryId=${encodeURIComponent(cat.id)}`}
+                    className="group flex min-h-[116px] flex-col items-center justify-center rounded-default border border-border-subtle bg-surface p-4 text-center shadow-surface transition-[border-color,box-shadow] duration-200 hover:border-gold/60 hover:shadow-md"
                   >
-                    <Link
-                      to={`/jobs?categoryId=${encodeURIComponent(cat.id)}`}
-                      className="group flex h-[116px] flex-col items-center justify-center rounded-xl border border-border-subtle bg-surface p-3 text-center shadow-sm transition-all hover:border-gold/60 hover:shadow-md"
-                    >
-                      <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-navy-secondary/5 transition-colors group-hover:bg-gold/10">
-                        <CategoryIcon
-                          size={22}
-                          stroke={1.6}
-                          className="text-navy transition-colors group-hover:text-gold"
-                        />
-                      </div>
-                      <h3 className="line-clamp-1 text-label font-bold text-navy">{cat.name}</h3>
-                      <p className="mt-0.5 text-[11px] text-ink-muted">
-                        {formatNumber(cat.openJobsCount)} việc làm
-                      </p>
-                    </Link>
-                  </motion.div>
+                    <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-navy-secondary/5 transition-colors group-hover:bg-gold/10">
+                      <CategoryIcon
+                        size={22}
+                        stroke={1.6}
+                        className="text-navy transition-colors group-hover:text-gold-text"
+                      />
+                    </div>
+                    <h3 className="line-clamp-1 text-label font-bold text-navy">{cat.name}</h3>
+                    <p className="mt-0.5 text-label-sm font-normal tabular-nums text-ink-muted">
+                      {formatNumber(cat.openJobsCount)} việc làm
+                    </p>
+                  </Link>
                 );
               })
             )}

@@ -3,6 +3,8 @@ export const candidateQueryKeys = {
     all: ["candidate", "jobs"] as const,
     list: (filters: unknown) => ["candidate", "jobs", "list", filters] as const,
     detail: (id: string) => ["candidate", "jobs", "detail", id] as const,
+    similar: (jobId: string, categoryId?: string) =>
+      ["candidate", "jobs", "similar", jobId, categoryId] as const,
     masterData: ["candidate", "jobs", "master-data"] as const,
     homeHighlights: ["candidate", "jobs", "home-highlights"] as const,
   },

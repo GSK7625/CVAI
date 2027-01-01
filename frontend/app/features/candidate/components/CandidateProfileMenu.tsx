@@ -1,10 +1,10 @@
 /**
  * @file CandidateProfileMenu.tsx
- * @description Component hoàn chỉnh gồm Avatar Trigger + Dropdown Menu.
- * Mũi tên nằm bên trong avatar, lướt chuột qua (hover) là mở menu ngay lập tức.
+ * @description Component hoàn chỉnh gồm Avatar Trigger + Popover Menu tài khoản ứng viên.
+ * Hỗ trợ hover, click, bàn phím (Escape trả focus) và tạm khóa tự đóng khi đang chọn/tải ảnh đại diện.
  */
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useId, useCallback } from "react";
 import { AnimatePresence } from "motion/react";
 import { IconChevronDown } from "@tabler/icons-react";
 import { Avatar } from "~/components/ui/Avatar";
@@ -22,11 +22,18 @@ export function CandidateProfileMenu({
   className,
 }: CandidateProfileMenuProps) {
   const [open, setOpen] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const panelId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { displayName, avatarUrl } = useCandidateProfile();
 
   const isNavy = variant === "navy";
+
+  const handleClose = useCallback(() => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    setOpen(false);
+  }, []);
 
   const handleMouseEnter = () => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -34,11 +41,14 @@ export function CandidateProfileMenu({
   };
 
   const handleMouseLeave = () => {
+    if (locked) return;
     timeoutRef.current = setTimeout(() => setOpen(false), 200);
   };
 
-  useEffect(() => () => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
   }, []);
 
   return (
@@ -50,36 +60,53 @@ export function CandidateProfileMenu({
       <button
         ref={triggerRef}
         type="button"
-        id="candidate-profile-menu-button"
-        aria-haspopup="menu"
         aria-expanded={open}
+        aria-controls={panelId}
         aria-label={`Menu hồ sơ của ${displayName}`}
         onClick={() => setOpen((v) => !v)}
-        className="group relative flex items-center justify-center rounded-full outline-none transition-transform focus-visible:ring-2 focus-visible:ring-gold"
+        className="group relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
       >
         <Avatar
           src={avatarUrl}
           name={displayName}
           size="md"
           className={cn(
-            "transition-transform group-hover:scale-105",
-            isNavy ? "border border-white/20 shadow-sm" : "border border-border-subtle shadow-sm",
+            "transition-transform duration-200 group-hover:scale-105",
+            isNavy
+              ? "border border-white/20 shadow-surface"
+              : "border border-border-subtle shadow-surface",
           )}
         />
-        <div
+        <span
+          aria-hidden="true"
           className={cn(
-            "absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full shadow-sm transition-colors duration-200",
-            isNavy ? "bg-navy-secondary text-white/90 border border-navy" : "bg-surface text-ink-muted border border-border-subtle",
-            open && "text-gold",
+            "absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full border shadow-surface transition-colors duration-200",
+            isNavy
+              ? "border-navy bg-navy-secondary text-white/90"
+              : "border-border-subtle bg-surface text-ink-muted",
+            open && (isNavy ? "text-gold" : "text-gold-text"),
           )}
         >
-          <IconChevronDown size={11} stroke={2.5} />
-        </div>
+          <IconChevronDown
+            size={11}
+            stroke={2.5}
+            aria-hidden="true"
+            className={cn(
+              "transition-transform duration-200",
+              open && "rotate-180",
+            )}
+          />
+        </span>
       </button>
 
       <AnimatePresence>
         {open && (
-          <CandidateProfileDropdown onClose={() => setOpen(false)} triggerRef={triggerRef} />
+          <CandidateProfileDropdown
+            id={panelId}
+            onClose={handleClose}
+            triggerRef={triggerRef}
+            onLockChange={setLocked}
+          />
         )}
       </AnimatePresence>
     </div>

@@ -11,21 +11,27 @@
   --color-navy: #0b132b; /* Primary: header, primary button, text đậm */
   --color-navy-secondary: #1c2541; /* Secondary: container phụ, sub-nav */
   --color-gold: #c8963e; /* Accent duy nhất: CTA highlight, badge HOT/Premium */
+  --color-gold-hover: #b08233; /* Hover state cho nền gold */
+  --color-gold-text: #8a5d14; /* Nâu đồng đậm đạt WCAG AA trên nền sáng */
 
   --color-background: #f8f9fa; /* Level 0 */
   --color-surface: #ffffff; /* Level 1 */
   --color-surface-low: #f3f4f5;
   --color-surface-high: #e7e8e9;
+  --color-surface-hover: #f1f3f5;
   --color-border-subtle: #e9ecef;
   --color-border-strong: #dee2e6;
 
   --color-ink: #191c1d; /* text chính */
   --color-ink-variant: #45464d; /* text phụ */
-  --color-ink-muted: #6c757d; /* text metadata, table headers */
+  --color-ink-muted: #5c646d; /* text metadata, table headers (AA trên surface-low) */
 
   --color-success: #2e7d6b; /* emerald desaturated */
+  --color-success-text: #215c4f; /* WCAG AA trên nền tint success/10 */
   --color-danger: #ba1a1a;
+  --color-danger-hover: #93000a;
   --color-warning: #b07d2b;
+  --color-warning-text: #7a5417; /* WCAG AA trên nền tint warning/15 */
 
   /* ── Typography ─────────────────────────────────────────── */
   --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif,
@@ -49,8 +55,14 @@
   --text-body-lg: 1.125rem; /* 18 */
   --text-body-lg--line-height: 1.75rem; /* 28 */
 
+  --text-body-md: 1rem; /* 16 */
+  --text-body-md--line-height: 1.5rem; /* 24 */
+
   --text-body: 1rem; /* 16 */
   --text-body--line-height: 1.5rem; /* 24 */
+
+  --text-body-sm: 0.875rem; /* 14 */
+  --text-body-sm--line-height: 1.25rem; /* 20 */
 
   --text-label: 0.875rem; /* 14 */
   --text-label--line-height: 1.25rem; /* 20 */
@@ -88,6 +100,7 @@
 
   /* ── Motion ─────────────────────────────────────────────── */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @utility container-page {
@@ -110,18 +123,17 @@ body {
   @apply bg-gold/25;
 }
 
-/* Loại bỏ hoàn toàn bounding box đen mặc định của trình duyệt khi focus */
-input:focus,
-select:focus,
-textarea:focus {
-  outline: none !important;
-  box-shadow: none;
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-strong) transparent;
 }
 
-/* Focus ring cho interactive elements không phải input (tránh bounding box đen quanh ô nhập) */
-:where(a, button, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-gold);
-  outline-offset: 2px;
+@layer base {
+  /* Focus ring rõ ràng cho mọi phần tử tương tác và ô nhập liệu */
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -130,7 +142,7 @@ textarea:focus {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 120ms !important;
     scroll-behavior: auto !important;
   }
 }

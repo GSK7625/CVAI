@@ -11,7 +11,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ className, error, icon, inputSize = "md", ...props }, ref) => (
     <div
       className={cn(
-        "flex items-center rounded-default border bg-white transition-all duration-200",
+        "flex items-center rounded-default border bg-white transition-[border-color,box-shadow] duration-200",
         error
           ? "border-danger focus-within:border-danger focus-within:ring-2 focus-within:ring-danger/20"
           : "border-border-strong focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/20",
@@ -23,9 +23,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         ref={ref}
         aria-invalid={error ? true : undefined}
         className={cn(
-          "w-full bg-transparent px-3.5 text-ink outline-none",
-          "placeholder:text-ink-muted/70",
-          inputSize === "sm" ? "h-9.5 text-label" : inputSize === "lg" ? "h-12 text-body" : "h-10.5 text-body",
+          "w-full bg-transparent px-3.5 text-ink focus:outline-none focus-visible:outline-none",
+          "placeholder:text-ink-muted",
+          inputSize === "sm" ? "h-9 text-label" : inputSize === "lg" ? "h-12 text-body" : "h-11 text-body",
           icon && "pl-2.5",
         )}
         {...props}

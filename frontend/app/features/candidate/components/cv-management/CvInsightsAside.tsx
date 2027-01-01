@@ -5,14 +5,16 @@
 
 import { Link } from "react-router";
 import { IconSparkles, IconArrowRight, IconLock, IconSearch } from "@tabler/icons-react";
+import { buttonVariants } from "~/components/ui/Button";
+import { cn } from "~/lib/cn";
 
 export function CvInsightsAside() {
   return (
-    <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-8">
-      <section className="rounded-2xl border border-border-subtle bg-surface p-6 shadow-xs space-y-4">
+    <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-24 lg:self-start">
+      <section className="rounded-default border border-border-subtle bg-surface p-6 shadow-surface space-y-4">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-gold/15 flex items-center justify-center text-gold">
-            <IconSparkles size={18} />
+          <div className="w-8 h-8 rounded-default bg-gold/15 flex items-center justify-center text-gold-text">
+            <IconSparkles size={18} aria-hidden="true" />
           </div>
           <h2 className="text-sm font-bold text-navy">Mẹo tối ưu hồ sơ</h2>
         </div>
@@ -22,7 +24,7 @@ export function CvInsightsAside() {
 
         <div className="space-y-3 pt-1">
           <div className="flex items-start gap-3 text-xs text-ink-variant leading-relaxed">
-            <span className="w-5 h-5 rounded-full bg-navy/8 text-navy font-bold flex items-center justify-center shrink-0 text-[10px]">
+            <span className="w-5 h-5 rounded-full bg-navy/8 text-navy font-bold flex items-center justify-center shrink-0 text-label-sm tabular-nums">
               1
             </span>
             <div>
@@ -32,7 +34,7 @@ export function CvInsightsAside() {
           </div>
 
           <div className="flex items-start gap-3 text-xs text-ink-variant leading-relaxed">
-            <span className="w-5 h-5 rounded-full bg-navy/8 text-navy font-bold flex items-center justify-center shrink-0 text-[10px]">
+            <span className="w-5 h-5 rounded-full bg-navy/8 text-navy font-bold flex items-center justify-center shrink-0 text-label-sm tabular-nums">
               2
             </span>
             <div>
@@ -42,7 +44,7 @@ export function CvInsightsAside() {
           </div>
 
           <div className="flex items-start gap-3 text-xs text-ink-variant leading-relaxed">
-            <span className="w-5 h-5 rounded-full bg-navy/8 text-navy font-bold flex items-center justify-center shrink-0 text-[10px]">
+            <span className="w-5 h-5 rounded-full bg-navy/8 text-navy font-bold flex items-center justify-center shrink-0 text-label-sm tabular-nums">
               3
             </span>
             <div>
@@ -53,32 +55,32 @@ export function CvInsightsAside() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-gold/30 bg-gradient-to-br from-gold/10 via-surface to-navy/5 p-6 shadow-xs space-y-4">
-        <div className="space-y-2">
-          <div className="w-10 h-10 rounded-xl bg-navy text-white flex items-center justify-center shadow-xs">
-            <IconSearch size={20} />
+      <section className="rounded-default border border-gold/40 bg-surface p-6 shadow-surface space-y-4">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-default bg-navy text-white flex items-center justify-center shrink-0">
+            <IconSearch size={17} aria-hidden="true" />
           </div>
-          <h2 className="text-base font-bold text-navy">Đối chiếu CV với việc làm</h2>
-          <p className="text-xs text-ink-variant leading-relaxed">
-            Khám phá các vị trí đang tuyển dụng để AI tính điểm phù hợp và chỉ ra kỹ năng CV chưa thể hiện theo từng JD.
-          </p>
+          <h2 className="text-sm font-bold text-navy">Đối chiếu CV với việc làm</h2>
         </div>
+        <p className="text-xs text-ink-variant leading-relaxed">
+          Khám phá các vị trí đang tuyển dụng để AI tính điểm phù hợp và chỉ ra kỹ năng CV chưa thể hiện theo từng JD.
+        </p>
 
         <Link
           to="/jobs"
-          className="inline-flex items-center justify-between w-full px-4 py-2.5 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-secondary transition-all active:scale-[0.98] shadow-xs"
+          className={cn(buttonVariants({ variant: "primary", size: "md" }), "w-full justify-between")}
         >
           <span>Tìm việc phù hợp</span>
-          <IconArrowRight size={16} />
+          <IconArrowRight size={16} aria-hidden="true" />
         </Link>
       </section>
 
-      <section className="rounded-2xl border border-border-subtle bg-surface-low p-5 space-y-2.5">
+      <section className="rounded-default border border-border-subtle bg-surface-low p-5 space-y-2.5">
         <div className="flex items-center gap-2 text-xs font-bold text-navy">
-          <IconLock size={15} className="text-ink-muted" />
+          <IconLock size={15} className="text-ink-muted" aria-hidden="true" />
           <span>Bảo mật thông tin</span>
         </div>
-        <p className="text-[11px] text-ink-muted leading-relaxed">
+        <p className="text-label-sm text-ink-muted leading-relaxed">
           Hồ sơ của bạn được lưu trữ an toàn. Chỉ những nhà tuyển dụng của các vị trí việc làm bạn chủ động ứng tuyển mới có quyền xem thông tin liên hệ.
         </p>
       </section>

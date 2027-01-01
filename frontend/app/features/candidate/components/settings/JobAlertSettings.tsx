@@ -32,7 +32,7 @@ export function JobAlertSettings() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       {/* Outer Shell (Double-Bezel) */}
-      <div className="rounded-2xl border border-navy/10 bg-surface/80 p-2 shadow-surface backdrop-blur-sm">
+      <div className="rounded-lg border border-border-subtle bg-surface p-2 shadow-surface ">
         <div className="rounded-xl border border-border-subtle bg-surface p-6 md:p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
           <div className="flex items-center gap-3 border-b border-border-subtle pb-5">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy/5 text-navy">
@@ -58,7 +58,7 @@ export function JobAlertSettings() {
                     <h2 className="text-label font-bold text-navy">
                       Nhận thông báo việc làm phù hợp
                     </h2>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-gold/10 px-2 py-0.5 text-[11px] font-semibold text-gold ring-1 ring-gold/25">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-gold/10 px-2 py-0.5 text-label-sm font-semibold text-gold ring-1 ring-gold/25">
                       <IconSparkles size={12} stroke={2} />
                       AI Powered
                     </span>
@@ -96,7 +96,7 @@ export function JobAlertSettings() {
               <Button
                 type="button"
                 onClick={handleCreateAlert}
-                className="shrink-0 gap-2 rounded-lg bg-gold px-5 py-2.5 text-label font-semibold text-navy shadow-sm transition-all hover:bg-gold/90 active:scale-[0.98]"
+                className="shrink-0 gap-2 rounded-lg bg-gold px-5 py-2.5 text-label font-semibold text-navy shadow-sm transition-colors hover:bg-gold/90 active:scale-[0.98]"
               >
                 <IconBellPlus size={18} stroke={2} />
                 Tạo thông báo việc làm

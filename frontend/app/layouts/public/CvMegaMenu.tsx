@@ -4,6 +4,7 @@
  */
 
 import { Link } from "react-router";
+import { motion } from "motion/react";
 import { IconFileText, IconCloudUpload } from "@tabler/icons-react";
 import { CV_TOOL_LINKS } from "./navConfig";
 
@@ -20,10 +21,14 @@ const CV_ICONS: Record<string, React.ReactNode> = {
 
 export function CvMegaMenu({ onClose, onMouseEnter, onMouseLeave }: CvMegaMenuProps) {
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, y: -6, scale: 0.99 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: -4, transition: { duration: 0.13, ease: [0.4, 0, 1, 1] } }}
+      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
-      className="absolute left-0 top-full z-50 w-[260px] rounded-2xl border border-border-subtle bg-white p-5 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200"
+      className="absolute left-0 top-full z-50 w-[260px] origin-top rounded-lg border border-border-subtle bg-surface p-5 shadow-overlay"
     >
       <ul className="flex flex-col gap-3 text-body-sm">
         {CV_TOOL_LINKS.map((item) => (
@@ -31,7 +36,7 @@ export function CvMegaMenu({ onClose, onMouseEnter, onMouseLeave }: CvMegaMenuPr
             <Link
               to={item.href}
               onClick={onClose}
-              className="group flex items-center gap-2.5 font-medium text-ink hover:text-gold"
+              className="group flex items-center gap-2.5 font-medium text-ink transition-colors hover:text-gold-text"
             >
               {item.iconName && CV_ICONS[item.iconName]}
               <span>{item.label}</span>
@@ -39,6 +44,6 @@ export function CvMegaMenu({ onClose, onMouseEnter, onMouseLeave }: CvMegaMenuPr
           </li>
         ))}
       </ul>
-    </div>
+    </motion.div>
   );
 }

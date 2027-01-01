@@ -104,7 +104,7 @@ export default function LoginAdminPage() {
         <button
           type="submit"
           disabled={login.isPending}
-          className="mt-1 flex h-10 w-full items-center justify-center rounded-default bg-navy px-4 font-bold !text-white shadow-sm transition-all hover:bg-navy-secondary active:scale-[0.98] disabled:opacity-50"
+          className="mt-1 flex h-10 w-full items-center justify-center rounded-default bg-navy px-4 font-bold !text-white shadow-sm transition-colors hover:bg-navy-secondary active:scale-[0.98] disabled:opacity-50"
         >
           <span className="font-bold !text-white">{login.isPending ? "Đang đăng nhập..." : "Đăng nhập"}</span>
         </button>

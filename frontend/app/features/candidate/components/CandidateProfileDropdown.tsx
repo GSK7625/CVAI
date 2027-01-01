@@ -1,17 +1,19 @@
 /**
  * @file CandidateProfileDropdown.tsx
- * @description Component Menu Dropdown hồ sơ ứng viên trên Header.
+ * @description Popover tài khoản ứng viên trên Header (đã làm phẳng 3 nhóm tĩnh, đạt chuẩn WCAG AA & DESIGN.md).
  */
 
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { motion, AnimatePresence } from "motion/react";
+import { motion } from "motion/react";
 import {
   IconBriefcase,
   IconFileText,
+  IconBell,
   IconMailCog,
+  IconUser,
   IconUserShield,
-  IconChevronDown,
+  IconLock,
   IconShieldCheck,
   IconArrowRight,
   IconCamera,
@@ -27,102 +29,161 @@ import { useUploadCandidateAvatar } from "~/features/candidate/hooks/useUploadCa
 import { cn } from "~/lib/cn";
 
 export interface CandidateProfileDropdownProps {
+  id?: string;
   onClose: () => void;
   className?: string;
   triggerRef?: React.RefObject<HTMLElement | null>;
+  onLockChange?: (locked: boolean) => void;
 }
 
-// 4 danh mục theo candidate-profile-dropdown-spec.md
-const SECTIONS = [
+interface MenuItem {
+  label: string;
+  href: string;
+  icon: typeof IconBriefcase;
+  activeAliases?: readonly string[];
+}
+
+interface MenuSection {
+  id: string;
+  title: string;
+  items: readonly MenuItem[];
+}
+
+const SECTIONS: readonly MenuSection[] = [
   {
-    id: "jobs",
-    title: "Quản lý tìm việc",
-    icon: IconBriefcase,
+    id: "career",
+    title: "Hồ sơ & Việc làm",
     items: [
-      { label: "Việc làm đã ứng tuyển", href: "/candidate/applications" },
-    ],
-  },
-  {
-    id: "cv",
-    title: "Quản lý CV & Cover letter",
-    icon: IconFileText,
-    items: [
-      { label: "CV của tôi", href: "/candidate/cvs" },
+      {
+        label: "Việc làm đã ứng tuyển",
+        href: "/candidate/applications",
+        icon: IconBriefcase,
+      },
+      {
+        label: "CV của tôi",
+        href: "/candidate/cvs",
+        icon: IconFileText,
+      },
     ],
   },
   {
     id: "notifications",
-    title: "Cài đặt email & thông báo",
-    icon: IconMailCog,
+    title: "Thông báo & Email",
     items: [
-      { label: "Cài đặt thông báo việc làm", href: "/candidate/notifications" },
-      { label: "Cài đặt email từ nhà tuyển dụng", href: "/candidate/email-settings" },
+      {
+        label: "Cài đặt thông báo việc làm",
+        href: "/candidate/job-alerts",
+        icon: IconBell,
+        activeAliases: ["/candidate/notifications"],
+      },
+      {
+        label: "Cài đặt email từ nhà tuyển dụng",
+        href: "/candidate/email-settings",
+        icon: IconMailCog,
+      },
     ],
   },
   {
-    id: "security",
+    id: "account",
     title: "Cá nhân & Bảo mật",
-    icon: IconUserShield,
     items: [
-      { label: "Cài đặt thông tin cá nhân", href: "/candidate/personal-info" },
-      { label: "Cài đặt bảo mật", href: "/candidate/security" },
-      { label: "Đổi mật khẩu", href: "/candidate/change-password" },
+      {
+        label: "Cài đặt thông tin cá nhân",
+        href: "/candidate/personal-info",
+        icon: IconUser,
+      },
+      {
+        label: "Cài đặt bảo mật",
+        href: "/candidate/security",
+        icon: IconUserShield,
+      },
+      {
+        label: "Đổi mật khẩu",
+        href: "/candidate/change-password",
+        icon: IconLock,
+      },
     ],
   },
 ];
 
 export function CandidateProfileDropdown({
+  id,
   onClose,
   className,
   triggerRef,
+  onLockChange,
 }: CandidateProfileDropdownProps) {
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileDialogTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
   const location = useLocation();
   const navigate = useNavigate();
   const logout = useAuthStore((s) => s.logout);
   const showToast = useUIStore((s) => s.showToast);
   const uploadAvatarMutation = useUploadCandidateAvatar();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const { displayName, email, avatarUrl, candidateId, isLoading } = useCandidateProfile();
+  const { displayName, email, avatarUrl, candidateId, isLoading } =
+    useCandidateProfile();
 
-  // Nhóm 1 & 2 mặc định MỞ, Nhóm 3 & 4 mặc định ĐÓNG
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
-    jobs: true,
-    cv: true,
-  });
+  // Đồng bộ khóa tự đóng hover khi đang tải lên ảnh đại diện
+  useEffect(() => {
+    onLockChange?.(uploadAvatarMutation.isPending);
+  }, [uploadAvatarMutation.isPending, onLockChange]);
 
-  const toggleSection = (id: string) => {
-    setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
+  useEffect(() => {
+    return () => {
+      if (fileDialogTimerRef.current) clearTimeout(fileDialogTimerRef.current);
+      onLockChange?.(false);
+    };
+  }, [onLockChange]);
 
-  // Kích hoạt chọn file avatar
+  // Kích hoạt chọn file avatar và khóa hover auto-close khi hộp thoại OS mở
   const handleAvatarClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (uploadAvatarMutation.isPending) return;
+
+    onLockChange?.(true);
+    const releaseOnFocus = () => {
+      if (fileDialogTimerRef.current) clearTimeout(fileDialogTimerRef.current);
+      fileDialogTimerRef.current = setTimeout(() => {
+        if (!uploadAvatarMutation.isPending) {
+          onLockChange?.(false);
+        }
+      }, 300);
+    };
+    window.addEventListener("focus", releaseOnFocus, { once: true });
     fileInputRef.current?.click();
   };
 
   // Xử lý upload ảnh đại diện qua API thật
-  const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarFileChange = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-
-    // Reset input value để có thể chọn lại file cùng tên nếu muốn
-    e.target.value = "";
-
-    // Validate loại file: chỉ cho phép JPG, JPEG, PNG
-    const validMimeTypes = ["image/jpeg", "image/png", "image/jpg"];
-    const validExtensions = [".jpg", ".jpeg", ".png"];
-    const ext = "." + file.name.split(".").pop()?.toLowerCase();
-    if (!validMimeTypes.includes(file.type.toLowerCase()) && !validExtensions.includes(ext)) {
-      showToast("Ảnh đại diện phải có định dạng JPG hoặc PNG.", "error");
+    if (!file) {
+      onLockChange?.(false);
       return;
     }
 
-    // Validate dung lượng file: tối đa 5MB (theo backend ApiControllerBase)
+    e.target.value = "";
+
+    const validMimeTypes = ["image/jpeg", "image/png", "image/jpg"];
+    const validExtensions = [".jpg", ".jpeg", ".png"];
+    const ext = "." + file.name.split(".").pop()?.toLowerCase();
+    if (
+      !validMimeTypes.includes(file.type.toLowerCase()) &&
+      !validExtensions.includes(ext)
+    ) {
+      showToast("Ảnh đại diện phải có định dạng JPG hoặc PNG.", "error");
+      onLockChange?.(false);
+      return;
+    }
+
     const maxSizeBytes = 5 * 1024 * 1024;
     if (file.size > maxSizeBytes) {
       showToast("Kích thước ảnh đại diện không được vượt quá 5MB.", "error");
+      onLockChange?.(false);
       return;
     }
 
@@ -130,19 +191,30 @@ export function CandidateProfileDropdown({
       await uploadAvatarMutation.mutateAsync(file);
       showToast("Cập nhật ảnh đại diện thành công!", "success");
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Tải ảnh đại diện thất bại";
+      const message =
+        err instanceof Error ? err.message : "Tải ảnh đại diện thất bại";
       showToast(message, "error");
+    } finally {
+      onLockChange?.(false);
     }
   };
 
-  // Đóng khi click ngoài hoặc bấm phím Escape
+  // Đóng khi click ngoài hoặc bấm phím Escape (khôi phục focus về trigger)
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       const target = e.target as Node;
       if (triggerRef?.current?.contains(target)) return;
-      if (dropdownRef.current && !dropdownRef.current.contains(target)) onClose();
+      if (dropdownRef.current && !dropdownRef.current.contains(target)) {
+        onClose();
+      }
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+        triggerRef?.current?.focus();
+      }
+    };
 
     document.addEventListener("mousedown", onClick);
     document.addEventListener("keydown", onKey);
@@ -153,18 +225,25 @@ export function CandidateProfileDropdown({
   }, [onClose, triggerRef]);
 
   const handleLogout = async () => {
-    onClose();
-    const { refreshToken } = useAuthStore.getState();
-    if (refreshToken) {
-      try {
-        await authService().logout(refreshToken);
-      } catch {
-        // Revoke best-effort
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+
+    try {
+      const { refreshToken } = useAuthStore.getState();
+      if (refreshToken) {
+        try {
+          await authService().logout(refreshToken);
+        } catch {
+          // Revoke best-effort
+        }
       }
+      onClose();
+      logout();
+      queryClient.removeQueries({ type: "all" });
+      navigate("/");
+    } finally {
+      setIsLoggingOut(false);
     }
-    logout();
-    queryClient.removeQueries({ type: "all" });
-    navigate("/");
   };
 
   const idFormatted = candidateId
@@ -174,23 +253,30 @@ export function CandidateProfileDropdown({
   return (
     <motion.div
       ref={dropdownRef}
-      role="menu"
-      initial={{ opacity: 0, y: 8, scale: 0.98 }}
+      id={id}
+      role="region"
+      aria-label="Menu tài khoản"
+      initial={{ opacity: 0, y: 6, scale: 0.99 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 6, scale: 0.98 }}
-      transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
+      exit={{
+        opacity: 0,
+        y: 4,
+        scale: 0.99,
+        transition: { duration: 0.14, ease: [0.4, 0, 1, 1] },
+      }}
+      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
       className={cn(
-        "absolute right-0 top-full z-dropdown mt-2 w-[330px] p-1.5",
-        "rounded-2xl bg-surface/95 backdrop-blur-2xl ring-1 ring-navy/10 shadow-overlay",
+        "absolute right-0 top-full z-dropdown mt-2 w-[min(336px,calc(100vw-2rem))]",
+        "rounded-lg border border-border-subtle bg-surface shadow-overlay",
         className,
       )}
     >
-      <div className="flex max-h-[min(90vh,700px)] flex-col overflow-hidden rounded-[calc(1rem-2px)] bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
+      <div className="flex max-h-[calc(100dvh-6rem)] flex-col overflow-hidden rounded-lg bg-surface">
         {/* Header Block */}
-        <div className="border-b border-border-subtle bg-gradient-to-b from-surface-low/80 to-surface p-4">
+        <div className="border-b border-border-subtle bg-surface-low p-4">
           <div className="flex items-start gap-3">
             {/* Avatar with Upload Capability */}
-            <div className="relative group/avatar shrink-0">
+            <div className="group/avatar relative shrink-0">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -202,22 +288,26 @@ export function CandidateProfileDropdown({
                 type="button"
                 onClick={handleAvatarClick}
                 disabled={uploadAvatarMutation.isPending}
+                aria-busy={uploadAvatarMutation.isPending}
                 title="Nhấp để thay đổi ảnh đại diện (JPG/PNG, tối đa 5MB)"
                 aria-label="Thay đổi ảnh đại diện"
                 className={cn(
-                  "relative block rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-gold",
-                  uploadAvatarMutation.isPending ? "cursor-wait" : "cursor-pointer",
+                  "relative block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
+                  uploadAvatarMutation.isPending
+                    ? "cursor-wait"
+                    : "cursor-pointer",
                 )}
               >
                 <Avatar
                   src={avatarUrl}
                   name={displayName}
                   size="md"
-                  className="border border-border-subtle shadow-sm transition-all duration-200 group-hover/avatar:brightness-90"
+                  className="border border-border-subtle shadow-surface transition-[filter] duration-200 group-hover/avatar:brightness-90"
                 />
 
                 {/* Hover & Loading Overlay */}
-                <div
+                <span
+                  aria-hidden="true"
                   className={cn(
                     "absolute inset-0 flex items-center justify-center rounded-full bg-navy/60 text-white transition-opacity duration-200",
                     uploadAvatarMutation.isPending
@@ -226,145 +316,142 @@ export function CandidateProfileDropdown({
                   )}
                 >
                   {uploadAvatarMutation.isPending ? (
-                    <IconLoader2 size={18} className="animate-spin text-gold" />
+                    <IconLoader2
+                      size={18}
+                      className="animate-spin text-gold"
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <IconCamera size={18} stroke={1.8} />
+                    <IconCamera size={18} stroke={1.8} aria-hidden="true" />
                   )}
-                </div>
+                </span>
 
-                {/* Camera Badge Icon on bottom-right */}
-                <div
+                {/* Camera Badge Icon */}
+                <span
+                  aria-hidden="true"
                   className={cn(
-                    "absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-surface text-navy shadow-sm ring-1 ring-border-subtle transition-all duration-200 group-hover/avatar:bg-gold group-hover/avatar:text-white",
-                    uploadAvatarMutation.isPending && "bg-gold text-white",
+                    "absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-surface text-navy shadow-surface ring-1 ring-border-subtle transition-colors duration-200 group-hover/avatar:bg-gold group-hover/avatar:text-navy",
+                    uploadAvatarMutation.isPending && "bg-gold text-navy",
                   )}
                 >
-                  <IconCamera size={11} stroke={2} />
-                </div>
+                  <IconCamera size={11} stroke={2} aria-hidden="true" />
+                </span>
               </button>
             </div>
+
             <div className="min-w-0 flex-1">
-              <p className="truncate text-body font-semibold text-navy" title={displayName}>
+              <p
+                className="truncate text-body font-semibold text-navy"
+                title={displayName}
+              >
                 {displayName}
               </p>
-              <div className="mt-1 flex items-center">
-                <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-semibold text-success ring-1 ring-success/25">
-                  <IconShieldCheck size={13} stroke={2} />
+              <p
+                className="mt-0.5 truncate text-label-sm font-normal text-ink-variant"
+                title={email}
+              >
+                {email || (isLoading ? "Đang tải..." : "Chưa có email")}
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-label-sm font-semibold text-success-text ring-1 ring-success/25">
+                  <IconShieldCheck
+                    size={13}
+                    stroke={2}
+                    aria-hidden="true"
+                  />
                   Tài khoản đã xác thực
                 </span>
-              </div>
-              <div className="mt-2 flex items-center gap-1.5 text-label-sm text-ink-muted">
                 {idFormatted && (
-                  <>
-                    <span className="shrink-0 rounded border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[10.5px] font-medium text-ink-variant">
-                      ID {idFormatted}
-                    </span>
-                    <span className="select-none text-border-strong">|</span>
-                  </>
+                  <span className="rounded-tag border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-label-sm font-medium tabular-nums text-ink-variant">
+                    ID {idFormatted}
+                  </span>
                 )}
-                <span className="truncate text-[12px] text-ink-variant" title={email}>
-                  {email || (isLoading ? "Đang tải..." : "Chưa có email")}
-                </span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Navigation Menu Sections */}
-        <div className="flex-1 overflow-y-auto overscroll-contain p-2 scrollbar-thin">
-          <div className="space-y-1">
-            {SECTIONS.map((section) => {
-              const SectionIcon = section.icon;
-              const isOpen = Boolean(openSections[section.id]);
+        {/* Flattened Navigation Sections */}
+        <nav
+          aria-label="Điều hướng tài khoản ứng viên"
+          className="scrollbar-thin flex-1 divide-y divide-border-subtle overflow-y-auto overscroll-contain px-2.5 py-2"
+        >
+          {SECTIONS.map((section, idx) => (
+            <div
+              key={section.id}
+              className={cn(idx === 0 ? "pb-2" : "py-2", idx === SECTIONS.length - 1 && "pb-1")}
+            >
+              <p className="px-2.5 pb-1 text-label-sm font-semibold uppercase tracking-wider text-ink-muted">
+                {section.title}
+              </p>
+              <ul className="space-y-0.5">
+                {section.items.map((item) => {
+                  const ItemIcon = item.icon;
+                  const isActive =
+                    location.pathname === item.href ||
+                    Boolean(item.activeAliases?.includes(location.pathname));
 
-              return (
-                <div key={section.id} className="rounded-xl">
-                  <button
-                    type="button"
-                    onClick={() => toggleSection(section.id)}
-                    aria-expanded={isOpen}
-                    className={cn(
-                      "group flex w-full items-center justify-between px-3 py-2 text-left rounded-xl transition-all duration-200",
-                      isOpen ? "bg-surface-low/70" : "hover:bg-surface-low/50",
-                    )}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <div
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        to={item.href}
+                        onClick={onClose}
+                        aria-current={isActive ? "page" : undefined}
                         className={cn(
-                          "flex h-7 w-7 items-center justify-center rounded-lg transition-colors duration-200",
-                          isOpen ? "bg-gold/15 text-gold" : "bg-navy/5 text-navy group-hover:bg-navy/10",
+                          "group/link flex min-h-10 items-center justify-between gap-2 rounded-default px-2.5 py-2 text-label transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
+                          isActive
+                            ? "bg-gold/15 font-semibold text-gold-text"
+                            : "font-medium text-ink-variant hover:bg-surface-low hover:text-navy",
                         )}
                       >
-                        <SectionIcon size={16} stroke={1.6} />
-                      </div>
-                      <span className="text-label font-semibold text-navy">{section.title}</span>
-                    </div>
-                    <IconChevronDown
-                      size={16}
-                      stroke={2}
-                      className={cn(
-                        "text-ink-muted transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
-                        isOpen && "rotate-180 text-gold",
-                      )}
-                    />
-                  </button>
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <ItemIcon
+                            size={17}
+                            stroke={1.7}
+                            aria-hidden="true"
+                            className={cn(
+                              "shrink-0 transition-colors duration-150",
+                              isActive
+                                ? "text-gold-text"
+                                : "text-ink-muted group-hover/link:text-navy",
+                            )}
+                          />
+                          <span className="truncate">{item.label}</span>
+                        </span>
 
-                  <AnimatePresence initial={false}>
-                    {isOpen && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
-                        className="overflow-hidden"
-                      >
-                        <div className="space-y-0.5 py-1 pl-9 pr-1">
-                          {section.items.map((item) => {
-                            const isActive = location.pathname === item.href;
+                        {isActive ? (
+                          <span
+                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold-text"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <IconArrowRight
+                            size={14}
+                            stroke={2}
+                            aria-hidden="true"
+                            className="shrink-0 text-ink-muted/0 transition-[transform,color] duration-200 ease-[var(--ease-out-soft)] group-hover/link:translate-x-0.5 group-hover/link:text-ink-muted"
+                          />
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
 
-                            return (
-                              <Link
-                                key={item.label}
-                                to={item.href}
-                                onClick={onClose}
-                                className={cn(
-                                  "group/link flex items-center justify-between rounded-lg px-2.5 py-1.5 text-label-sm transition-all duration-200",
-                                  isActive
-                                    ? "bg-gold/10 font-semibold text-gold ring-1 ring-gold/25"
-                                    : "text-ink-variant hover:bg-surface-low hover:text-navy hover:translate-x-0.5",
-                                )}
-                              >
-                                <span>{item.label}</span>
-                                {isActive ? (
-                                  <span className="h-1.5 w-1.5 rounded-full bg-gold" />
-                                ) : (
-                                  <IconArrowRight
-                                    size={12}
-                                    stroke={2}
-                                    className="text-ink-muted/0 transition-all group-hover/link:translate-x-0.5 group-hover/link:text-ink-muted"
-                                  />
-                                )}
-                              </Link>
-                            );
-                          })}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Footer Action: Nút Đăng xuất ở giữa, không icon */}
-        <div className="border-t border-border-subtle bg-surface-low/30 p-2.5">
+        {/* Footer Action */}
+        <div className="border-t border-border-subtle bg-surface-low/40 p-2.5">
           <button
             type="button"
-            onClick={handleLogout}
-            className="flex w-full items-center justify-center rounded-xl border border-danger/20 bg-danger/5 py-2 text-center text-label font-semibold text-danger transition-all duration-150 hover:bg-danger hover:text-white"
+            disabled={isLoggingOut}
+            onClick={() => {
+              void handleLogout();
+            }}
+            className="flex min-h-10 w-full cursor-pointer items-center justify-center rounded-default border border-danger/25 bg-danger/5 px-4 py-2 text-label font-semibold text-danger transition-colors duration-150 hover:bg-danger hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold disabled:pointer-events-none disabled:opacity-60"
           >
-            Đăng xuất
+            {isLoggingOut ? "Đang đăng xuất..." : "Đăng xuất"}
           </button>
         </div>
       </div>

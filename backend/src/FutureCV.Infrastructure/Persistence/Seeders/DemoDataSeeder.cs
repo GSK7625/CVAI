@@ -10,7 +10,7 @@ namespace FutureCV.Infrastructure.Persistence.Seeders;
 
 /// <summary>
 /// Seeds realistic demo/presentation data for FutureCV:
-/// - Companies: FPT Software (Verified), VNG Corporation (Verified) with public CDN logos
+/// - Companies: FPT Software (Verified), VNG Corporation (Verified)
 /// - Recruiter user and profile linked to FPT Software
 /// - Candidate 1 (Nguyen Van A): Fully populated profile, education, experience, candidate skills
 /// - Candidate 2 (Tran Thi B): Fresh candidate account for live submission testing
@@ -29,6 +29,20 @@ public static class DemoDataSeeder
 
         try
         {
+            // Clean up broken Wikimedia demo logo URLs from previously seeded local databases
+            var brokenDemoLogos = await context.Companies
+                .Where(c => c.LogoUrl != null && c.LogoUrl.StartsWith("https://upload.wikimedia.org/"))
+                .ToListAsync();
+            if (brokenDemoLogos.Count > 0)
+            {
+                foreach (var company in brokenDemoLogos)
+                {
+                    company.LogoUrl = null;
+                }
+                await context.SaveChangesAsync();
+                logger?.LogInformation("Cleared {Count} broken Wikimedia demo company logo URLs.", brokenDemoLogos.Count);
+            }
+
             // Check if demo recruiter already exists to ensure idempotency
             var recruiterEmail = "recruiter@fpt.com";
             if (await userManager.FindByEmailAsync(recruiterEmail) != null)
@@ -45,7 +59,7 @@ public static class DemoDataSeeder
             {
                 Name = "FPT Software",
                 TaxCode = "0101778162",
-                LogoUrl = "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/FPT_logo_2010.svg/1200px-FPT_logo_2010.svg.png",
+                LogoUrl = null,
                 Scale = "10,000+ employees",
                 Industry = "Information Technology / Software",
                 WebsiteUrl = "https://fptsoftware.com",
@@ -59,7 +73,7 @@ public static class DemoDataSeeder
             {
                 Name = "VNG Corporation",
                 TaxCode = "0303538435",
-                LogoUrl = "https://upload.wikimedia.org/wikipedia/vi/thumb/9/91/VNG_Corporation_logo.svg/1200px-VNG_Corporation_logo.svg.png",
+                LogoUrl = null,
                 Scale = "1,000 - 5,000 employees",
                 Industry = "Information Technology / Gaming & Internet",
                 WebsiteUrl = "https://vng.com.vn",

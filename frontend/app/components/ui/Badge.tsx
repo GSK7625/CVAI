@@ -8,12 +8,12 @@ const badgeVariants = cva(
     variants: {
       variant: {
         navy: "bg-navy-secondary/10 text-navy",
-        gold: "bg-gold/15 text-gold",
+        gold: "bg-gold/15 text-gold-text",
         neutral: "bg-surface-high text-ink-variant",
-        success: "bg-success/10 text-success",
+        success: "bg-success/10 text-success-text",
         danger: "bg-danger/10 text-danger",
         solidNavy: "bg-navy text-white",
-        solidGold: "bg-gold text-white",
+        solidGold: "bg-gold text-navy",
       },
       shape: {
         tag: "rounded-tag",

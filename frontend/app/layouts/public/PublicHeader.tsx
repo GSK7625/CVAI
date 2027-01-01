@@ -5,6 +5,7 @@
  */
 
 import { useState, useRef, useEffect, memo } from "react";
+import { AnimatePresence } from "motion/react";
 
 import { Link, useNavigate } from "react-router";
 import {
@@ -99,27 +100,38 @@ export const PublicHeader = memo(function PublicHeader() {
               className="relative"
               onMouseEnter={handleJobMouseEnter}
               onMouseLeave={handleJobMouseLeave}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setJobDropdownOpen(false);
+              }}
             >
-              <Link
-                to="/"
-                className={`flex items-center gap-1.5 px-3.5 py-2.5 text-label font-semibold transition-all duration-200 ${jobDropdownOpen ? "text-gold" : "text-navy hover:text-gold"
+              <button
+                type="button"
+                aria-expanded={jobDropdownOpen}
+                aria-haspopup="menu"
+                onClick={() => {
+                  setCvDropdownOpen(false);
+                  setJobDropdownOpen((v) => !v);
+                }}
+                className={`flex min-h-11 items-center gap-1.5 rounded-default px-3.5 py-2.5 text-label font-semibold transition-colors duration-200 ${jobDropdownOpen ? "text-gold-text" : "text-navy hover:text-gold-text"
                   }`}
               >
                 <span>Việc làm</span>
                 {jobDropdownOpen ? (
-                  <IconChevronUp size={16} stroke={2.2} className="text-gold transition-transform" />
+                  <IconChevronUp size={16} stroke={2.2} className="text-gold-text transition-transform" />
                 ) : (
                   <IconChevronDown size={16} stroke={2.2} className="text-ink-muted transition-transform" />
                 )}
-              </Link>
+              </button>
 
-              {jobDropdownOpen && (
-                <JobMegaMenu
-                  onClose={() => setJobDropdownOpen(false)}
-                  onMouseEnter={handleJobMouseEnter}
-                  onMouseLeave={handleJobMouseLeave}
-                />
-              )}
+              <AnimatePresence>
+                {jobDropdownOpen && (
+                  <JobMegaMenu
+                    onClose={() => setJobDropdownOpen(false)}
+                    onMouseEnter={handleJobMouseEnter}
+                    onMouseLeave={handleJobMouseLeave}
+                  />
+                )}
+              </AnimatePresence>
             </div>
 
             {/* 2. Menu CV + Dropdown */}
@@ -127,27 +139,38 @@ export const PublicHeader = memo(function PublicHeader() {
               className="relative"
               onMouseEnter={handleCvMouseEnter}
               onMouseLeave={handleCvMouseLeave}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setCvDropdownOpen(false);
+              }}
             >
-              <Link
-                to="/cv/upload"
-                className={`flex items-center gap-1.5 px-3.5 py-2.5 text-label font-semibold transition-all duration-200 ${cvDropdownOpen ? "text-gold" : "text-navy hover:text-gold"
+              <button
+                type="button"
+                aria-expanded={cvDropdownOpen}
+                aria-haspopup="menu"
+                onClick={() => {
+                  setJobDropdownOpen(false);
+                  setCvDropdownOpen((v) => !v);
+                }}
+                className={`flex min-h-11 items-center gap-1.5 rounded-default px-3.5 py-2.5 text-label font-semibold transition-colors duration-200 ${cvDropdownOpen ? "text-gold-text" : "text-navy hover:text-gold-text"
                   }`}
               >
                 <span>Hồ sơ CV</span>
                 {cvDropdownOpen ? (
-                  <IconChevronUp size={16} stroke={2.2} className="text-gold transition-transform" />
+                  <IconChevronUp size={16} stroke={2.2} className="text-gold-text transition-transform" />
                 ) : (
                   <IconChevronDown size={16} stroke={2.2} className="text-ink-muted transition-transform" />
                 )}
-              </Link>
+              </button>
 
-              {cvDropdownOpen && (
-                <CvMegaMenu
-                  onClose={() => setCvDropdownOpen(false)}
-                  onMouseEnter={handleCvMouseEnter}
-                  onMouseLeave={handleCvMouseLeave}
-                />
-              )}
+              <AnimatePresence>
+                {cvDropdownOpen && (
+                  <CvMegaMenu
+                    onClose={() => setCvDropdownOpen(false)}
+                    onMouseEnter={handleCvMouseEnter}
+                    onMouseLeave={handleCvMouseLeave}
+                  />
+                )}
+              </AnimatePresence>
             </div>
           </nav>
         </div>
@@ -156,15 +179,17 @@ export const PublicHeader = memo(function PublicHeader() {
         <div className="hidden items-center gap-5 md:flex">
           {user ? (
             <>
-              <button
-                type="button"
-                aria-label="Thông báo"
-                className="relative text-navy transition-colors hover:text-gold"
-              >
-                <IconBell size={22} stroke={1.6} />
-              </button>
               {user.role === "candidate" ? (
-                <CandidateProfileMenu variant="light" />
+                <>
+                  <Link
+                    to="/candidate/notifications"
+                    aria-label="Thông báo"
+                    className="relative flex h-11 w-11 items-center justify-center rounded-default text-navy transition-colors hover:bg-surface-low hover:text-gold-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                  >
+                    <IconBell size={22} stroke={1.6} aria-hidden="true" />
+                  </Link>
+                  <CandidateProfileMenu variant="light" />
+                </>
               ) : (
                 <div className="flex items-center gap-3">
                   <Avatar name={user.fullName || user.email || "U"} size="md" />
@@ -197,7 +222,7 @@ export const PublicHeader = memo(function PublicHeader() {
                   <span className="text-label-sm text-ink-variant">Bạn là nhà tuyển dụng?</span>
                   <Link
                     to="/login-employer"
-                    className="text-label font-bold text-navy transition-colors hover:text-gold"
+                    className="text-label font-bold text-navy transition-colors hover:text-gold-text"
                   >
                     Đăng tuyển ngay »
                   </Link>
@@ -210,7 +235,7 @@ export const PublicHeader = memo(function PublicHeader() {
                 <span className="text-label-sm text-ink-variant">Bạn là nhà tuyển dụng?</span>
                 <Link
                   to="/register"
-                  className="text-label font-bold text-navy transition-colors hover:text-gold"
+                  className="text-label font-bold text-navy transition-colors hover:text-gold-text"
                 >
                   Đăng tuyển ngay »
                 </Link>
@@ -229,7 +254,7 @@ export const PublicHeader = memo(function PublicHeader() {
         {/* Mobile hamburger */}
         <button
           type="button"
-          className="text-navy md:hidden"
+          className="flex h-11 w-11 items-center justify-center rounded-default text-navy transition-colors hover:bg-surface-low md:hidden"
           aria-label={mobileOpen ? "Đóng menu" : "Mở menu"}
           aria-expanded={mobileOpen}
           onClick={() => setMobileOpen((v) => !v)}

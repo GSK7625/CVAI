@@ -44,7 +44,7 @@ export function EmailNotificationSettings() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       {/* Outer Shell (Double-Bezel) */}
-      <div className="rounded-2xl border border-navy/10 bg-surface/80 p-2 shadow-surface backdrop-blur-sm">
+      <div className="rounded-lg border border-border-subtle bg-surface p-2 shadow-surface ">
         <div className="rounded-xl border border-border-subtle bg-surface p-6 md:p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]">
           <div className="flex items-center gap-3 border-b border-border-subtle pb-5">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy/5 text-navy">
@@ -241,7 +241,7 @@ export function EmailNotificationSettings() {
               type="button"
               disabled={isSubmitting}
               onClick={handleSave}
-              className="min-w-[120px] rounded-lg bg-navy px-6 py-2.5 text-label font-semibold text-white shadow-sm transition-all hover:bg-navy-secondary active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-w-[120px] rounded-lg bg-navy px-6 py-2.5 text-label font-semibold text-white shadow-sm transition-colors hover:bg-navy-secondary active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? "Đang lưu..." : "Lưu cài đặt"}
             </Button>

@@ -5,15 +5,11 @@
  * Tối ưu hóa Fine-grained Render Isolation: cô lập Hero/Search bar và header khỏi filter changes.
  */
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useId } from "react";
 import { useSearchParams } from "react-router";
-import {
-  IconFilter,
-  IconFileText,
-  IconSortDescending,
-} from "@tabler/icons-react";
+import { IconFilter, IconFileText } from "@tabler/icons-react";
 import { useJobList } from "../../hooks/useJobList";
-import { QueryBoundary, SkeletonCard } from "~/components/shared";
+import { QueryBoundary } from "~/components/shared";
 import { EmptyState } from "~/components/ui/EmptyState";
 import { Button } from "~/components/ui/Button";
 import { JobListFilters } from "./JobListFilters";
@@ -21,10 +17,40 @@ import { JobListItemRow } from "./JobListItemRow";
 import { JobListPagination } from "./JobListPagination";
 import { MobileFilterSheet } from "./MobileFilterSheet";
 import { JobSearchHero } from "./JobSearchHero";
+import { JobSortSelect } from "./JobSortSelect";
 import { useJobMasterData } from "../../hooks/useJobMasterData";
 import type { LookupOption } from "../../types";
 
 const EMPTY_LOCATIONS: LookupOption[] = [];
+
+function JobListRowSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="animate-pulse rounded-default border border-border-subtle bg-surface p-5 shadow-surface"
+    >
+      <div className="flex flex-col gap-4 sm:flex-row">
+        <div className="h-16 w-16 shrink-0 rounded-default bg-surface-low sm:h-20 sm:w-20" />
+        <div className="min-w-0 flex-1 space-y-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="h-5 w-3/5 rounded-tag bg-surface-low" />
+            <div className="h-6 w-28 rounded-tag bg-surface-low" />
+          </div>
+          <div className="h-4 w-36 rounded-tag bg-surface-low" />
+          <div className="flex flex-wrap gap-2">
+            <div className="h-6 w-20 rounded-tag bg-surface-low" />
+            <div className="h-6 w-28 rounded-tag bg-surface-low" />
+            <div className="h-6 w-20 rounded-tag bg-surface-low" />
+          </div>
+          <div className="flex items-center justify-between border-t border-border-subtle pt-3">
+            <div className="h-3.5 w-44 rounded-tag bg-surface-low" />
+            <div className="h-3.5 w-24 rounded-tag bg-surface-low" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // Resolve một master-data option từ id trực tiếp HOẶC text (label từ link trang chủ)
 function resolveOptionId(
@@ -43,6 +69,7 @@ function resolveOptionId(
 }
 
 export function JobListView() {
+  const resultsHeadingId = useId();
   const [searchParams, setSearchParams] = useSearchParams();
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const { data: masterData, isLoading: loadingMasterData } = useJobMasterData();
@@ -212,8 +239,8 @@ export function JobListView() {
   );
 
   return (
-    <div className="container-page mx-auto py-8">
-      {/* Search Header Hero (Memoized: giữ nguyên 100% khi lọc danh mục/lương) */}
+    <div>
+      {/* Full-bleed Search Header Hero (Memoized: giữ nguyên 100% khi lọc danh mục/lương) */}
       <JobSearchHero
         keyword={urlKeyword}
         locationId={rawLocationId || locationId || ""}
@@ -222,12 +249,18 @@ export function JobListView() {
         onSearch={handleSearchSubmit}
       />
 
+      <div className="container-page mx-auto px-margin-mobile pb-10 pt-8 md:px-margin-desktop">
       {/* Control Bar (Total Count, Mobile Filter Button, Sort Dropdown) */}
-      <div className="mt-8 flex flex-col justify-between gap-4 border-b border-border-subtle pb-4 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-3 flex-wrap">
-          <span className="text-headline-md font-bold text-navy">
+      <div className="flex flex-col justify-between gap-4 border-b border-border-subtle pb-4 sm:flex-row sm:items-center">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2
+            id={resultsHeadingId}
+            aria-live="polite"
+            aria-atomic="true"
+            className="text-headline-md font-bold tabular-nums text-navy"
+          >
             {query.data ? `${query.data.total} việc làm phù hợp` : "Đang tìm kiếm việc làm..."}
-          </span>
+          </h2>
           {urlKeyword && (
             <span className="text-body-sm text-ink-muted">
               với từ khóa &ldquo;<strong className="text-navy">{urlKeyword}</strong>&rdquo;
@@ -235,13 +268,13 @@ export function JobListView() {
           )}
           {query.isFetching && !query.isLoading && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-low px-2.5 py-0.5 text-label-sm text-ink-muted animate-pulse">
-              <span className="h-1.5 w-1.5 rounded-full bg-gold" />
+              <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
               Đang cập nhật...
             </span>
           )}
           {import.meta.env.DEV && query.data?.isDemoFallback && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-label-sm font-semibold text-amber-700">
-              <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-warning/10 px-2.5 py-0.5 text-label-sm font-semibold text-warning-text">
+              <span className="h-2 w-2 rounded-full bg-warning" aria-hidden="true" />
               Chế độ Demo (Backend offline)
             </span>
           )}
@@ -253,36 +286,26 @@ export function JobListView() {
             variant="secondary"
             size="sm"
             onClick={() => setMobileFilterOpen(true)}
-            className="flex items-center gap-2 lg:hidden"
+            className="flex min-h-11 items-center gap-2 px-4 text-label-sm lg:hidden"
           >
-            <IconFilter size={16} stroke={1.8} />
-            <span>Bộ lọc {activeFilterCount > 0 && `(${activeFilterCount})`}</span>
+            <IconFilter size={16} stroke={1.8} aria-hidden="true" />
+            <span>
+              Bộ lọc{" "}
+              {activeFilterCount > 0 && (
+                <span className="tabular-nums">({activeFilterCount})</span>
+              )}
+            </span>
           </Button>
 
-          {/* Sort Dropdown */}
-          <div className="flex items-center gap-2 text-body-sm">
-            <IconSortDescending size={18} stroke={1.6} className="text-ink-muted" />
-            <label htmlFor="sort-select" className="hidden sm:inline text-ink-variant">
-              Sắp xếp:
-            </label>
-            <select
-              id="sort-select"
-              value={sortBy}
-              onChange={(e) => handleSortChange(e.target.value)}
-              className="h-9 rounded-default border border-border-strong bg-surface px-3 py-1 text-label text-ink outline-none transition-colors hover:border-navy focus:border-navy"
-            >
-              <option value="newest">Mới nhất</option>
-              <option value="salary_desc">Lương cao nhất</option>
-              <option value="deadline">Hạn nộp gần nhất</option>
-            </select>
-          </div>
+          {/* Custom Sort Dropdown */}
+          <JobSortSelect value={sortBy} onChange={handleSortChange} />
         </div>
       </div>
 
-      {/* Main Layout: Filters Sidebar + Job Rows */}
-      <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:h-[950px]">
+      {/* Main Layout: Sticky Filters Sidebar + Job Rows */}
+      <div className="mt-6 flex flex-col items-start gap-6 lg:flex-row">
         {/* Desktop Sidebar */}
-        <div className="hidden lg:block lg:w-72 lg:shrink-0 lg:h-full lg:overflow-y-auto lg:pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-navy/20 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-navy/30">
+        <div className="hidden lg:sticky lg:top-24 lg:block lg:w-72 lg:shrink-0 xl:w-80">
           <JobListFilters
             categoryId={categoryId}
             locationId={locationId}
@@ -311,11 +334,11 @@ export function JobListView() {
         />
 
         {/* Job Cards List (Chỉ vùng này re-render và hiển thị dữ liệu mới) */}
-        <div
-          className={`flex min-w-0 flex-1 flex-col gap-4 min-h-[480px] lg:h-full lg:overflow-y-auto lg:pr-2 transition-opacity duration-200 ${
+        <section
+          className={`flex min-h-[480px] w-full min-w-0 flex-1 flex-col gap-4 transition-opacity duration-200 ${
             query.isFetching && !query.isLoading ? "opacity-60 pointer-events-none" : "opacity-100"
-          } [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-navy/20 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-navy/30`}
-          aria-label="Danh sách việc làm"
+          }`}
+          aria-labelledby={resultsHeadingId}
         >
           <QueryBoundary
             isLoading={query.isLoading}
@@ -323,9 +346,9 @@ export function JobListView() {
             onRetry={query.refetch}
             skeleton={
               <div className="flex flex-col gap-4">
-                <SkeletonCard lines={2} />
-                <SkeletonCard lines={2} />
-                <SkeletonCard lines={2} />
+                <JobListRowSkeleton />
+                <JobListRowSkeleton />
+                <JobListRowSkeleton />
               </div>
             }
           >
@@ -350,7 +373,7 @@ export function JobListView() {
               />
             )}
           </QueryBoundary>
-        </div>
+        </section>
       </div>
 
       {/* Pagination moved outside of scrolling area */}
@@ -365,6 +388,7 @@ export function JobListView() {
           />
         </div>
       )}
+      </div>
     </div>
   );
 }

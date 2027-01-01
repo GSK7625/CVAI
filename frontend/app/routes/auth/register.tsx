@@ -104,7 +104,7 @@ export default function RegisterPage() {
           <button
             type="button"
             onClick={() => setAccountType("candidate")}
-            className={`flex flex-col items-center gap-2 rounded-lg border-2 p-4 transition-all ${
+            className={`flex flex-col items-center gap-2 rounded-lg border-2 p-4 transition-colors ${
               accountType === "candidate"
                 ? "border-navy bg-navy/5 shadow-sm"
                 : "border-border-strong bg-background hover:border-navy/30"
@@ -121,14 +121,14 @@ export default function RegisterPage() {
               <div className={`text-label-sm font-semibold ${accountType === "candidate" ? "text-navy" : "text-ink"}`}>
                 Ứng viên
               </div>
-              <div className="text-[11px] text-ink-muted">Tìm việc & Tạo CV</div>
+              <div className="text-label-sm text-ink-muted">Tìm việc & Tạo CV</div>
             </div>
           </button>
 
           <button
             type="button"
             onClick={() => setAccountType("employer")}
-            className={`flex flex-col items-center gap-2 rounded-lg border-2 p-4 transition-all ${
+            className={`flex flex-col items-center gap-2 rounded-lg border-2 p-4 transition-colors ${
               accountType === "employer"
                 ? "border-navy bg-navy/5 shadow-sm"
                 : "border-border-strong bg-background hover:border-navy/30"
@@ -145,7 +145,7 @@ export default function RegisterPage() {
               <div className={`text-label-sm font-semibold ${accountType === "employer" ? "text-navy" : "text-ink"}`}>
                 Nhà tuyển dụng
               </div>
-              <div className="text-[11px] text-ink-muted">Đăng tin & Tuyển dụng</div>
+              <div className="text-label-sm text-ink-muted">Đăng tin & Tuyển dụng</div>
             </div>
           </button>
         </div>
@@ -155,7 +155,7 @@ export default function RegisterPage() {
         <button
           type="button"
           onClick={() => showToast("Đăng ký Google sẽ ra mắt sớm.", "info")}
-          className="flex h-10 items-center justify-center gap-2 rounded-default bg-navy px-3 text-label-sm font-semibold text-white shadow-sm transition-all hover:bg-navy-secondary active:scale-[0.98]"
+          className="flex h-10 items-center justify-center gap-2 rounded-default bg-navy px-3 text-label-sm font-semibold text-white shadow-sm transition-colors hover:bg-navy-secondary active:scale-[0.98]"
         >
           <IconBrandGoogle size={18} />
           Google
@@ -163,7 +163,7 @@ export default function RegisterPage() {
         <button
           type="button"
           onClick={() => showToast("Đăng ký Facebook sẽ ra mắt sớm.", "info")}
-          className="flex h-10 items-center justify-center gap-2 rounded-default bg-[#1877F2] px-3 text-label-sm font-semibold text-white shadow-sm transition-all hover:bg-[#166fe5] active:scale-[0.98]"
+          className="flex h-10 items-center justify-center gap-2 rounded-default bg-[#1877F2] px-3 text-label-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#166fe5] active:scale-[0.98]"
         >
           <IconBrandFacebook size={18} />
           Facebook
@@ -172,7 +172,7 @@ export default function RegisterPage() {
 
       <div className="mb-4 flex items-center gap-3" aria-hidden>
         <div className="h-px flex-1 bg-border-strong" />
-        <span className="text-[11px] uppercase tracking-wider text-ink-muted">Hoặc</span>
+        <span className="text-label-sm uppercase tracking-wider text-ink-muted">Hoặc</span>
         <div className="h-px flex-1 bg-border-strong" />
       </div>
 
@@ -294,7 +294,7 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={register.isPending}
-          className="mt-1 flex h-10 w-full items-center justify-center rounded-default bg-navy px-4 font-bold !text-white shadow-sm transition-all hover:bg-navy-secondary active:scale-[0.98] disabled:opacity-50"
+          className="mt-1 flex h-10 w-full items-center justify-center rounded-default bg-navy px-4 font-bold !text-white shadow-sm transition-colors hover:bg-navy-secondary active:scale-[0.98] disabled:opacity-50"
         >
           <span className="font-bold !text-white">{register.isPending ? "Đang tạo tài khoản..." : "Đăng ký"}</span>
         </button>

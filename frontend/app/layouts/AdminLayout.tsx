@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { 
-  IconLayoutDashboard, 
-  IconUsers, 
-  IconBuildingSkyscraper, 
-  IconBriefcase, 
-  IconFileText, 
-  IconSettings, 
+import { AnimatePresence, motion } from "motion/react";
+import {
+  IconLayoutDashboard,
+  IconUsers,
+  IconBuildingSkyscraper,
+  IconBriefcase,
+  IconFileText,
+  IconSettings,
   IconLogout,
   IconMenu2,
   IconX,
@@ -35,6 +36,8 @@ const navItems = [
 /** Layout cho khu vực Admin */
 export default function AdminLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
   const navigate = useNavigate();
@@ -42,6 +45,37 @@ export default function AdminLayout() {
   const queryClient = useQueryClient();
   const showToast = useUIStore((state) => state.showToast);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  const closeMobileDrawer = (restoreFocus = false) => {
+    setMobileOpen(false);
+    if (restoreFocus) {
+      requestAnimationFrame(() => menuButtonRef.current?.focus());
+    }
+  };
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMobileDrawer(true);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileOpen]);
 
   const handleLogout = async () => {
     if (loggingOut) return;
@@ -59,7 +93,7 @@ export default function AdminLayout() {
     }
   };
 
-  const navigation = (
+  const renderNavigation = (layoutId: string) => (
     <nav aria-label="Điều hướng Admin" className="flex flex-col gap-1">
       {navItems.map(({ to, label, icon: Icon, end }) => (
         <NavLink
@@ -69,13 +103,26 @@ export default function AdminLayout() {
           onClick={() => setMobileOpen(false)}
           className={({ isActive }) =>
             cn(
-              "flex min-h-11 items-center gap-3 rounded-default px-3 py-2.5 text-label font-semibold transition-colors",
-              isActive ? "bg-gold text-white" : "text-white/75 hover:bg-white/10 hover:text-white",
+              "relative flex min-h-11 items-center rounded-default px-3 py-2.5 text-label font-semibold transition-colors",
+              isActive ? "text-navy" : "text-white/80 hover:bg-white/10 hover:text-white",
             )
           }
         >
-          <Icon size={20} stroke={1.7} aria-hidden="true" />
-          {label}
+          {({ isActive }) => (
+            <>
+              {isActive && (
+                <motion.span
+                  layoutId={layoutId}
+                  transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                  className="absolute inset-0 rounded-default bg-gold"
+                />
+              )}
+              <span className="relative z-10 flex items-center gap-3">
+                <Icon size={20} stroke={1.7} aria-hidden="true" />
+                {label}
+              </span>
+            </>
+          )}
         </NavLink>
       ))}
     </nav>
@@ -83,29 +130,36 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-dvh bg-background lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <a
+        href="#admin-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-toast focus:rounded-default focus:bg-navy focus:px-4 focus:py-2 focus:text-label focus:font-semibold focus:text-white focus:shadow-overlay"
+      >
+        Bỏ qua đến nội dung chính
+      </a>
+
       {/* Desktop Sidebar */}
       <aside className="hidden min-h-dvh flex-col bg-navy px-4 py-5 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh">
         <NavLink to="/admin" className="flex items-center gap-3 px-2 py-2">
           <img src="/Logo-icon.png" alt="" className="h-10 w-10 rounded-default bg-white object-contain p-1" />
           <div>
             <p className="text-body-lg font-bold">FutureCV</p>
-            <p className="text-label-sm text-white/60">Quản trị viên</p>
+            <p className="text-label-sm text-white/75">Quản trị viên</p>
           </div>
         </NavLink>
-        <div className="mt-8 flex-1">{navigation}</div>
+        <div className="mt-8 flex-1">{renderNavigation("admin-desktop-nav")}</div>
         <div className="border-t border-white/10 pt-4">
-          <NavLink to="/admin" className="flex items-center gap-3 rounded-default px-2 py-2 hover:bg-white/10">
+          <div className="flex items-center gap-3 px-2 py-2">
             <Avatar name={user?.fullName || user?.email || "Admin"} size="md" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-label font-semibold">{user?.fullName || "Quản trị viên"}</p>
-              <p className="truncate text-label-sm text-white/55">{user?.email}</p>
+              <p className="truncate text-label-sm text-white/75">{user?.email}</p>
             </div>
-          </NavLink>
+          </div>
           <button
             type="button"
             onClick={handleLogout}
             disabled={loggingOut}
-            className="mt-2 flex min-h-11 w-full items-center gap-3 rounded-default px-3 py-2 text-label font-semibold text-white/70 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
+            className="mt-2 flex min-h-11 w-full items-center gap-3 rounded-default px-3 py-2 text-label font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50"
           >
             <IconLogout size={20} stroke={1.7} aria-hidden="true" />
             {loggingOut ? "Đang đăng xuất..." : "Đăng xuất"}
@@ -121,9 +175,11 @@ export default function AdminLayout() {
             FutureCV Admin
           </NavLink>
           <button
+            ref={menuButtonRef}
             type="button"
             aria-label="Mở menu Admin"
             aria-expanded={mobileOpen}
+            aria-controls="admin-mobile-drawer"
             onClick={() => setMobileOpen(true)}
             className="flex h-11 w-11 items-center justify-center rounded-default text-navy hover:bg-surface-low"
           >
@@ -132,40 +188,58 @@ export default function AdminLayout() {
         </header>
 
         {/* Mobile Menu Overlay */}
-        {mobileOpen && (
-          <div className="fixed inset-0 z-overlay bg-navy/45 lg:hidden" onMouseDown={() => setMobileOpen(false)}>
-            <aside
-              aria-label="Menu Admin"
-              className="ml-auto flex h-full w-[min(88vw,20rem)] flex-col bg-navy p-4 text-white shadow-overlay"
-              onMouseDown={(event) => event.stopPropagation()}
+        <AnimatePresence>
+          {mobileOpen && (
+            <motion.div
+              key="admin-mobile-overlay"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18, ease: "easeOut" }}
+              className="fixed inset-0 z-overlay bg-navy/45 lg:hidden"
+              onMouseDown={() => closeMobileDrawer(true)}
             >
-              <div className="mb-6 flex items-center justify-between">
-                <span className="text-body-lg font-bold">Quản trị viên</span>
+              <motion.aside
+                id="admin-mobile-drawer"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Menu quản trị"
+                initial={{ x: "100%" }}
+                animate={{ x: 0 }}
+                exit={{ x: "100%" }}
+                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                className="ml-auto flex h-full w-[min(88vw,20rem)] flex-col bg-navy p-4 text-white shadow-overlay"
+                onMouseDown={(event) => event.stopPropagation()}
+              >
+                <div className="mb-6 flex items-center justify-between">
+                  <span className="text-body-lg font-bold">Quản trị viên</span>
+                  <button
+                    ref={closeButtonRef}
+                    type="button"
+                    aria-label="Đóng menu"
+                    onClick={() => closeMobileDrawer(true)}
+                    className="flex h-11 w-11 items-center justify-center rounded-default hover:bg-white/10"
+                  >
+                    <IconX size={22} aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="flex-1">{renderNavigation("admin-mobile-nav")}</div>
                 <button
                   type="button"
-                  aria-label="Đóng menu"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex h-11 w-11 items-center justify-center rounded-default hover:bg-white/10"
+                  onClick={handleLogout}
+                  disabled={loggingOut}
+                  className="flex min-h-11 items-center gap-3 rounded-default px-3 py-2 text-label font-semibold text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-50"
                 >
-                  <IconX size={22} aria-hidden="true" />
+                  <IconLogout size={20} aria-hidden="true" />
+                  {loggingOut ? "Đang đăng xuất..." : "Đăng xuất"}
                 </button>
-              </div>
-              <div className="flex-1">{navigation}</div>
-              <button
-                type="button"
-                onClick={handleLogout}
-                disabled={loggingOut}
-                className="flex min-h-11 items-center gap-3 rounded-default px-3 py-2 text-label font-semibold text-white/75 hover:bg-white/10 disabled:opacity-50"
-              >
-                <IconLogout size={20} aria-hidden="true" />
-                {loggingOut ? "Đang đăng xuất..." : "Đăng xuất"}
-              </button>
-            </aside>
-          </div>
-        )}
+              </motion.aside>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Main Content */}
-        <main id="admin-main" key={location.pathname} className="mx-auto w-full max-w-[90rem] px-margin-mobile py-6 md:px-margin-desktop md:py-8">
+        <main id="admin-main" className="mx-auto w-full max-w-[90rem] px-margin-mobile py-6 md:px-margin-desktop md:py-8">
           <Outlet />
         </main>
       </div>
