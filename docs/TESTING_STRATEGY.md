@@ -9,7 +9,7 @@
 
 | Phân hệ | Vị trí test hiện có | Lệnh Build / Lint / Typecheck / Test (chạy từ đúng thư mục) | Kết quả gần nhất |
 | :--- | :--- | :--- | :--- |
-| **Core Backend (`backend/`)** | `backend/tests/FutureCV.Domain.Tests/` (`UnitTests/`, `ContractTests/`, `IntegrationTests/`) | `dotnet build backend/FutureCV.sln`<br>`dotnet test backend/FutureCV.sln` | `225/225` passed |
+| **Core Backend (`backend/`)** | `backend/tests/` (`UnitTests/`, `ContractTests/`, `IntegrationTests/`, `ArchitectureTests/`) | `dotnet build backend/FutureCV.sln`<br>`dotnet test backend/FutureCV.sln` | `241/241` passed |
 | **Frontend (`frontend/`)** | `frontend/app/**/*.test.ts` (dùng `node --test`: `previewMatchMutation.test.ts`, `requestBody.test.ts`, `errorMapper.test.ts`, `hrContracts.test.ts`, `constants.test.ts`) | `cd frontend`<br>`npm run typecheck`<br>`npm run build`<br>`npm test` | `27/27` passed (không chạm ở đợt A/D/E) |
 | **AI Service (`backend-ai/`)** | `backend-ai/tests/` (`unit/`, `integration/`, `contract/`, `architecture/`) | `cd backend-ai`<br>`pytest`<br>`ruff check .`<br>`mypy app` | `597/597` passed; `ruff` & `mypy` 0 lỗi (`69` files) |
 | **Evidence AI (`training/`)** | `training/tests/` (`test_jd_parser_v2.py`, `test_jd_review.py`, `test_pdf_text.py`, `test_evidence_mvp_edge_cases.py`, `test_server_error_contracts.py`, ...) | `pytest training/tests` | `123/123` passed (+ `56` subtests) |

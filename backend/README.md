@@ -23,7 +23,10 @@ backend/
 │
 ├── aspire/                         # Cấu hình orchestration (AppHost, ServiceDefaults nếu dùng .NET Aspire)
 └── tests/
-    └── FutureCV.Domain.Tests/      # Unit tests cho tầng Domain
+    ├── UnitTests/                  # FutureCV.UnitTests (Domain entities & FluentValidation validators)
+    ├── ContractTests/              # FutureCV.ContractTests (AI HTTP clients, Mapper, Serialization, Cache)
+    ├── IntegrationTests/           # FutureCV.IntegrationTests (Services + EF Core InMemory + Common/)
+    └── ArchitectureTests/          # FutureCV.ArchitectureTests (Clean Architecture & Rate Limiting)
 ```
 
 ---
