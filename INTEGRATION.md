@@ -5,9 +5,9 @@ POST /api/candidate/jobs/{jobId}/preview-match → kiểm tra quyền sở hữu
 CvParser.RawText + Job.Requirements (hoặc Description khi thiếu Requirements) →
 dịch vụ CPU /review → evidenceReview → bảng từng yêu cầu, weight và đoạn CV.
 
-**Hiện trạng triển khai vs. định hướng MVP thống nhất:**
-- *Hiện trạng:* Dịch vụ model CPU `retrieval-mlp-r2` (qua `/extract-pdf` và `/review`, bật bằng cờ `EvidenceAi:Enabled`) đang phục vụ riêng luồng `preview-match`. Đây là đánh giá hỗ trợ, không tự quyết định tuyển dụng; `score = null` mang nghĩa *"Cần kiểm tra"*, không phải `0` điểm. Các trường điểm legacy trong response cũ chỉ giữ để tương thích; khi `matchSource = evidence`, frontend chỉ dùng `evidenceReview.score/status`. Luồng `apply/ranking` hiện chưa dùng điểm từ dịch vụ CPU này. *(Tính năng chấm điểm chất lượng CV tổng quát cũ đã được gỡ bỏ khỏi phạm vi MVP.)*
-- *Định hướng MVP thống nhất:* Theo [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), kết quả từ `AI Matching Engine` sẽ được hợp nhất để dùng chung cho gợi ý việc làm, `preview-match` và xếp hạng hồ sơ ứng tuyển.
+**Hiện trạng triển khai vs. định hướng hợp nhất vật lý:**
+- *Hiện trạng:* Backend đã bọc dịch vụ model CPU `retrieval-mlp-r2` (cổng `8001`, qua `/extract-pdf` và `/review`, bật bằng cờ `EvidenceAi:Enabled`) cùng dịch vụ `backend-ai` (cổng `8000`) sau `UnifiedAiMatchingAdapter`, lưu kết quả vào bảng `JobMatchCache` (migration `20261229023438_AddJobMatchCache`) và tái sử dụng nhất quán cho cả `preview-match`, `suggestions` (`GET /api/candidate/jobs/suggestions`), `apply` và xếp hạng ứng viên (`MatchScore DESC NULLS LAST`). Đây là đánh giá hỗ trợ (human-in-the-loop), không tự quyết định tuyển dụng; `score = null` mang nghĩa *"Cần kiểm tra"*, không phải `0` điểm. Các trường điểm legacy chỉ giữ để tương thích; khi `matchSource = evidence`, frontend chỉ dùng `evidenceReview.score/status`. Khi AI không khả dụng, hệ thống suy giảm nhẹ (`unavailable` / fallback rule-based) và không chặn luồng ứng tuyển. *(Tính năng chấm điểm chất lượng CV tổng quát cũ đã được gỡ bỏ khỏi phạm vi MVP.)*
+- *Định hướng sau MVP:* Hợp nhất vật lý hai dịch vụ Python (`8000` và `8001`) theo hợp đồng thống nhất `/api/internal/ai/...` (xem mục 3.3 trong [docs/API_CONTRACT_MVP.md](docs/API_CONTRACT_MVP.md)) để đơn giản hóa triển khai và vận hành.
 
 ## Chạy dịch vụ model
 
