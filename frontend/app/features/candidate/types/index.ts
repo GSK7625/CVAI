@@ -370,3 +370,54 @@ export interface ApplicationListResult {
   hasNextPage: boolean;
 }
 
+// -----------------------------------------------------------------------------
+// Job Suggestions (GET /api/candidate/jobs/suggestions)
+// -----------------------------------------------------------------------------
+
+export interface ApiJobSuggestion {
+  jobId: string;
+  companyId: string;
+  companyName: string;
+  companyLogoUrl?: string | null;
+  title: string;
+  categoryName?: string | null;
+  levelName?: string | null;
+  locationName?: string | null;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  salaryCurrency: string;
+  deadline?: string | null;
+  matchScore?: number | null;
+  matchExplanation?: string | null;
+  matchedSkills: string[];
+  missingSkills: string[];
+}
+
+export interface JobSuggestion {
+  jobId: string;
+  companyId: string;
+  companyName: string;
+  companyLogo?: string;
+  title: string;
+  categoryName?: string;
+  levelName?: string;
+  location: string;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  deadline?: string;
+  matchScore: number | null;
+  matchExplanation: string;
+  matchedSkills: string[];
+  missingSkills: string[];
+}
+
+export interface JobSuggestionsResult {
+  items: JobSuggestion[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  hasPreviousPage: boolean;
+  hasNextPage: boolean;
+}
+

@@ -7,6 +7,8 @@ export const candidateQueryKeys = {
       ["candidate", "jobs", "similar", jobId, categoryId] as const,
     masterData: ["candidate", "jobs", "master-data"] as const,
     homeHighlights: ["candidate", "jobs", "home-highlights"] as const,
+    suggestions: (page: number, pageSize: number) =>
+      ["candidate", "jobs", "suggestions", page, pageSize] as const,
   },
   cvs: {
     all: ["candidate", "cvs"] as const,
