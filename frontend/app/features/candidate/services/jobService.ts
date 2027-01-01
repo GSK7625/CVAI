@@ -8,11 +8,13 @@ import { fetcher } from "~/lib/fetcher";
 import type {
   ApiJobDetail,
   ApiJobListItem,
+  ApiJobSuggestion,
   ApiPaged,
   ApplyJobRequest,
   ApplyJobResponse,
   HomeHighlightsResponse,
   JobMatchPreviewResponse,
+  JobSuggestionsResult,
   Job,
   JobFilters,
   JobListResult,
@@ -20,6 +22,7 @@ import type {
   LookupOption,
 } from "../types";
 import { DEMO_JOBS, filterDemoJobs, DEMO_MASTER_DATA } from "../mocks/jobs.mock";
+import { mapApiJobSuggestionsPage } from "./jobSuggestionsMapper";
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
@@ -33,6 +36,7 @@ export interface IJobService {
   similar(id: string, categoryId?: string, signal?: AbortSignal): Promise<Job[]>;
   getMasterData(signal?: AbortSignal): Promise<JobMasterData>;
   getHomeHighlights(signal?: AbortSignal): Promise<HomeHighlightsResponse>;
+  suggestions(page?: number, pageSize?: number, signal?: AbortSignal): Promise<JobSuggestionsResult>;
 }
 
 /**
@@ -290,5 +294,21 @@ export function jobService(): IJobService {
 
     getHomeHighlights: (signal) =>
       fetcher<HomeHighlightsResponse>("/api/jobs/home-highlights", { method: "GET", signal }),
+
+    suggestions: async (page = 1, pageSize = 3, signal) => {
+      const params = new URLSearchParams({
+        pageIndex: String(page),
+        pageSize: String(pageSize),
+      });
+      const res = await fetcher<ApiPaged<ApiJobSuggestion>>(
+        `/api/candidate/jobs/suggestions?${params}`,
+        {
+          method: "GET",
+          auth: true,
+          signal,
+        },
+      );
+      return mapApiJobSuggestionsPage(res);
+    },
   };
 }
