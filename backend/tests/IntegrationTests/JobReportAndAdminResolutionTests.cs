@@ -9,38 +9,14 @@ using FutureCV.Domain.Enums;
 using FutureCV.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using FutureCV.IntegrationTests.Common;
 using Xunit;
 
 namespace FutureCV.IntegrationTests;
 
 public class JobReportAndAdminResolutionTests
 {
-    private sealed class StubIdentityService : IIdentityService
-    {
-        public Task<string?> GetUserEmailAsync(Guid userId, CancellationToken cancellationToken = default)
-            => Task.FromResult<string?>("reporter@example.com");
-
-        public Task<PagedResult<IdentityUserInfo>> GetUsersAsync(UserQueryFilter filter, CancellationToken cancellationToken = default)
-            => Task.FromResult(new PagedResult<IdentityUserInfo>([], 0, 1, 10));
-
-        public Task<ServiceResult<bool>> LockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<ServiceResult<bool>> UnlockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<AdminUserStatsDto> GetUserStatsAsync(CancellationToken cancellationToken = default)
-            => Task.FromResult(new AdminUserStatsDto(0, 0, 0, 0, 0));
-    }
-
-    private static ApplicationDbContext CreateDbContext()
-    {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
-        return new ApplicationDbContext(options);
-    }
+    private static ApplicationDbContext CreateDbContext() => TestDbContextFactory.Create();
 
     [Fact]
     public async Task ReportJobAsync_BlocksOwnJobAndDuplicates_AndAdminCanDismissOrBanJobWithAuditLog()
@@ -66,7 +42,7 @@ public class JobReportAndAdminResolutionTests
         await db.SaveChangesAsync();
 
         var jobService = new JobService(db);
-        var adminService = new AdminService(db, new StubIdentityService());
+        var adminService = new AdminService(db, new TestIdentityServiceStub("reporter@example.com"));
 
         // Cannot report own job
         var selfReport = await jobService.ReportJobAsync(posterId, job.Id, new CreateJobReportRequest("Spam"));

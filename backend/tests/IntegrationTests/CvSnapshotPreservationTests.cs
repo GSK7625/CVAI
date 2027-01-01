@@ -10,6 +10,7 @@ using FutureCV.Domain.Enums;
 using FutureCV.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using FutureCV.IntegrationTests.Common;
 using Xunit;
 
 namespace FutureCV.IntegrationTests;
@@ -52,40 +53,7 @@ public class CvSnapshotPreservationTests
         }
     }
 
-    private sealed class StubIdentityService : IIdentityService
-    {
-        public Task<string?> GetUserEmailAsync(Guid userId, CancellationToken cancellationToken = default)
-            => Task.FromResult<string?>("candidate@example.com");
-
-        public Task<PagedResult<IdentityUserInfo>> GetUsersAsync(
-            UserQueryFilter filter, CancellationToken cancellationToken = default)
-            => Task.FromResult(new PagedResult<IdentityUserInfo>([], 0, 1, 10));
-
-        public Task<ServiceResult<bool>> LockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<ServiceResult<bool>> UnlockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<AdminUserStatsDto> GetUserStatsAsync(CancellationToken cancellationToken = default)
-            => Task.FromResult(new AdminUserStatsDto(0, 0, 0, 0, 0));
-    }
-
-    private sealed class StubAiMatchingClient : IAiMatchingClient
-    {
-        public Task<ServiceResult<AiMatchResultDto>> MatchAsync(
-            AiMatchRequest request, string? correlationId = null, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Failure<AiMatchResultDto>("Unavailable"));
-    }
-
-    private static ApplicationDbContext CreateDbContext()
-    {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
-        return new ApplicationDbContext(options);
-    }
+    private static ApplicationDbContext CreateDbContext() => TestDbContextFactory.Create();
 
     private static FileUploadRequest CreatePdfUpload(string fileName)
     {
@@ -125,8 +93,8 @@ public class CvSnapshotPreservationTests
         db.Jobs.Add(job);
         await db.SaveChangesAsync();
 
-        var candidateService = new CandidateService(db, storage, new StubIdentityService());
-        var applicationService = new ApplicationService(db, new StubIdentityService(), new StubAiMatchingClient(), fileStorage: storage);
+        var candidateService = new CandidateService(db, storage, new TestIdentityServiceStub("candidate@example.com"));
+        var applicationService = new ApplicationService(db, new TestIdentityServiceStub("candidate@example.com"), new TestAiMatchingClientStub(), fileStorage: storage);
 
         var upload1 = await candidateService.UploadCvAsync(candidateUserId, CreatePdfUpload("cv1.pdf"), "CV 1");
         Assert.True(upload1.IsSuccess);
@@ -196,7 +164,7 @@ public class CvSnapshotPreservationTests
         db.Applications.Add(application);
         await db.SaveChangesAsync();
 
-        var candidateService = new CandidateService(db, storage, new StubIdentityService());
+        var candidateService = new CandidateService(db, storage, new TestIdentityServiceStub("candidate@example.com"));
         var deleteResult = await candidateService.DeleteCvAsync(candidateUserId, cv.Id);
 
         Assert.True(deleteResult.IsSuccess);
@@ -230,7 +198,7 @@ public class CvSnapshotPreservationTests
         db.CandidateCvs.Add(cv);
         await db.SaveChangesAsync();
 
-        var candidateService = new CandidateService(db, storage, new StubIdentityService());
+        var candidateService = new CandidateService(db, storage, new TestIdentityServiceStub("candidate@example.com"));
         var deleteResult = await candidateService.DeleteCvAsync(candidateUserId, cv.Id);
 
         Assert.True(deleteResult.IsSuccess);

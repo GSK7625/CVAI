@@ -5,20 +5,14 @@ using FutureCV.Domain.Enums;
 using FutureCV.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using FutureCV.IntegrationTests.Common;
 using Xunit;
 
 namespace FutureCV.IntegrationTests;
 
 public class PublicJobSearchAndFilterTests
 {
-    private static ApplicationDbContext CreateDbContext()
-    {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
-        return new ApplicationDbContext(options);
-    }
+    private static ApplicationDbContext CreateDbContext() => TestDbContextFactory.Create();
 
     [Fact]
     public async Task SearchJobsAsync_FiltersCorrectly_AndExcludesClosedBannedPendingExpiredDeletedJobs()

@@ -10,6 +10,7 @@ using FutureCV.Domain.Enums;
 using FutureCV.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using FutureCV.IntegrationTests.Common;
 using Xunit;
 
 namespace FutureCV.IntegrationTests;
@@ -29,14 +30,7 @@ public class EmployerJobLifecycleTests
         public string GetDocumentPreviewUrl(string publicId) => $"https://api.cloudinary.com/signed/{publicId}";
     }
 
-    private static ApplicationDbContext CreateDbContext()
-    {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
-        return new ApplicationDbContext(options);
-    }
+    private static ApplicationDbContext CreateDbContext() => TestDbContextFactory.Create();
 
     [Fact]
     public async Task CreateAndUpdateCompany_PreventsAlreadyLinkedEmployer_AndPreservesVerifiedStatus()

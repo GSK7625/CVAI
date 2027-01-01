@@ -10,30 +10,13 @@ using FutureCV.Domain.Enums;
 using FutureCV.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using FutureCV.IntegrationTests.Common;
 using Xunit;
 
 namespace FutureCV.IntegrationTests;
 
 public class OwnershipAuthorizationTests
 {
-    private sealed class StubIdentityService : IIdentityService
-    {
-        public Task<string?> GetUserEmailAsync(Guid userId, CancellationToken cancellationToken = default)
-            => Task.FromResult<string?>("user@example.com");
-
-        public Task<PagedResult<IdentityUserInfo>> GetUsersAsync(UserQueryFilter filter, CancellationToken cancellationToken = default)
-            => Task.FromResult(new PagedResult<IdentityUserInfo>([], 0, 1, 10));
-
-        public Task<ServiceResult<bool>> LockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<ServiceResult<bool>> UnlockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<AdminUserStatsDto> GetUserStatsAsync(CancellationToken cancellationToken = default)
-            => Task.FromResult(new AdminUserStatsDto(0, 0, 0, 0, 0));
-    }
-
     private sealed class StubFileStorage : IFileStorage
     {
         public int PreviewUrlCalls { get; private set; }
@@ -54,23 +37,7 @@ public class OwnershipAuthorizationTests
         }
     }
 
-    private sealed class StubAiMatchingClient : IAiMatchingClient
-    {
-        public Task<ServiceResult<AiMatchResultDto>> MatchAsync(
-            AiMatchRequest request,
-            string? correlationId = null,
-            CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.InfrastructureError<AiMatchResultDto>("Unavailable"));
-    }
-
-    private static ApplicationDbContext CreateDbContext()
-    {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
-        return new ApplicationDbContext(options);
-    }
+    private static ApplicationDbContext CreateDbContext() => TestDbContextFactory.Create();
 
     [Fact]
     public async Task CandidateCvOperations_CrossCandidateAccess_ReturnsForbidden_AndNeverIssuesPreviewUrl()
@@ -98,7 +65,7 @@ public class OwnershipAuthorizationTests
         db.CandidateCvs.Add(cvA);
         await db.SaveChangesAsync();
 
-        var service = new CandidateService(db, storage, new StubIdentityService());
+        var service = new CandidateService(db, storage, new TestIdentityServiceStub());
 
         var getResult = await service.GetCvByIdAsync(candidateBUserId, cvA.Id);
         var previewResult = await service.GetCvPreviewUrlAsync(candidateBUserId, cvA.Id);
@@ -181,8 +148,8 @@ public class OwnershipAuthorizationTests
 
         var service = new ApplicationService(
             db,
-            new StubIdentityService(),
-            new StubAiMatchingClient(),
+            new TestIdentityServiceStub(),
+            new TestAiMatchingClientStub(),
             fileStorage: storage);
 
         var listResult = await service.GetJobApplicationsAsync(employerBUserId, jobA.Id, new RecruiterApplicationFilterRequest());
@@ -261,7 +228,7 @@ public class OwnershipAuthorizationTests
         db.Applications.Add(appA);
         await db.SaveChangesAsync();
 
-        var service = new ApplicationService(db, new StubIdentityService(), new StubAiMatchingClient());
+        var service = new ApplicationService(db, new TestIdentityServiceStub(), new TestAiMatchingClientStub());
 
         var detailResult = await service.GetCandidateApplicationDetailAsync(candidateBUserId, appA.Id);
         var withdrawResult = await service.WithdrawApplicationAsync(

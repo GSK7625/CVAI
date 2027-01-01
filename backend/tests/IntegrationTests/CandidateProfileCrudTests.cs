@@ -8,6 +8,7 @@ using FutureCV.Domain.Enums;
 using FutureCV.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using FutureCV.IntegrationTests.Common;
 using Xunit;
 
 namespace FutureCV.IntegrationTests;
@@ -27,32 +28,7 @@ public class CandidateProfileCrudTests
         public string GetDocumentPreviewUrl(string publicId) => $"https://api.cloudinary.com/signed/{publicId}";
     }
 
-    private sealed class StubIdentityService : IIdentityService
-    {
-        public Task<string?> GetUserEmailAsync(Guid userId, CancellationToken cancellationToken = default)
-            => Task.FromResult<string?>("cand@example.com");
-
-        public Task<PagedResult<IdentityUserInfo>> GetUsersAsync(UserQueryFilter filter, CancellationToken cancellationToken = default)
-            => Task.FromResult(new PagedResult<IdentityUserInfo>([], 0, 1, 10));
-
-        public Task<ServiceResult<bool>> LockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<ServiceResult<bool>> UnlockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<AdminUserStatsDto> GetUserStatsAsync(CancellationToken cancellationToken = default)
-            => Task.FromResult(new AdminUserStatsDto(0, 0, 0, 0, 0));
-    }
-
-    private static ApplicationDbContext CreateDbContext()
-    {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
-        return new ApplicationDbContext(options);
-    }
+    private static ApplicationDbContext CreateDbContext() => TestDbContextFactory.Create();
 
     [Fact]
     public async Task UpdatePersonalInfoAsync_UpdatesFields_AndReturnsUpdatedProfile()
@@ -62,7 +38,7 @@ public class CandidateProfileCrudTests
         db.Candidates.Add(new Candidate { UserId = userId, FullName = "Old Name" });
         await db.SaveChangesAsync();
 
-        var service = new CandidateService(db, new StubFileStorage(), new StubIdentityService());
+        var service = new CandidateService(db, new StubFileStorage(), new TestIdentityServiceStub("cand@example.com"));
         var result = await service.UpdatePersonalInfoAsync(userId, new UpdateCandidateInfoRequest(
             FullName: "Nguyen Van A",
             Phone: "0912345678",
@@ -91,7 +67,7 @@ public class CandidateProfileCrudTests
         db.Skills.Add(skill);
         await db.SaveChangesAsync();
 
-        var service = new CandidateService(db, new StubFileStorage(), new StubIdentityService());
+        var service = new CandidateService(db, new StubFileStorage(), new TestIdentityServiceStub("cand@example.com"));
 
         var add1 = await service.AddSkillAsync(userId, new CandidateSkillDto(skill.Id, SkillLevel.Advanced, 4));
         Assert.True(add1.IsSuccess);
@@ -117,7 +93,7 @@ public class CandidateProfileCrudTests
             new Candidate { UserId = otherUserId, FullName = "Other" });
         await db.SaveChangesAsync();
 
-        var service = new CandidateService(db, new StubFileStorage(), new StubIdentityService());
+        var service = new CandidateService(db, new StubFileStorage(), new TestIdentityServiceStub("cand@example.com"));
 
         var edu = await service.AddEducationAsync(ownerUserId, new EducationDto("HCMUT", "Bachelor", "SE", 2020, 2024, null));
         Assert.True(edu.IsSuccess);

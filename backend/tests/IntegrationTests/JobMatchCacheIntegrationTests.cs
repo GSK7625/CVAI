@@ -10,38 +10,13 @@ using FutureCV.Domain.Enums;
 using FutureCV.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using FutureCV.IntegrationTests.Common;
 using Xunit;
 
 namespace FutureCV.IntegrationTests;
 
 public class JobMatchCacheIntegrationTests
 {
-    private sealed class StubIdentityService : IIdentityService
-    {
-        public Task<string?> GetUserEmailAsync(Guid userId, CancellationToken cancellationToken = default)
-            => Task.FromResult<string?>("candidate@example.com");
-
-        public Task<PagedResult<IdentityUserInfo>> GetUsersAsync(
-            UserQueryFilter filter, CancellationToken cancellationToken = default)
-            => Task.FromResult(new PagedResult<IdentityUserInfo>([], 0, 1, 10));
-
-        public Task<ServiceResult<bool>> LockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<ServiceResult<bool>> UnlockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<AdminUserStatsDto> GetUserStatsAsync(CancellationToken cancellationToken = default)
-            => Task.FromResult(new AdminUserStatsDto(0, 0, 0, 0, 0));
-    }
-
-    private sealed class StubAiMatchingClient : IAiMatchingClient
-    {
-        public Task<ServiceResult<AiMatchResultDto>> MatchAsync(
-            AiMatchRequest request, string? correlationId = null, CancellationToken cancellationToken = default)
-            => throw new InvalidOperationException("Legacy AI matcher should not be invoked when Evidence AI is enabled.");
-    }
-
     private sealed class StubEvidenceClient : IEvidenceReviewClient
     {
         public bool Enabled => true;
@@ -70,14 +45,7 @@ public class JobMatchCacheIntegrationTests
         }
     }
 
-    private static ApplicationDbContext CreateDbContext()
-    {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
-        return new ApplicationDbContext(options);
-    }
+    private static ApplicationDbContext CreateDbContext() => TestDbContextFactory.Create();
 
     private static async Task<(Guid UserId, Candidate Candidate, CandidateCv Cv, Job Job)> SeedAsync(
         ApplicationDbContext db,
@@ -139,7 +107,7 @@ public class JobMatchCacheIntegrationTests
         using var db = CreateDbContext();
         var (userId, _, cv, job) = await SeedAsync(db);
         var evidence = new StubEvidenceClient();
-        var service = new ApplicationService(db, new StubIdentityService(), new StubAiMatchingClient(), evidenceClient: evidence);
+        var service = new ApplicationService(db, new TestIdentityServiceStub("candidate@example.com"), new TestAiMatchingClientStub(_ => throw new InvalidOperationException("Legacy AI matcher should not be invoked when Evidence AI is enabled.")), evidenceClient: evidence);
 
         var first = await service.PreviewJobMatchAsync(userId, job.Id, new PreviewJobMatchRequest(cv.Id));
         var second = await service.PreviewJobMatchAsync(userId, job.Id, new PreviewJobMatchRequest(cv.Id));
@@ -157,7 +125,7 @@ public class JobMatchCacheIntegrationTests
         using var db = CreateDbContext();
         var (userId, _, cv, job) = await SeedAsync(db);
         var evidence = new StubEvidenceClient();
-        var service = new ApplicationService(db, new StubIdentityService(), new StubAiMatchingClient(), evidenceClient: evidence);
+        var service = new ApplicationService(db, new TestIdentityServiceStub("candidate@example.com"), new TestAiMatchingClientStub(_ => throw new InvalidOperationException("Legacy AI matcher should not be invoked when Evidence AI is enabled.")), evidenceClient: evidence);
 
         var preview = await service.PreviewJobMatchAsync(userId, job.Id, new PreviewJobMatchRequest(cv.Id));
         var apply = await service.ApplyJobAsync(userId, job.Id, new ApplyJobRequest(cv.Id, "Cover letter"));
@@ -176,7 +144,7 @@ public class JobMatchCacheIntegrationTests
         using var db = CreateDbContext();
         var (userId, _, cv, job) = await SeedAsync(db, "Thành thạo .NET 8.");
         var evidence = new StubEvidenceClient();
-        var service = new ApplicationService(db, new StubIdentityService(), new StubAiMatchingClient(), evidenceClient: evidence);
+        var service = new ApplicationService(db, new TestIdentityServiceStub("candidate@example.com"), new TestAiMatchingClientStub(_ => throw new InvalidOperationException("Legacy AI matcher should not be invoked when Evidence AI is enabled.")), evidenceClient: evidence);
 
         var first = await service.PreviewJobMatchAsync(userId, job.Id, new PreviewJobMatchRequest(cv.Id));
         Assert.True(first.IsSuccess);
@@ -224,7 +192,7 @@ public class JobMatchCacheIntegrationTests
                     assessments = Array.Empty<object>()
                 }))
         };
-        var service = new ApplicationService(db, new StubIdentityService(), new StubAiMatchingClient(), evidenceClient: evidence);
+        var service = new ApplicationService(db, new TestIdentityServiceStub("candidate@example.com"), new TestAiMatchingClientStub(_ => throw new InvalidOperationException("Legacy AI matcher should not be invoked when Evidence AI is enabled.")), evidenceClient: evidence);
 
         var needsReviewRes = await service.PreviewJobMatchAsync(userId, job1.Id, new PreviewJobMatchRequest(cv.Id));
         var unavailableRes = await service.PreviewJobMatchAsync(userId, job2.Id, new PreviewJobMatchRequest(cv.Id));
@@ -260,7 +228,7 @@ public class JobMatchCacheIntegrationTests
         await db.SaveChangesAsync();
 
         var evidence = new StubEvidenceClient();
-        var service = new ApplicationService(db, new StubIdentityService(), new StubAiMatchingClient(), evidenceClient: evidence);
+        var service = new ApplicationService(db, new TestIdentityServiceStub("candidate@example.com"), new TestAiMatchingClientStub(_ => throw new InvalidOperationException("Legacy AI matcher should not be invoked when Evidence AI is enabled.")), evidenceClient: evidence);
 
         var preview = await service.PreviewJobMatchAsync(userId, job.Id, new PreviewJobMatchRequest(cv.Id));
         Assert.True(preview.IsSuccess);

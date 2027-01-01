@@ -7,38 +7,14 @@ using FutureCV.Domain.Enums;
 using FutureCV.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using FutureCV.IntegrationTests.Common;
 using Xunit;
 
 namespace FutureCV.IntegrationTests;
 
 public class AdminModerationAuditTests
 {
-    private sealed class StubIdentityService : IIdentityService
-    {
-        public Task<string?> GetUserEmailAsync(Guid userId, CancellationToken cancellationToken = default)
-            => Task.FromResult<string?>("user@example.com");
-
-        public Task<PagedResult<IdentityUserInfo>> GetUsersAsync(UserQueryFilter filter, CancellationToken cancellationToken = default)
-            => Task.FromResult(new PagedResult<IdentityUserInfo>([], 0, 1, 10));
-
-        public Task<ServiceResult<bool>> LockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<ServiceResult<bool>> UnlockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<AdminUserStatsDto> GetUserStatsAsync(CancellationToken cancellationToken = default)
-            => Task.FromResult(new AdminUserStatsDto(0, 0, 0, 0, 0));
-    }
-
-    private static ApplicationDbContext CreateDbContext()
-    {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
-        return new ApplicationDbContext(options);
-    }
+    private static ApplicationDbContext CreateDbContext() => TestDbContextFactory.Create();
 
     [Fact]
     public async Task ApproveCompanyAsync_And_RejectCompanyAsync_UpdateStatus_AndWriteAuditLogs()
@@ -51,7 +27,7 @@ public class AdminModerationAuditTests
         db.Companies.AddRange(companyToApprove, companyToReject);
         await db.SaveChangesAsync();
 
-        var service = new AdminService(db, new StubIdentityService());
+        var service = new AdminService(db, new TestIdentityServiceStub());
 
         var approveResult = await service.ApproveCompanyAsync(adminId, companyToApprove.Id, "127.0.0.1");
         var rejectResult = await service.RejectCompanyAsync(adminId, companyToReject.Id, "Missing tax code", "127.0.0.1");
@@ -127,7 +103,7 @@ public class AdminModerationAuditTests
         db.JobReports.AddRange(reportToBan, secondaryReport, reportToDismiss);
         await db.SaveChangesAsync();
 
-        var service = new AdminService(db, new StubIdentityService());
+        var service = new AdminService(db, new TestIdentityServiceStub());
 
         var banResult = await service.ResolveJobReportAsync(
             adminId, reportToBan.Id, new ResolveJobReportRequest("BanJob", "Confirmed spam"), "127.0.0.1");
@@ -177,7 +153,7 @@ public class AdminModerationAuditTests
         db.Jobs.Add(job);
         await db.SaveChangesAsync();
 
-        var service = new AdminService(db, new StubIdentityService());
+        var service = new AdminService(db, new TestIdentityServiceStub());
 
         var banResult = await service.BanJobAsync(adminId, job.Id, "Policy violation", "127.0.0.1");
         Assert.True(banResult.IsSuccess);
@@ -198,40 +174,6 @@ public class AdminModerationAuditTests
             .ToListAsync();
         Assert.Equal(2, logs.Count);
         Assert.All(logs, l => Assert.Equal(adminId, l.UserId));
-    }
-
-    private sealed class RecordingIdentityService(IReadOnlyDictionary<Guid, string?> emails) : IIdentityService
-    {
-        public int SingleCalls { get; private set; }
-        public int BatchCalls { get; private set; }
-
-        public Task<string?> GetUserEmailAsync(Guid userId, CancellationToken cancellationToken = default)
-        {
-            SingleCalls++;
-            return Task.FromResult(emails.GetValueOrDefault(userId));
-        }
-
-        public Task<IReadOnlyDictionary<Guid, string?>> GetUserEmailsAsync(
-            IEnumerable<Guid> userIds, CancellationToken cancellationToken = default)
-        {
-            BatchCalls++;
-            IReadOnlyDictionary<Guid, string?> map = userIds
-                .Distinct()
-                .ToDictionary(id => id, id => emails.GetValueOrDefault(id));
-            return Task.FromResult(map);
-        }
-
-        public Task<PagedResult<IdentityUserInfo>> GetUsersAsync(UserQueryFilter filter, CancellationToken cancellationToken = default)
-            => Task.FromResult(new PagedResult<IdentityUserInfo>([], 0, 1, 10));
-
-        public Task<ServiceResult<bool>> LockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<ServiceResult<bool>> UnlockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<AdminUserStatsDto> GetUserStatsAsync(CancellationToken cancellationToken = default)
-            => Task.FromResult(new AdminUserStatsDto(0, 0, 0, 0, 0));
     }
 
     [Fact]
@@ -257,7 +199,7 @@ public class AdminModerationAuditTests
             new JobReport { JobId = job.Id, ReporterUserId = rep2UserId, Reason = "Spam 2", Status = JobReportStatus.Pending });
         await db.SaveChangesAsync();
 
-        var identity = new RecordingIdentityService(new Dictionary<Guid, string?>
+        var identity = new TestIdentityServiceStub(emailsByUserId: new Dictionary<Guid, string?>
         {
             [emp1UserId] = "hr1@example.com",
             [emp2UserId] = "hr2@example.com",
@@ -318,7 +260,7 @@ public class AdminModerationAuditTests
         db.JobReports.Add(new JobReport { JobId = activeJob.Id, ReporterUserId = Guid.NewGuid(), Reason = "Check", Status = JobReportStatus.Pending });
         await db.SaveChangesAsync();
 
-        var service = new AdminService(db, new StubIdentityService());
+        var service = new AdminService(db, new TestIdentityServiceStub());
         var result = await service.GetDashboardStatsAsync();
 
         Assert.True(result.IsSuccess);

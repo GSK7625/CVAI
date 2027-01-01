@@ -12,30 +12,13 @@ using FutureCV.Domain.Enums;
 using FutureCV.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using FutureCV.IntegrationTests.Common;
 using Xunit;
 
 namespace FutureCV.IntegrationTests;
 
 public class MvpBusinessRulesAlignmentTests
 {
-    private sealed class StubIdentityService : IIdentityService
-    {
-        public Task<string?> GetUserEmailAsync(Guid userId, CancellationToken cancellationToken = default)
-            => Task.FromResult<string?>("user@example.com");
-
-        public Task<PagedResult<IdentityUserInfo>> GetUsersAsync(UserQueryFilter filter, CancellationToken cancellationToken = default)
-            => Task.FromResult(new PagedResult<IdentityUserInfo>([], 0, 1, 10));
-
-        public Task<ServiceResult<bool>> LockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<ServiceResult<bool>> UnlockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<AdminUserStatsDto> GetUserStatsAsync(CancellationToken cancellationToken = default)
-            => Task.FromResult(new AdminUserStatsDto(0, 0, 0, 0, 0));
-    }
-
     private sealed class StubFileStorage : IFileStorage
     {
         public Task<(string PublicUrl, string PublicId)> UploadAsync(Stream fileStream, string fileName, string folder, CancellationToken cancellationToken = default)
@@ -49,12 +32,6 @@ public class MvpBusinessRulesAlignmentTests
         public string GetDocumentPreviewUrl(string publicId) => $"https://api.cloudinary.com/signed/{publicId}";
     }
 
-    private sealed class StubAiMatchingClient : IAiMatchingClient
-    {
-        public Task<ServiceResult<AiMatchResultDto>> MatchAsync(AiMatchRequest request, string? correlationId = null, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.InfrastructureError<AiMatchResultDto>("Unavailable"));
-    }
-
     private sealed class StubEvidenceClient(Func<string, ServiceResult<string>> extractHandler) : IEvidenceReviewClient
     {
         public bool Enabled => true;
@@ -66,14 +43,7 @@ public class MvpBusinessRulesAlignmentTests
             => Task.FromResult(ServiceResult.InfrastructureError<JsonElement>("Not used"));
     }
 
-    private static ApplicationDbContext CreateDbContext()
-    {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
-        return new ApplicationDbContext(options);
-    }
+    private static ApplicationDbContext CreateDbContext() => TestDbContextFactory.Create();
 
     [Fact]
     public async Task AnalyzeCvAsync_WhenEvidenceExtractSucceeds_UpdatesParserAndStatus()
@@ -99,7 +69,7 @@ public class MvpBusinessRulesAlignmentTests
         var service = new CandidateService(
             db,
             new StubFileStorage(),
-            new StubIdentityService(),
+            new TestIdentityServiceStub(),
             evidenceClient: new StubEvidenceClient(_ => ServiceResult.Success("Extracted resume text")));
 
         var result = await service.AnalyzeCvAsync(userId, cv.Id);
@@ -138,7 +108,7 @@ public class MvpBusinessRulesAlignmentTests
         var service = new CandidateService(
             db,
             new StubFileStorage(),
-            new StubIdentityService(),
+            new TestIdentityServiceStub(),
             evidenceClient: new StubEvidenceClient(_ => ServiceResult.InfrastructureError<string>("AI timeout")));
 
         var result = await service.AnalyzeCvAsync(userId, cv.Id);
@@ -170,7 +140,7 @@ public class MvpBusinessRulesAlignmentTests
         db.Applications.AddRange(interviewApp, offerApp, hiredApp, rejectedApp);
         await db.SaveChangesAsync();
 
-        var service = new ApplicationService(db, new StubIdentityService(), new StubAiMatchingClient());
+        var service = new ApplicationService(db, new TestIdentityServiceStub(), new TestAiMatchingClientStub());
 
         Assert.True((await service.WithdrawApplicationAsync(userId, interviewApp.Id, new WithdrawApplicationRequest("Changed mind"))).IsSuccess);
         Assert.True((await service.WithdrawApplicationAsync(userId, offerApp.Id, new WithdrawApplicationRequest("Accepted another offer"))).IsSuccess);
@@ -206,7 +176,7 @@ public class MvpBusinessRulesAlignmentTests
             new JobApplication { CandidateId = c3.Id, JobId = job.Id, CvId = cv3.Id, MatchScore = 90, AppliedAt = now.AddMinutes(-10) });
         await db.SaveChangesAsync();
 
-        var service = new ApplicationService(db, new StubIdentityService(), new StubAiMatchingClient());
+        var service = new ApplicationService(db, new TestIdentityServiceStub(), new TestAiMatchingClientStub());
         var result = await service.GetJobApplicationsAsync(employerUserId, job.Id, new RecruiterApplicationFilterRequest());
 
         Assert.True(result.IsSuccess);
@@ -234,7 +204,7 @@ public class MvpBusinessRulesAlignmentTests
         db.Applications.Add(app);
         await db.SaveChangesAsync();
 
-        var service = new ApplicationService(db, new StubIdentityService(), new StubAiMatchingClient());
+        var service = new ApplicationService(db, new TestIdentityServiceStub(), new TestAiMatchingClientStub());
 
         // Invalid jumps
         Assert.False((await service.UpdateApplicationStatusAsync(employerUserId, app.Id, new UpdateApplicationStatusRequest("Hired"))).IsSuccess);
@@ -272,14 +242,14 @@ public class MvpBusinessRulesAlignmentTests
         db.Applications.Add(existingApp);
         await db.SaveChangesAsync();
 
-        var adminService = new AdminService(db, new StubIdentityService());
+        var adminService = new AdminService(db, new TestIdentityServiceStub());
         var banResult = await adminService.BanJobAsync(adminUserId, job.Id, "Vi pham noi dung", "127.0.0.1");
         Assert.True(banResult.IsSuccess);
 
         var reloadedApp = await db.Applications.SingleAsync(a => a.Id == existingApp.Id);
         Assert.Equal(ApplicationStatus.Screening, reloadedApp.Status);
 
-        var appService = new ApplicationService(db, new StubIdentityService(), new StubAiMatchingClient());
+        var appService = new ApplicationService(db, new TestIdentityServiceStub(), new TestAiMatchingClientStub());
         var applyResult = await appService.ApplyJobAsync(candidate2UserId, job.Id, new ApplyJobRequest(cv2.Id, "Trying to apply"));
         Assert.False(applyResult.IsSuccess);
     }

@@ -9,44 +9,14 @@ using FutureCV.Domain.Enums;
 using FutureCV.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using FutureCV.IntegrationTests.Common;
 using Xunit;
 
 namespace FutureCV.IntegrationTests;
 
 public class EmployerApplicationPipelineTests
 {
-    private sealed class StubIdentityService : IIdentityService
-    {
-        public Task<string?> GetUserEmailAsync(Guid userId, CancellationToken cancellationToken = default)
-            => Task.FromResult<string?>("cand@example.com");
-
-        public Task<PagedResult<IdentityUserInfo>> GetUsersAsync(UserQueryFilter filter, CancellationToken cancellationToken = default)
-            => Task.FromResult(new PagedResult<IdentityUserInfo>([], 0, 1, 10));
-
-        public Task<ServiceResult<bool>> LockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<ServiceResult<bool>> UnlockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<AdminUserStatsDto> GetUserStatsAsync(CancellationToken cancellationToken = default)
-            => Task.FromResult(new AdminUserStatsDto(0, 0, 0, 0, 0));
-    }
-
-    private sealed class StubAiMatchingClient : IAiMatchingClient
-    {
-        public Task<ServiceResult<AiMatchResultDto>> MatchAsync(AiMatchRequest request, string? correlationId = null, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.InfrastructureError<AiMatchResultDto>("Unavailable"));
-    }
-
-    private static ApplicationDbContext CreateDbContext()
-    {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
-        return new ApplicationDbContext(options);
-    }
+    private static ApplicationDbContext CreateDbContext() => TestDbContextFactory.Create();
 
     [Fact]
     public async Task GetJobApplicationsAsync_OrdersByMatchScoreDescNullsLast_AndEnforcesOwnership()
@@ -78,7 +48,7 @@ public class EmployerApplicationPipelineTests
             new JobApplication { CandidateId = c3.Id, JobId = job.Id, CvId = cv3.Id, MatchScore = 64, AppliedAt = DateTime.UtcNow.AddHours(-2) });
         await db.SaveChangesAsync();
 
-        var service = new ApplicationService(db, new StubIdentityService(), new StubAiMatchingClient());
+        var service = new ApplicationService(db, new TestIdentityServiceStub("cand@example.com"), new TestAiMatchingClientStub());
 
         var forbidden = await service.GetJobApplicationsAsync(otherUserId, job.Id, new RecruiterApplicationFilterRequest());
         Assert.False(forbidden.IsSuccess);
@@ -109,7 +79,7 @@ public class EmployerApplicationPipelineTests
         db.Applications.Add(app);
         await db.SaveChangesAsync();
 
-        var service = new ApplicationService(db, new StubIdentityService(), new StubAiMatchingClient());
+        var service = new ApplicationService(db, new TestIdentityServiceStub("cand@example.com"), new TestAiMatchingClientStub());
 
         // Employer cannot set Withdrawn or skip straight to Hired from Applied
         var badWithdrawn = await service.UpdateApplicationStatusAsync(ownerUserId, app.Id, new UpdateApplicationStatusRequest("Withdrawn"));
@@ -145,40 +115,6 @@ public class EmployerApplicationPipelineTests
         Assert.Equal("Hired", detail.Data.Status);
     }
 
-    private sealed class RecordingIdentityService(IReadOnlyDictionary<Guid, string?> emails) : IIdentityService
-    {
-        public int SingleCalls { get; private set; }
-        public int BatchCalls { get; private set; }
-
-        public Task<string?> GetUserEmailAsync(Guid userId, CancellationToken cancellationToken = default)
-        {
-            SingleCalls++;
-            return Task.FromResult(emails.GetValueOrDefault(userId));
-        }
-
-        public Task<IReadOnlyDictionary<Guid, string?>> GetUserEmailsAsync(
-            IEnumerable<Guid> userIds, CancellationToken cancellationToken = default)
-        {
-            BatchCalls++;
-            IReadOnlyDictionary<Guid, string?> map = userIds
-                .Distinct()
-                .ToDictionary(id => id, id => emails.GetValueOrDefault(id));
-            return Task.FromResult(map);
-        }
-
-        public Task<PagedResult<IdentityUserInfo>> GetUsersAsync(UserQueryFilter filter, CancellationToken cancellationToken = default)
-            => Task.FromResult(new PagedResult<IdentityUserInfo>([], 0, 1, 10));
-
-        public Task<ServiceResult<bool>> LockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<ServiceResult<bool>> UnlockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<AdminUserStatsDto> GetUserStatsAsync(CancellationToken cancellationToken = default)
-            => Task.FromResult(new AdminUserStatsDto(0, 0, 0, 0, 0));
-    }
-
     [Fact]
     public async Task GetJobApplicationsAndDetail_PopulateCandidateEmails_UsingBatchLookup()
     {
@@ -204,12 +140,12 @@ public class EmployerApplicationPipelineTests
         db.Applications.AddRange(aliceApp, bobApp);
         await db.SaveChangesAsync();
 
-        var identity = new RecordingIdentityService(new Dictionary<Guid, string?>
+        var identity = new TestIdentityServiceStub(emailsByUserId: new Dictionary<Guid, string?>
         {
             [aliceUserId] = "alice@example.com",
             [bobUserId] = "bob@example.com",
         });
-        var service = new ApplicationService(db, identity, new StubAiMatchingClient());
+        var service = new ApplicationService(db, identity, new TestAiMatchingClientStub());
 
         var list = await service.GetJobApplicationsAsync(ownerUserId, job.Id, new RecruiterApplicationFilterRequest());
         Assert.True(list.IsSuccess);

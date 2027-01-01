@@ -23,6 +23,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using FutureCV.IntegrationTests.Common;
 using Xunit;
 
 namespace FutureCV.IntegrationTests;
@@ -53,32 +54,6 @@ public class ProductionReadinessFixesTests
         public Task DeleteDocumentAsync(string publicId, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
-    private sealed class StubIdentityService : IIdentityService
-    {
-        public Task<string?> GetUserEmailAsync(Guid userId, CancellationToken cancellationToken = default)
-            => Task.FromResult<string?>("candidate@example.com");
-
-        public Task<PagedResult<IdentityUserInfo>> GetUsersAsync(
-            FutureCV.Application.Features.Admin.DTOs.UserQueryFilter filter, CancellationToken cancellationToken = default)
-            => Task.FromResult(new PagedResult<IdentityUserInfo>([], 0, 1, 10));
-
-        public Task<ServiceResult<bool>> LockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<ServiceResult<bool>> UnlockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<FutureCV.Application.Features.Admin.DTOs.AdminUserStatsDto> GetUserStatsAsync(CancellationToken cancellationToken = default)
-            => Task.FromResult(new FutureCV.Application.Features.Admin.DTOs.AdminUserStatsDto(0, 0, 0, 0, 0));
-    }
-
-    private sealed class StubAiMatchingClient : IAiMatchingClient
-    {
-        public Task<ServiceResult<AiMatchResultDto>> MatchAsync(
-            AiMatchRequest request, string? correlationId = null, CancellationToken cancellationToken = default)
-            => throw new InvalidOperationException("Legacy AI matcher should not be invoked.");
-    }
-
     private sealed class StubEvidenceClient : IEvidenceReviewClient
     {
         public bool Enabled => true;
@@ -101,13 +76,7 @@ public class ProductionReadinessFixesTests
         }
     }
 
-    private static ApplicationDbContext CreateDbContext()
-    {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
-        return new ApplicationDbContext(options);
-    }
+    private static ApplicationDbContext CreateDbContext() => TestDbContextFactory.Create();
 
     [Fact]
     public async Task ReapplyAfterWithdraw_ReturnsConflict_PerMvpBusinessRule()
@@ -137,7 +106,7 @@ public class ProductionReadinessFixesTests
         });
         await db.SaveChangesAsync();
 
-        var service = new ApplicationService(db, new StubIdentityService(), new StubAiMatchingClient());
+        var service = new ApplicationService(db, new TestIdentityServiceStub("candidate@example.com"), new TestAiMatchingClientStub(_ => throw new InvalidOperationException("Legacy AI matcher should not be invoked.")));
 
         var firstApply = await service.ApplyJobAsync(userId, jobId, new ApplyJobRequest(cvId, "First cover letter"));
         Assert.True(firstApply.IsSuccess);
@@ -213,7 +182,7 @@ public class ProductionReadinessFixesTests
 
         var storage = new StubFileStorage();
         var service = new ApplicationService(
-            db, new StubIdentityService(), new StubAiMatchingClient(), fileStorage: storage);
+            db, new TestIdentityServiceStub("candidate@example.com"), new TestAiMatchingClientStub(_ => throw new InvalidOperationException("Legacy AI matcher should not be invoked.")), fileStorage: storage);
 
         var denied = await service.GetApplicationCvPreviewUrlAsync(recruiterBUserId, appId);
         Assert.False(denied.IsSuccess);

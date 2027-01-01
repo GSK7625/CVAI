@@ -7,20 +7,14 @@ using FutureCV.Domain.Entities;
 using FutureCV.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using FutureCV.IntegrationTests.Common;
 using Xunit;
 
 namespace FutureCV.IntegrationTests;
 
 public class MvpScopeGuardTests
 {
-    private static ApplicationDbContext CreateDbContext()
-    {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase($"mvp-scope-{Guid.NewGuid()}")
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
-        return new ApplicationDbContext(options);
-    }
+    private static ApplicationDbContext CreateDbContext() => TestDbContextFactory.Create();
 
     private sealed class CountingFileStorage : IFileStorage
     {
@@ -46,24 +40,6 @@ public class MvpScopeGuardTests
             => $"https://res.cloudinary.com/test/raw/download/{publicId}";
     }
 
-    private sealed class StubIdentityService : IIdentityService
-    {
-        public Task<string?> GetUserEmailAsync(Guid userId, CancellationToken cancellationToken = default)
-            => Task.FromResult<string?>("mvp@example.com");
-
-        public Task<PagedResult<IdentityUserInfo>> GetUsersAsync(UserQueryFilter filter, CancellationToken cancellationToken = default)
-            => Task.FromResult(new PagedResult<IdentityUserInfo>([], 0, filter.PageIndex, filter.PageSize));
-
-        public Task<ServiceResult<bool>> LockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<ServiceResult<bool>> UnlockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<AdminUserStatsDto> GetUserStatsAsync(CancellationToken cancellationToken = default)
-            => Task.FromResult(new AdminUserStatsDto(0, 0, 0, 0, 0));
-    }
-
     [Fact]
     public async Task UploadCvAsync_AlwaysReplacesExistingActiveCv()
     {
@@ -74,7 +50,7 @@ public class MvpScopeGuardTests
         await db.SaveChangesAsync();
 
         var storage = new CountingFileStorage();
-        var service = new CandidateService(db, storage, new StubIdentityService());
+        var service = new CandidateService(db, storage, new TestIdentityServiceStub("mvp@example.com"));
 
         await using var stream1 = new MemoryStream(Encoding.ASCII.GetBytes("%PDF-1.4 cv1"));
         var first = await service.UploadCvAsync(
@@ -112,7 +88,7 @@ public class MvpScopeGuardTests
         await db.SaveChangesAsync();
 
         var storage = new CountingFileStorage();
-        var service = new CandidateService(db, storage, new StubIdentityService());
+        var service = new CandidateService(db, storage, new TestIdentityServiceStub("mvp@example.com"));
 
         await using var stream = new MemoryStream(Encoding.ASCII.GetBytes("%PDF-1.4 builder"));
         var result = await service.UploadCvAsync(

@@ -7,6 +7,7 @@ using FutureCV.Domain.Entities;
 using FutureCV.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using FutureCV.IntegrationTests.Common;
 using Xunit;
 
 namespace FutureCV.IntegrationTests;
@@ -38,32 +39,7 @@ public class CandidateCvUploadRulesTests
         public string GetDocumentPreviewUrl(string publicId) => $"https://api.cloudinary.com/signed/{publicId}";
     }
 
-    private sealed class StubIdentityService : IIdentityService
-    {
-        public Task<string?> GetUserEmailAsync(Guid userId, CancellationToken cancellationToken = default)
-            => Task.FromResult<string?>("cand@example.com");
-
-        public Task<PagedResult<IdentityUserInfo>> GetUsersAsync(UserQueryFilter filter, CancellationToken cancellationToken = default)
-            => Task.FromResult(new PagedResult<IdentityUserInfo>([], 0, 1, 10));
-
-        public Task<ServiceResult<bool>> LockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<ServiceResult<bool>> UnlockUserAsync(Guid targetUserId, CancellationToken cancellationToken = default)
-            => Task.FromResult(ServiceResult.Success(true));
-
-        public Task<AdminUserStatsDto> GetUserStatsAsync(CancellationToken cancellationToken = default)
-            => Task.FromResult(new AdminUserStatsDto(0, 0, 0, 0, 0));
-    }
-
-    private static ApplicationDbContext CreateDbContext()
-    {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
-        return new ApplicationDbContext(options);
-    }
+    private static ApplicationDbContext CreateDbContext() => TestDbContextFactory.Create();
 
     private static FileUploadRequest CreatePdfUpload(string name, long? sizeOverride = null)
     {
@@ -90,7 +66,7 @@ public class CandidateCvUploadRulesTests
         db.CandidateCvs.Add(existingCv);
         await db.SaveChangesAsync();
 
-        var service = new CandidateService(db, storage, new StubIdentityService());
+        var service = new CandidateService(db, storage, new TestIdentityServiceStub("cand@example.com"));
         var oversized = CreatePdfUpload("huge.pdf", sizeOverride: (5 * 1024 * 1024) + 1);
 
         var result = await service.UploadCvAsync(userId, oversized, "Huge CV");
@@ -113,7 +89,7 @@ public class CandidateCvUploadRulesTests
         db.Candidates.Add(new Candidate { UserId = userId, FullName = "Candidate" });
         await db.SaveChangesAsync();
 
-        var service = new CandidateService(db, storage, new StubIdentityService());
+        var service = new CandidateService(db, storage, new TestIdentityServiceStub("cand@example.com"));
         var result = await service.UploadCvAsync(userId, CreatePdfUpload("built.pdf"), "Built CV", "some text", "Builder");
 
         Assert.False(result.IsSuccess);
@@ -131,7 +107,7 @@ public class CandidateCvUploadRulesTests
         db.Candidates.Add(candidate);
         await db.SaveChangesAsync();
 
-        var service = new CandidateService(db, storage, new StubIdentityService());
+        var service = new CandidateService(db, storage, new TestIdentityServiceStub("cand@example.com"));
 
         var first = await service.UploadCvAsync(userId, CreatePdfUpload("cv1.pdf"), "CV 1");
         Assert.True(first.IsSuccess);
@@ -162,7 +138,7 @@ public class CandidateCvUploadRulesTests
             new Candidate { UserId = otherUserId, FullName = "Other" });
         await db.SaveChangesAsync();
 
-        var service = new CandidateService(db, storage, new StubIdentityService());
+        var service = new CandidateService(db, storage, new TestIdentityServiceStub("cand@example.com"));
         var uploaded = await service.UploadCvAsync(ownerUserId, CreatePdfUpload("cv.pdf"), "Old Title");
         Assert.True(uploaded.IsSuccess);
 
@@ -198,7 +174,7 @@ public class CandidateCvUploadRulesTests
         db.CandidateCvs.Add(existingCv);
         await db.SaveChangesAsync();
 
-        var service = new CandidateService(db, storage, new StubIdentityService());
+        var service = new CandidateService(db, storage, new TestIdentityServiceStub("cand@example.com"));
 
         var spoofedBytes = Encoding.UTF8.GetBytes("MZ\u0090\0not-a-pdf");
         using var spoofedStream = new MemoryStream(spoofedBytes);
