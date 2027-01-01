@@ -190,28 +190,6 @@ export interface CreateSkillDto {
 
 export interface UpdateSkillDto extends CreateSkillDto {}
 
-export interface CertificateDto {
-  id: string;
-  candidateId: string;
-  name: string;
-  issuingOrganization?: string;
-  issueDate?: string;
-  expiryDate?: string;
-  credentialId?: string;
-  credentialUrl?: string;
-}
-
-export interface CreateCertificateDto {
-  name: string;
-  issuingOrganization?: string;
-  issueDate?: string;
-  expiryDate?: string;
-  credentialId?: string;
-  credentialUrl?: string;
-}
-
-export interface UpdateCertificateDto extends CreateCertificateDto {}
-
 export interface ProjectDto {
   id: string;
   candidateId: string;
