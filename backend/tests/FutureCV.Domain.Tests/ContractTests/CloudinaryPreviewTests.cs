@@ -1,3 +1,4 @@
+using System.Globalization;
 using FutureCV.Infrastructure.Configurations;
 using FutureCV.Infrastructure.Services;
 using Microsoft.Extensions.Options;
@@ -23,7 +24,7 @@ public class CloudinaryPreviewTests
         Assert.Equal("cvs/candidates/cv intern.pdf", query["public_id"]);
         Assert.Equal("upload", query["type"]);
         Assert.Equal("false", query["attachment"]);
-        Assert.InRange(long.Parse(query["expires_at"]), before + 119, before + 125);
+        Assert.InRange(long.Parse(query["expires_at"], CultureInfo.InvariantCulture), before + 119, before + 125);
         Assert.NotEmpty(query["signature"]);
         Assert.DoesNotContain("test-secret", url.ToString());
     }

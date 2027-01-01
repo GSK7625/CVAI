@@ -1,3 +1,4 @@
+using System.Globalization;
 using FutureCV.Application.Common.Interfaces;
 using FutureCV.Application.Common.Models;
 using FutureCV.Application.Features.Admin.DTOs;
@@ -342,12 +343,12 @@ public class AdminModerationAuditTests
         Assert.Equal(1, stats.PendingReportsCount);
 
         Assert.Equal(6, stats.MonthlyTrends.Count);
-        var thisMonthTrend = stats.MonthlyTrends.Single(t => t.Month == currentMonthStart.ToString("yyyy-MM"));
+        var thisMonthTrend = stats.MonthlyTrends.Single(t => t.Month == currentMonthStart.ToString("yyyy-MM", CultureInfo.InvariantCulture));
         Assert.Equal(1, thisMonthTrend.NewUsers);
         Assert.Equal(3, thisMonthTrend.NewJobs);
         Assert.Equal(2, thisMonthTrend.NewApplications);
 
-        var twoMonthsAgoTrend = stats.MonthlyTrends.Single(t => t.Month == twoMonthsAgo.ToString("yyyy-MM"));
+        var twoMonthsAgoTrend = stats.MonthlyTrends.Single(t => t.Month == twoMonthsAgo.ToString("yyyy-MM", CultureInfo.InvariantCulture));
         Assert.Equal(1, twoMonthsAgoTrend.NewUsers);
         Assert.Equal(2, twoMonthsAgoTrend.NewJobs);
         Assert.Equal(1, twoMonthsAgoTrend.NewApplications);
