@@ -39,7 +39,7 @@
   - `src/FutureCV.Infrastructure/`: EF Core (`ApplicationDbContext`, Configurations, Migrations), Identity, JWT/Cookie, Cloudinary private storage, Email, internal AI HTTP clients.
   - `src/FutureCV.Api/`: Entry point, thin Controllers (`ApiControllerBase`), middlewares, Swagger/OpenAPI.
   - `aspire/`: Local orchestration (`FutureCV.AppHost`, `FutureCV.ServiceDefaults`).
-  - `tests/FutureCV.Domain.Tests/`: `ContractTests/` và `IntegrationTests/`.
+  - `tests/`: 4 project độc lập — `UnitTests/` (`FutureCV.UnitTests`), `ContractTests/` (`FutureCV.ContractTests`), `IntegrationTests/` (`FutureCV.IntegrationTests` kèm `Common/`), `ArchitectureTests/` (`FutureCV.ArchitectureTests`).
 - `backend-ai/`: Python 3.11+ FastAPI Stateless AI Service theo Hexagonal Architecture (`app/api/`, `app/application/`, `app/domain/`, `app/ports/`, `app/infrastructure/`, `app/contracts/`, `app/prompts/`), tests tại `tests/` (`unit`, `integration`, `contract`, `architecture`), cấu hình lint/type/test trong `pyproject.toml` (`ruff`, `mypy`, `pytest`).
 - `training/`, `evaluation/`, `models/`: Mã huấn luyện/inference và server Evidence AI CPU offline (`training/lightweight_cv/`, `server.py` cổng `8001`), kiểm thử tại `training/tests/`, báo cáo đánh giá tại `evaluation/`, trọng số cục bộ tại `models/`.
 - `scripts/`: Script chạy môi trường local `scripts/start-local.ps1` (`model`, `backend`, `frontend`) và các file CV PDF mẫu.
@@ -99,7 +99,7 @@ Mọi AI Agent BẮT BUỘC phải thực hiện đúng trình tự sau trước
   - **Backend (`backend/`):** Tuân thủ nghiêm ngặt Clean Architecture 4 tầng (`Domain` → `Application` → `Infrastructure` → `Api`) và `backend/AGENTS.md` (`Domain` độc lập 0 dependencies, Rich Domain Model, UUID v7, `ServiceResult<T>`, không sửa migration đã áp dụng — luôn tạo migration mới).
   - **AI Service (`backend-ai/`):** Tuân thủ Hexagonal Architecture (`api` → `application`/`domain` → `ports` → `infrastructure`), đảm bảo đạt chuẩn `ruff` và `mypy --strict`.
   - **Frontend (`frontend/`):** Tổ chức theo `app/features/`, áp dụng route guards theo vai trò (`Candidate`, `Employer`, `Admin`), dùng TanStack Query cho server state và Zustand cho auth/UI state.
-- **Kiểm thử (Testing):** Bổ sung hoặc cập nhật test tương ứng với phân hệ thay đổi (`backend/tests/FutureCV.Domain.Tests/`, test `node --test` ở `frontend/`, `backend-ai/tests/`, `training/tests/`).
+- **Kiểm thử (Testing):** Bổ sung hoặc cập nhật test tương ứng với phân hệ thay đổi (`backend/tests/` gồm `UnitTests/`, `ContractTests/`, `IntegrationTests/`, `ArchitectureTests/`; test `node --test` ở `frontend/`, `backend-ai/tests/`, `training/tests/`).
 - **Không ghi đè code/comment hiện có:** KHÔNG ĐƯỢC ghi đè, xóa bỏ hoặc làm mất các comment, docstring hay code do thành viên khác viết nếu không có chỉ thị rõ ràng.
 - **Dừng ngay khi có xung đột:** Nếu phát hiện xung đột merge, xung đột phạm vi hoặc mâu thuẫn thiết kế, phải dừng lại ngay lập tức và báo cho người dùng.
 
